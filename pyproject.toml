@@ -1,0 +1,23 @@
+[project]
+name = "langgraph-supply-chain"
+version = "0.1.0"
+description = "Multi-agent Supply Chain & Logistics orchestration on LangGraph (simulation-first)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=0.2.0",
+    "langchain-openai>=0.2.0",
+    "langchain-core>=0.3.0",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+    "rich>=13.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.0",
+    "pytest>=8.0",
+]
+
+[tool.uv]
+package = false

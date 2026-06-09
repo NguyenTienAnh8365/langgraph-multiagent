@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness · Học tương tác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0910;
+  --ink-2:#0e0c16;
+  --panel:#14111f;
+  --panel-2:#1a1628;
+  --line:#241f33;
+  --line-2:#322a47;
+  --txt:#ece9f6;
+  --txt-mid:#aaa3c4;
+  --txt-dim:#736b93;
+  --iris:#8c7bff;
+  --iris-deep:#6b5cf0;
+  --cyan:#4fd0ff;
+  --amber:#ffc24b;
+  --rose:#ff6b7d;
+  --green:#5fe0a0;
+  --violet:#c79cff;
+  --glow:0 0 0 1px rgba(140,123,255,.45),0 0 22px -2px rgba(140,123,255,.55);
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --disp:'Space Grotesk',sans-serif;
+  --body:'Be Vietnam Pro',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(140,123,255,.08), transparent 60%),
+    radial-gradient(900px 600px at -10% 20%, rgba(79,208,255,.06), transparent 55%),
+    var(--ink);
+  color:var(--txt);
+  font-family:var(--body);
+  font-size:15.5px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:linear-gradient(var(--txt) 1px,transparent 1px),linear-gradient(90deg,var(--txt) 1px,transparent 1px);
+  background-size:46px 46px;
+}
+a{color:var(--iris);text-decoration:none}
+button,input,select{font:inherit}
+
+.shell{display:grid;grid-template-columns:268px 1fr;max-width:1500px;margin:0 auto;position:relative;z-index:1}
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 18px 60px;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(20,17,31,.72),rgba(10,9,16,.42));
+  backdrop-filter:blur(6px);
+}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.brand .glyph{width:34px;height:34px;flex:none}
+.brand h1{font-family:var(--disp);font-size:20px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.brand h1 span{color:var(--iris)}
+.brand .sub{font-size:11px;color:var(--txt-dim);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{margin-top:24px;display:flex;flex-direction:column;gap:1px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:8px;
+  color:var(--txt-mid);font-size:13.5px;font-weight:500;transition:.18s;line-height:1.3;
+}
+.nav a .num{font-family:var(--mono);font-size:11px;color:var(--txt-dim);width:24px;flex:none;text-align:right}
+.nav a:hover{background:var(--panel);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(140,123,255,.16),transparent);color:var(--txt);box-shadow:inset 2px 0 0 var(--iris)}
+.nav a.active .num{color:var(--iris)}
+.main{padding:0 64px 120px;min-width:0}
+
+.hero{padding:72px 0 40px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--iris);border:1px solid var(--line-2);background:rgba(140,123,255,.05);padding:6px 12px;border-radius:999px;margin-bottom:24px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--iris);box-shadow:0 0 10px var(--iris);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h2{font-family:var(--disp);font-size:56px;font-weight:700;line-height:1.04;letter-spacing:-.02em;margin-bottom:22px}
+.hero h2 em{font-style:normal;color:transparent;background:linear-gradient(120deg,var(--iris),var(--cyan));-webkit-background-clip:text;background-clip:text}
+.hero p.lead{font-size:18px;color:var(--txt-mid);max-width:760px;line-height:1.65}
+.hero-formula{margin-top:34px;font-family:var(--mono);font-size:15px;color:var(--txt-mid);border:1px solid var(--line);border-radius:8px;padding:18px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 8px;align-items:center}
+.hero-formula b{color:var(--iris)}
+.hero-formula .eq{color:var(--cyan)}
+.hero-formula .plus{color:var(--txt-dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--line-2);color:var(--txt-mid);background:var(--ink-2);transition:.2s}
+.chip:hover{border-color:var(--iris);color:var(--iris);transform:translateY(-2px)}
+
+section{padding:54px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--iris);font-weight:700;letter-spacing:.05em}
+.sec-head h3{font-family:var(--disp);font-size:33px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.sec-intro{color:var(--txt-mid);font-size:16.5px;max-width:820px;margin-bottom:8px}
+h4{font-family:var(--disp);font-size:20px;font-weight:600;margin:34px 0 12px;color:var(--txt)}
+p{margin:12px 0;color:var(--txt-mid)}
+p strong,li strong{color:var(--txt);font-weight:600}
+.main ul{margin:14px 0 14px 4px;list-style:none;display:flex;flex-direction:column;gap:7px}
+.main ul li{padding-left:24px;position:relative;color:var(--txt-mid)}
+.main ul li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--iris);transform:rotate(45deg);opacity:.8}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:20px;background:var(--panel)}
+.card h5{font-family:var(--disp);font-size:16px;font-weight:600;margin-bottom:7px;color:var(--txt)}
+.card p{font-size:14px;margin:0;color:var(--txt-mid)}
+.card.good{border-color:rgba(95,224,160,.32);background:linear-gradient(180deg,rgba(95,224,160,.06),transparent)}
+.card.bad{border-color:rgba(255,107,125,.32);background:linear-gradient(180deg,rgba(255,107,125,.06),transparent)}
+.card.good h5{color:var(--green)}.card.bad h5{color:var(--rose)}
+.callout{border-left:3px solid var(--iris);background:rgba(140,123,255,.05);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;color:var(--txt-mid);font-size:14.5px}
+.callout strong{color:var(--iris)}
+.callout.warn{border-color:var(--amber);background:rgba(255,194,75,.06)}
+.callout.warn strong{color:var(--amber)}
+
+.code{position:relative;margin:16px 0;border:1px solid var(--line);border-radius:8px;background:#07060d;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--ink-2)}
+.code .bar .d{width:11px;height:11px;border-radius:50%}
+.code .bar .d.r{background:#ff5f56}.code .bar .d.y{background:#ffbd2e}.code .bar .d.g{background:#27c93f}
+.code .bar .lbl{margin-left:8px;font-family:var(--mono);font-size:11px;color:var(--txt-dim);letter-spacing:.04em}
+.code .bar .copy{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--txt-mid);border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;transition:.18s}
+.code .bar .copy:hover{color:var(--iris);border-color:var(--iris)}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--txt-mid)}
+.tok-kw{color:var(--violet)}.tok-str{color:var(--amber)}.tok-com{color:var(--txt-dim);font-style:italic}
+.tok-fn{color:var(--cyan)}.tok-num{color:var(--green)}.tok-bi{color:var(--iris)}.tok-dec{color:var(--rose)}
+kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--iris)}
+
+.lab{border:1px solid var(--line-2);border-radius:8px;background:linear-gradient(180deg,var(--panel),var(--ink-2));margin:24px 0;overflow:hidden;box-shadow:0 20px 60px -30px rgba(0,0,0,.85)}
+.lab-head{display:flex;align-items:center;gap:11px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(140,123,255,.04)}
+.lab-head .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(140,123,255,.14);color:var(--iris);font-size:14px;font-family:var(--mono)}
+.lab-head .t{font-family:var(--disp);font-weight:600;font-size:15px}
+.lab-head .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--iris);border:1px solid var(--line-2);padding:4px 9px;border-radius:6px}
+.lab-body{padding:20px}
+.btn{font-family:var(--body);font-weight:600;font-size:13.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);border-radius:8px;padding:9px 15px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--iris);color:var(--iris)}
+.btn.primary{background:linear-gradient(120deg,var(--iris-deep),var(--iris));color:#0a0716;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);color:#0a0716}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.active{border-color:var(--iris);color:var(--iris);background:rgba(140,123,255,.08)}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:16px}
+.pill{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--txt-dim);background:var(--ink-2)}
+.pill.iris{color:var(--iris);border-color:rgba(140,123,255,.35)}
+.pill.cyan{color:var(--cyan);border-color:rgba(79,208,255,.35)}
+.pill.amber{color:var(--amber);border-color:rgba(255,194,75,.35)}
+.pill.rose{color:var(--rose);border-color:rgba(255,107,125,.35)}
+
+.component-grid{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.component-list{display:grid;grid-template-columns:1fr;gap:8px;max-height:430px;overflow-y:auto;padding-right:4px}
+.component-btn{border:1px solid var(--line);background:var(--ink-2);color:var(--txt-mid);border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:.16s;text-align:left}
+.component-btn span:first-child{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.component-btn.active,.component-btn:hover{border-color:var(--iris);background:rgba(140,123,255,.08);color:var(--txt)}
+.component-detail{border:1px solid var(--line);border-radius:8px;background:#07060d;padding:18px;min-height:300px}
+.component-detail .title{font-family:var(--disp);font-size:24px;font-weight:700;color:var(--txt);line-height:1.1;margin-bottom:8px}
+.component-detail .one{color:var(--txt-mid);margin-bottom:14px}
+.mini-flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mini-step{font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;color:var(--txt-mid);background:var(--panel)}
+.mini-step.hot{border-color:var(--iris);color:var(--iris);box-shadow:0 0 18px -8px rgba(140,123,255,.9)}
+
+.compare{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:18px}
+.compare .lane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:16px;min-height:182px}
+.compare .lane h5{font-family:var(--disp);font-size:18px;font-weight:600;margin-bottom:8px}
+.compare .lane:nth-child(1) h5{color:var(--iris)}
+.compare .lane:nth-child(2) h5{color:var(--cyan)}
+.compare .lane:nth-child(3) h5{color:var(--amber)}
+.compare .lane ul{margin-top:10px}
+
+.jsonbox{font-family:var(--mono);font-size:12.5px;background:#07060d;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:150px;white-space:pre-wrap;color:var(--txt-mid);overflow:auto}
+
+.pipeline-wrap{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.pipeline-stage{border:1px solid var(--line);border-radius:8px;background:#07060d;padding:22px;min-height:280px}
+.pipe-svg{width:100%;height:auto;display:block}
+.pipe-node{fill:#100d1c;stroke:#322a47;stroke-width:1.5;transition:.25s}
+.pipe-label{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#aaa3c4;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pipe-sub{font-family:'JetBrains Mono',monospace;font-size:10px;fill:#736b93;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pipe-line{stroke:#322a47;stroke-width:2;fill:none;marker-end:url(#arrow)}
+.pipe-line.loop{stroke-dasharray:5 5;stroke:#4a3f66}
+.pipe-node.active{fill:#1c1538;stroke:#8c7bff;stroke-width:2.5;filter:drop-shadow(0 0 7px rgba(140,123,255,.75))}
+.pipe-node.done{fill:#15121f;stroke:#4a3f8c}
+.pipe-node.final.active{stroke:#5fe0a0;filter:drop-shadow(0 0 7px rgba(95,224,160,.75))}
+.run-log{font-family:var(--mono);font-size:12px;background:#07060d;border:1px solid var(--line);border-radius:8px;padding:14px;height:280px;overflow:auto;color:var(--txt-mid)}
+.run-log .line{padding:4px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .28s forwards}
+@keyframes slidein{to{opacity:1;transform:none}}
+.run-log .k{color:var(--iris)}
+.run-log .k.tool{color:var(--cyan)}
+.run-log .k.warn{color:var(--amber)}
+.run-log .k.done{color:var(--green)}
+
+.router-branches{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.branch{flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--panel);transition:.25s;text-align:center}
+.branch .nm{font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+.branch .lbl{font-weight:600;margin-top:3px;font-size:14px}
+.branch.hit{border-color:var(--iris);background:rgba(140,123,255,.1);box-shadow:0 0 0 1px rgba(140,123,255,.45),0 0 22px -2px rgba(140,123,255,.55);transform:translateY(-3px)}
+.branch.hit .nm{color:var(--iris)}
+
+.schema-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.schema-panel{border:1px solid var(--line);border-radius:8px;background:#07060d;padding:14px;min-height:240px}
+.schema-panel h5{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-bottom:10px}
+.schema-output{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;color:var(--txt-mid)}
+.field{display:grid;grid-template-columns:140px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.field .name{font-family:var(--mono);color:var(--iris);font-size:12px}
+.field .value{color:var(--txt-mid);font-size:13px}
+.field.ok .value{color:var(--green)}
+.field.err .value{color:var(--rose)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--mono);font-size:12px;padding:7px 13px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--txt-mid);cursor:pointer;transition:.16s}
+.tab.active{background:var(--iris-deep);color:#0a0716;border-color:transparent;font-weight:700}
+.stream-out{font-family:var(--mono);font-size:12.5px;background:#07060d;border:1px solid var(--line);border-radius:8px;padding:16px;min-height:200px;color:var(--txt-mid);overflow-x:auto}
+.stream-out .ev{padding:5px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .4s forwards}
+.stream-out .ev .k{color:var(--cyan)}
+
+.decision-wrap{display:grid;grid-template-columns:330px 1fr;gap:16px}
+.checklist{display:grid;gap:8px}
+.check{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:var(--ink-2);padding:10px 12px;color:var(--txt-mid);cursor:pointer}
+.check input{accent-color:#8c7bff}
+.recommend{border:1px solid var(--line);border-radius:8px;background:#07060d;padding:18px;min-height:250px}
+.recommend .pick{font-family:var(--disp);font-size:26px;font-weight:700;color:var(--iris);margin-bottom:8px}
+.recommend .why{color:var(--txt-mid)}
+.scorebar{height:9px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0}
+.scorebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--iris),var(--cyan));transition:.25s}
+
+.readiness-wrap{display:grid;grid-template-columns:1fr 280px;gap:16px}
+.ready-groups{display:grid;gap:14px}
+.ready-group h6{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:8px}
+.ready-meter{border:1px solid var(--line);border-radius:8px;background:#07060d;padding:20px;text-align:center;align-self:start;position:sticky;top:20px}
+.ready-meter .big{font-family:var(--disp);font-size:46px;font-weight:700;color:var(--iris);line-height:1}
+.ready-meter .lbl{font-family:var(--mono);font-size:11px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.ready-meter .grade{margin-top:14px;font-weight:600;font-size:15px}
+
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--ink-2);font-family:var(--disp);font-size:13px;font-weight:600;color:var(--iris);text-transform:uppercase;letter-spacing:.06em}
+.tbl td:first-child{font-family:var(--mono);font-size:13px;color:var(--cyan);white-space:nowrap}
+.tbl tr:hover td{background:rgba(140,123,255,.03)}
+.tbl tr:last-child td{border-bottom:none}
+.principles{counter-reset:p;display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.principles li{list-style:none;counter-increment:p;display:flex;gap:14px;align-items:baseline;padding-left:0}
+.principles li::before{content:counter(p);font-family:var(--mono);font-weight:700;color:var(--iris);background:rgba(140,123,255,.1);border:1px solid var(--line-2);width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none;position:static;transform:none}
+.principles li span{color:var(--txt-mid);padding-top:3px}
+.endcard{border:1px solid var(--iris-deep);border-radius:8px;padding:28px;margin-top:30px;background:linear-gradient(120deg,rgba(140,123,255,.08),rgba(79,208,255,.04));text-align:center}
+.endcard p{font-family:var(--disp);font-size:19px;font-weight:500;color:var(--txt);max-width:760px;margin:0 auto;line-height:1.5}
+.endcard p b{color:var(--iris)}
+.footer{text-align:center;padding:50px 0 0;color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)}
+.menu-btn{display:none}
+
+@media(max-width:1100px){
+  .main{padding-left:34px;padding-right:34px}
+  .grid3,.compare{grid-template-columns:1fr}
+  .component-grid,.pipeline-wrap,.schema-wrap,.decision-wrap,.readiness-wrap{grid-template-columns:1fr}
+}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:40;width:280px;left:-300px;transition:.3s;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-grid;place-items:center;position:fixed;top:16px;left:16px;z-index:50;width:46px;height:46px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--iris);cursor:pointer}
+  .main{padding-top:30px}
+  .hero{padding-top:80px}
+  .hero h2{font-size:42px}
+}
+@media(max-width:620px){
+  body{font-size:15px}
+  .main{padding-left:20px;padding-right:20px}
+  .sec-head{flex-direction:column;gap:2px}
+  .hero h2{font-size:34px}
+  .grid2{grid-template-columns:1fr}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="3" y="3" width="34" height="34" rx="9" stroke="#322a47" stroke-width="2"/>
+        <rect x="14" y="14" width="12" height="12" rx="4" fill="#8c7bff"/>
+        <path d="M3 14 H10 M30 14 H37 M3 26 H10 M30 26 H37 M14 3 V10 M14 30 V37 M26 3 V10 M26 30 V37" stroke="#4fd0ff" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>Agent<span>Harness</span></h1>
+        <div class="sub">Học tương tác</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#s1"><span class="num">01</span> Agent Harness là gì?</a>
+      <a href="#s2"><span class="num">02</span> Vì sao quan trọng?</a>
+      <a href="#s3"><span class="num">03</span> Agent = Model + Harness</a>
+      <a href="#s4"><span class="num">04</span> Thành phần chính</a>
+      <a href="#s5"><span class="num">05</span> Agent loop</a>
+      <a href="#s6"><span class="num">06</span> Context layer</a>
+      <a href="#s7"><span class="num">07</span> Tool layer</a>
+      <a href="#s8"><span class="num">08</span> Memory & State</a>
+      <a href="#s9"><span class="num">09</span> Planning & Routing</a>
+      <a href="#s10"><span class="num">10</span> Verification</a>
+      <a href="#s11"><span class="num">11</span> Fault tolerance</a>
+      <a href="#s12"><span class="num">12</span> Observability</a>
+      <a href="#s13"><span class="num">13</span> LangChain vs LangGraph</a>
+      <a href="#s14"><span class="num">14</span> vLLM & MCP</a>
+      <a href="#s15"><span class="num">15</span> Các kiểu Harness</a>
+      <a href="#s16"><span class="num">16</span> Thiết kế local agent</a>
+      <a href="#s17"><span class="num">17</span> Lỗi & Checklist</a>
+      <a href="#s18"><span class="num">18</span> Code mẫu</a>
+      <a href="#s19"><span class="num">19</span> Tóm tắt</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="hero">
+      <span class="eyebrow"><span class="dot"></span> Hạ tầng vận hành quanh model</span>
+      <h2>Biến model thành<br><em>agent làm việc thật</em>.</h2>
+      <p class="lead">Agent Harness là lớp phần mềm bao quanh LLM: context, tool, state, memory, verification, retry và observability. Model sinh token; harness biến năng lực đó thành hành động có kiểm soát.</p>
+      <div class="hero-formula">
+        <span>Agent</span><span class="eq">=</span>
+        <b>Model</b><span class="plus">+</span>
+        <b>Harness</b><span class="plus">→</span>
+        <span>Context</span><span class="plus">·</span>
+        <span>Tools</span><span class="plus">·</span>
+        <span>State</span><span class="plus">·</span>
+        <span>Verify</span><span class="plus">·</span>
+        <span>Recovery</span><span class="plus">·</span>
+        <span>Observability</span>
+      </div>
+      <div class="chips">
+        <a class="chip" href="#componentLab">component map</a>
+        <a class="chip" href="#loopLab">agent loop runner</a>
+        <a class="chip" href="#routerLab">router cockpit</a>
+        <a class="chip" href="#harnessLab">harness types</a>
+        <a class="chip" href="#readyLab">readiness check</a>
+      </div>
+    </div>
+
+    <section id="s1">
+      <div class="sec-head"><span class="idx">01</span><h3>Agent Harness là gì?</h3></div>
+      <p class="sec-intro">Agent Harness là lớp phần mềm bao quanh LLM để biến model từ một hệ thống sinh token thành một agent có thể làm việc. Nó không phải model, cũng không nhất thiết là một framework cụ thể — nó là toàn bộ runtime/scaffolding giúp model hoạt động như một agent.</p>
+      <div class="grid2">
+        <div class="card bad">
+          <h5>Chỉ có model</h5>
+          <p>input tokens → output tokens. Hết. Model đoán, không gọi tool, không nhớ state, không biết dừng.</p>
+        </div>
+        <div class="card good">
+          <h5>Có harness</h5>
+          <p>nhận task → tạo context → gọi model → chọn hành động → gọi tool → đọc kết quả → cập nhật state → kiểm tra lỗi → retry/fallback → dừng đúng lúc → trả kết quả.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Cách hiểu ngắn:</strong> Agent Harness = hạ tầng vận hành quanh model.</div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="idx">02</span><h3>Vì sao gần đây Harness quan trọng?</h3></div>
+      <p class="sec-intro">Trước đây người ta đánh giá agent chủ yếu theo model: “Model A mạnh hơn model B”. Nhưng với agent thật, năng lực không chỉ phụ thuộc vào model mà còn vào context, tool, memory, state, retry, verifier, permission, sandbox, logging và stopping condition.</p>
+      <div class="hero-formula" style="margin-top:8px">
+        <b>Agent capability</b><span class="eq">=</span><span>model capability</span><span class="plus">+</span><b>harness quality</b>
+      </div>
+      <div class="grid2">
+        <div class="card bad">
+          <h5>Model mạnh + harness kém</h5>
+          <p>Gọi sai tool, bịa kết quả tool, quên context, lặp vô hạn, không phục hồi khi lỗi, không kiểm soát quyền, không biết dừng.</p>
+        </div>
+        <div class="card good">
+          <h5>Model vừa phải + harness tốt</h5>
+          <p>Dùng tool đúng lúc, lưu state rõ ràng, validate output, retry/fallback, tránh tool nguy hiểm, trace/debug tốt.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="idx">03</span><h3>Agent = Model + Harness</h3></div>
+      <p class="sec-intro">Model chứa năng lực ngôn ngữ; harness biến năng lực đó thành hành động có kiểm soát. Model reasoning và chọn action; harness lo prompt, tools, execution, state, memory, context, retry, validation, logging, permission, sandbox, streaming.</p>
+      <table class="tbl">
+        <thead><tr><th>Khái niệm</th><th>Vai trò</th></tr></thead>
+        <tbody>
+          <tr><td>Model</td><td>Sinh token, reasoning, chọn hành động</td></tr>
+          <tr><td>Prompt</td><td>Hướng dẫn model</td></tr>
+          <tr><td>Tool</td><td>Năng lực bên ngoài model</td></tr>
+          <tr><td>Memory</td><td>Nhớ thông tin qua thời gian</td></tr>
+          <tr><td>State</td><td>Trạng thái hiện tại của workflow</td></tr>
+          <tr><td>Orchestrator</td><td>Điều phối bước tiếp theo</td></tr>
+          <tr><td>Middleware</td><td>Can thiệp trước/sau model/tool</td></tr>
+          <tr><td>Guardrail</td><td>Kiểm soát an toàn/chất lượng</td></tr>
+          <tr><td>Harness</td><td>Gói tất cả phần trên thành runtime agent</td></tr>
+          <tr><td>Agent</td><td>Model + Harness</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><strong>Ẩn dụ:</strong> Model = động cơ · Harness = xe hoàn chỉnh (khung, bánh, phanh, hộp số, cảm biến, bảng điều khiển) · Agent = xe có thể chạy được.</div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head"><span class="idx">04</span><h3>Các thành phần chính của Harness</h3></div>
+      <p class="sec-intro">Một harness thực tế là tập các layer xếp chồng — từ input đến output, kèm các layer cắt ngang như permission và observability. Click từng layer để xem vai trò và mini-flow.</p>
+      <div class="lab" id="componentLab">
+        <div class="lab-head"><span class="ico">∷</span><div class="t">Harness Layer Map</div><span class="tag">click layers</span></div>
+        <div class="lab-body">
+          <div class="component-grid">
+            <div class="component-list" id="componentList"></div>
+            <div class="component-detail">
+              <div class="title" id="componentTitle">Input layer</div>
+              <div class="one" id="componentOne"></div>
+              <div class="mini-flow" id="componentFlow"></div>
+              <div class="code">
+                <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="componentFile">input.py</span></div>
+                <pre id="componentCode"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><strong>Sơ đồ tổng:</strong> User Input → Validation → Context Builder → Prompt → Model → Action (Tool / Final) → Tool Execution → Observation → State Update → Validation → Output → Trace/Memory/Logs.</div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="idx">05</span><h3>Agent loop</h3></div>
+      <p class="sec-intro">Agent loop là vòng lặp cơ bản: build context → call model → nếu model yêu cầu tool thì execute và append observation, ngược lại trả final answer. Harness phải quản lý context mỗi vòng, tool nào được gọi, dừng khi nào và giới hạn số vòng.</p>
+      <div class="lab" id="loopLab">
+        <div class="lab-head"><span class="ico">↻</span><div class="t">Agent Loop Runner</div><span class="tag">while not done</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="loopRun">▶ Run loop</button>
+            <button class="btn ghost" id="loopReset">↺ Reset</button>
+            <span class="pill iris">max_iterations = 4</span>
+          </div>
+          <div class="pipeline-wrap">
+            <div class="pipeline-stage">
+              <svg class="pipe-svg" viewBox="0 0 660 250" aria-label="Agent loop">
+                <defs>
+                  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#322a47"></path>
+                  </marker>
+                </defs>
+                <path class="pipe-line" d="M165 55 L240 55"></path>
+                <path class="pipe-line" d="M375 55 L450 55"></path>
+                <path class="pipe-line" d="M515 90 L515 135"></path>
+                <path class="pipe-line loop" d="M450 170 C250 210 230 210 100 90"></path>
+                <path class="pipe-line" d="M310 90 L310 135"></path>
+                <rect class="pipe-node" id="loopCtx" x="35" y="25" width="130" height="60" rx="8"></rect>
+                <rect class="pipe-node" id="loopModel" x="245" y="25" width="130" height="60" rx="8"></rect>
+                <rect class="pipe-node" id="loopTool" x="450" y="25" width="130" height="60" rx="8"></rect>
+                <rect class="pipe-node" id="loopObs" x="450" y="135" width="130" height="60" rx="8"></rect>
+                <rect class="pipe-node final" id="loopFinal" x="245" y="135" width="130" height="60" rx="8"></rect>
+                <text class="pipe-label" x="100" y="55">Build Context</text>
+                <text class="pipe-label" x="310" y="55">Call Model</text>
+                <text class="pipe-label" x="515" y="55">Execute Tool</text>
+                <text class="pipe-label" x="515" y="165">Observation</text>
+                <text class="pipe-label" x="310" y="165">Final Answer</text>
+                <text class="pipe-sub" x="412" y="45">tool call</text>
+                <text class="pipe-sub" x="355" y="118">no tool</text>
+                <text class="pipe-sub" x="250" y="205" fill="#736b93">append observation → loop</text>
+              </svg>
+            </div>
+            <div class="run-log" id="loopLog"></div>
+          </div>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">agent_loop.py</span><button class="copy">copy</button></div>
+        <pre><code>state = {<span class="tok-str">"messages"</span>: [], <span class="tok-str">"tool_results"</span>: [], <span class="tok-str">"final_answer"</span>: <span class="tok-kw">None</span>}
+
+<span class="tok-kw">while</span> <span class="tok-bi">True</span>:
+    context = <span class="tok-fn">build_context</span>(state)
+    model_output = <span class="tok-fn">call_model</span>(context)
+
+    <span class="tok-kw">if</span> model_output.has_tool_call:
+        tool_result = <span class="tok-fn">execute_tool</span>(model_output.tool_call)
+        state[<span class="tok-str">"tool_results"</span>].append(tool_result)
+        state[<span class="tok-str">"messages"</span>].append(tool_result)
+        <span class="tok-kw">continue</span>
+
+    state[<span class="tok-str">"final_answer"</span>] = model_output.content
+    <span class="tok-kw">break</span></code></pre>
+      </div>
+    </section>
+
+    <section id="s6">
+      <div class="sec-head"><span class="idx">06</span><h3>Context layer</h3></div>
+      <p class="sec-intro">Context layer quyết định model nhìn thấy gì — một trong những phần quan trọng nhất của harness. Context gồm system prompt, user message, history, memory liên quan, tool descriptions, retrieved docs, current state, constraints và output schema.</p>
+      <div class="grid2">
+        <div class="card bad">
+          <h5>Context quá ít</h5>
+          <p>Model thiếu thông tin, đoán sai, bỏ sót ràng buộc.</p>
+        </div>
+        <div class="card bad">
+          <h5>Context quá nhiều</h5>
+          <p>Model bị nhiễu, tốn token, chậm, dễ lạc hướng.</p>
+        </div>
+      </div>
+      <p>Harness tốt cần <strong>context engineering</strong>:</p>
+      <ul>
+        <li>Trim history, summarize old messages</li>
+        <li>Retrieve relevant memory thay vì nhồi tất cả</li>
+        <li>Inject only needed tools, keep evidence compact</li>
+        <li>Tách instructions khỏi data, tránh dump mọi thứ vào prompt</li>
+      </ul>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">context.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">def</span> <span class="tok-fn">build_context</span>(state):
+    <span class="tok-kw">return</span> [
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: state[<span class="tok-str">"system_prompt"</span>]},
+        *state[<span class="tok-str">"recent_messages"</span>],
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: state[<span class="tok-str">"user_query"</span>]},
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">f"Relevant context:\n{state['retrieved_context']}"</span>},
+    ]</code></pre>
+      </div>
+    </section>
+
+    <section id="s7">
+      <div class="sec-head"><span class="idx">07</span><h3>Tool layer</h3></div>
+      <p class="sec-intro">Tool layer cho agent tương tác với thế giới ngoài model: search, database, file, calculator, OCR, browser, code execution, API. Harness phải quản lý tool ở nhiều mức: schema, permission, selection, execution, timeout, error handling, output formatting và audit log.</p>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Tool tốt</h5>
+          <p>Tên rõ, input schema rõ, output có cấu trúc, docstring rõ, lỗi rõ ràng, có timeout.</p>
+        </div>
+        <div class="card bad">
+          <h5>Tool nguy hiểm</h5>
+          <p>delete_file, run_shell, send_email, update_database — cần permission check, human approval, sandbox, idempotency, audit log.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">tool.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langchain.tools <span class="tok-kw">import</span> tool
+
+<span class="tok-dec">@tool</span>
+<span class="tok-kw">def</span> <span class="tok-fn">search_docs</span>(query: str, top_k: int = <span class="tok-num">5</span>) -> list[dict]:
+    <span class="tok-str">"""Search documents and return top-k relevant chunks."""</span>
+    <span class="tok-kw">return</span> [{<span class="tok-str">"id"</span>: <span class="tok-str">"chunk_1"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"..."</span>, <span class="tok-str">"score"</span>: <span class="tok-num">0.87</span>}]</code></pre>
+      </div>
+      <div class="callout warn"><strong>Đừng expose tool nguy hiểm trực tiếp.</strong> Nếu cần, luôn đi kèm permission check, approval, sandbox, idempotency và audit log.</div>
+    </section>
+
+    <section id="s8">
+      <div class="sec-head"><span class="idx">08</span><h3>Memory và State layer</h3></div>
+      <p class="sec-intro">State là trạng thái hiện tại của agent/workflow: dùng để giao tiếp giữa các bước, lưu kết quả tool, kiểm soát loop, retry/fallback và checkpoint/resume. Memory thì chia hai tầng.</p>
+      <div class="grid3">
+        <div class="card"><h5>State</h5><p>user_query, messages, tool_results, retrieved_docs, draft_answer, validation, final_answer, errors.</p></div>
+        <div class="card"><h5>Short-term memory</h5><p>Trong một conversation/thread: history gần đây, câu hỏi trước, tool result trước, current task state.</p></div>
+        <div class="card"><h5>Long-term memory</h5><p>Qua nhiều phiên: user preference, project context, prior accepted decisions, style trả lời.</p></div>
+      </div>
+      <p>Harness phải quyết định: nhớ gì, quên gì, khi nào retrieve, khi nào save, memory nào đưa vào prompt. <strong>Không nên lưu mọi thứ vào long-term memory.</strong></p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">state.py</span><button class="copy">copy</button></div>
+        <pre><code>state = {
+    <span class="tok-str">"user_query"</span>: <span class="tok-str">"..."</span>,
+    <span class="tok-str">"messages"</span>: [],
+    <span class="tok-str">"tool_results"</span>: [],
+    <span class="tok-str">"retrieved_docs"</span>: [],
+    <span class="tok-str">"draft_answer"</span>: <span class="tok-str">""</span>,
+    <span class="tok-str">"validation"</span>: {},
+    <span class="tok-str">"final_answer"</span>: <span class="tok-str">""</span>,
+    <span class="tok-str">"errors"</span>: [],
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="s9">
+      <div class="sec-head"><span class="idx">09</span><h3>Planning, routing và orchestration</h3></div>
+      <p class="sec-intro">Routing trả lời: task này đi theo workflow nào, tool nào cần dùng, agent/subgraph nào xử lý. Planning trả lời: task này cần những bước nào. Harness đơn giản có thể không cần planner; harness phức tạp thường có supervisor, planner, router, worker agents, validator.</p>
+      <div class="lab" id="routerLab">
+        <div class="lab-head"><span class="ico">⌥</span><div class="t">Router Cockpit</div><span class="tag">route_task()</span></div>
+        <div class="lab-body">
+          <div class="toolbar" id="routerScenarios"></div>
+          <div class="router-branches">
+            <div class="branch" data-branch="sql"><div class="nm">database</div><div class="lbl">sql_workflow</div></div>
+            <div class="branch" data-branch="file"><div class="nm">file</div><div class="lbl">file_workflow</div></div>
+            <div class="branch" data-branch="rag"><div class="nm">docs</div><div class="lbl">rag_workflow</div></div>
+            <div class="branch" data-branch="general"><div class="nm">fallback</div><div class="lbl">general_workflow</div></div>
+          </div>
+          <pre class="jsonbox" id="routerTrace" style="margin-top:16px"></pre>
+        </div>
+      </div>
+      <div class="callout"><strong>Trong LangGraph</strong>, orchestration được biểu diễn bằng StateGraph, nodes, edges, conditional edges và subgraphs.</div>
+    </section>
+
+    <section id="s10">
+      <div class="sec-head"><span class="idx">10</span><h3>Verification, guardrails và validation</h3></div>
+      <p class="sec-intro">Agent không nên được tin tuyệt đối. Harness cần kiểm tra: output có đúng schema không, tool input có hợp lệ không, câu trả lời có bám evidence không, có citation không, có gọi tool trái phép / vượt quyền / lỗi policy không.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">✓</span><div class="t">Validation Gate</div><span class="tag">structured check</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="valGood">✓ output hợp lệ</button>
+            <button class="btn ghost" id="valBad">! output lỗi</button>
+          </div>
+          <div class="schema-wrap">
+            <div class="schema-panel">
+              <h5>Validation checks</h5>
+              <div class="schema-output">- schema_valid
+- tool_input_valid
+- grounded_in_evidence
+- has_citation
+- within_permission</div>
+            </div>
+            <div class="schema-panel">
+              <h5>validation_result</h5>
+              <div id="valFields"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><strong>Guardrail tốt</strong> không chỉ chặn output cuối. Nó kiểm soát cả input, tool selection, tool execution, intermediate state và final output.</div>
+    </section>
+
+    <section id="s11">
+      <div class="sec-head"><span class="idx">11</span><h3>Fault tolerance, retry và fallback</h3></div>
+      <p class="sec-intro">Agent thật cần chịu lỗi: model timeout, tool timeout, tool input sai, JSON parse lỗi, retrieval rỗng, database lỗi, gọi sai tool, loop quá lâu. Harness nên có retry, fallback, timeout, error state, checkpoint/resume và human escalation.</p>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Retry</h5>
+          <p>Xử lý lỗi tạm thời: timeout, connection reset, rate limit. Đặt max attempts và raise khi cạn lượt.</p>
+        </div>
+        <div class="card good">
+          <h5>Fallback</h5>
+          <p>Graph query lỗi → RAG-only · LLM validator lỗi → rule-based validator · Main model lỗi → backup model.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">retry.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">for</span> attempt <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">3</span>):
+    <span class="tok-kw">try</span>:
+        result = <span class="tok-fn">call_tool</span>(input)
+        <span class="tok-kw">break</span>
+    <span class="tok-kw">except</span> <span class="tok-bi">TimeoutError</span>:
+        <span class="tok-kw">if</span> attempt == <span class="tok-num">2</span>:
+            <span class="tok-kw">raise</span>
+
+state[<span class="tok-str">"errors"</span>].append({
+    <span class="tok-str">"node"</span>: <span class="tok-str">"retriever"</span>, <span class="tok-str">"error"</span>: <span class="tok-str">"timeout"</span>, <span class="tok-str">"recoverable"</span>: <span class="tok-bi">True</span>
+})</code></pre>
+      </div>
+    </section>
+
+    <section id="s12">
+      <div class="sec-head"><span class="idx">12</span><h3>Observability: logs, traces, metrics</h3></div>
+      <p class="sec-intro">Harness không thể production nếu không quan sát được. Trace giúp trả lời: tại sao agent trả lời sai, tool nào được gọi, context nào đưa vào model, model đã nhận output tool chưa, validator có chạy không.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">≈</span><div class="t">Trace Console</div><span class="tag">logs · metrics</span></div>
+        <div class="lab-body">
+          <div class="tabs" id="traceTabs">
+            <button class="tab active" data-trace="trace">trace</button>
+            <button class="tab" data-trace="metrics">metrics</button>
+            <button class="tab" data-trace="errors">errors</button>
+          </div>
+          <div class="stream-out" id="traceOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s13">
+      <div class="sec-head"><span class="idx">13</span><h3>Harness trong LangChain vs LangGraph</h3></div>
+      <p class="sec-intro">LangChain <code>create_agent(...)</code> là một prebuilt harness; LangGraph cho phép tự thiết kế harness chi tiết hơn. vLLM lo serving, không phải harness.</p>
+      <div class="compare">
+        <div class="lane">
+          <h5>LangChain</h5>
+          <p>create_agent = harness dựng sẵn: model binding, messages state, tool calling loop, middleware, structured output, memory qua checkpointer.</p>
+          <ul><li>Harness nhanh</li><li>Agent loop chuẩn</li><li>Tool calling đơn giản</li></ul>
+        </div>
+        <div class="lane">
+          <h5>LangGraph</h5>
+          <p>Framework để tự thiết kế custom harness: định nghĩa rõ State, Node, Edge, Conditional Edge, Checkpoint, Interrupt, Subgraph.</p>
+          <ul><li>Branch/loop rõ</li><li>Checkpoint/resume</li><li>Human-in-the-loop, time travel</li></ul>
+        </div>
+        <div class="lane">
+          <h5>Khi nào chọn?</h5>
+          <p>Cần harness nhanh, agent loop chuẩn → LangChain. Cần workflow stateful, multi-agent, debug từng bước → LangGraph.</p>
+          <ul><li>Đơn giản → LangChain</li><li>Phức tạp → LangGraph</li><li>Có thể kết hợp</li></ul>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">langgraph_flow.txt</span></div>
+        <pre><code>START → load_context → route_task → retrieve → write_answer → validate
+                                                        ├── valid   → final
+                                                        └── invalid → retrieve_more</code></pre>
+      </div>
+    </section>
+
+    <section id="s14">
+      <div class="sec-head"><span class="idx">14</span><h3>vLLM và MCP nằm ở đâu?</h3></div>
+      <p class="sec-intro">Cả vLLM và MCP đều không phải toàn bộ harness. vLLM là model serving layer; MCP là tool protocol layer. Harness nằm phía trên, điều phối cả hai.</p>
+      <div class="grid2">
+        <div class="card">
+          <h5>vLLM — model serving</h5>
+          <p>Harness (LangChain/LangGraph) → ChatOpenAI(base_url=vLLM) → vLLM server → LLM local → tokens.</p>
+        </div>
+        <div class="card">
+          <h5>MCP — tool protocol</h5>
+          <p>Agent harness → MCP client → MCP server → tools/resources. Chuẩn hóa tool access.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Kiến trúc tổng:</strong> Harness = orchestration + context + tools + memory + validation + recovery · vLLM = model serving · MCP = tool protocol.</div>
+    </section>
+
+    <section id="s15">
+      <div class="sec-head"><span class="idx">15</span><h3>Các kiểu Agent Harness</h3></div>
+      <p class="sec-intro">Từ chat đơn giản đến deep agent làm task dài. Mỗi kiểu thêm dần năng lực — và cũng thêm độ phức tạp. Chọn kiểu nhỏ nhất giải được bài toán.</p>
+      <div class="lab" id="harnessLab">
+        <div class="lab-head"><span class="ico">▦</span><div class="t">Harness Type Explorer</div><span class="tag">6 kiểu</span></div>
+        <div class="lab-body">
+          <div class="component-grid">
+            <div class="component-list" id="harnessList"></div>
+            <div class="component-detail">
+              <div class="title" id="harnessTitle"></div>
+              <div class="one" id="harnessOne"></div>
+              <div class="mini-flow" id="harnessFlow"></div>
+              <p style="font-size:13.5px;color:var(--txt-dim);margin-top:6px"><span id="harnessUse"></span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s16">
+      <div class="sec-head"><span class="idx">16</span><h3>Thiết kế Harness cho hệ local agent</h3></div>
+      <p class="sec-intro">Một harness local điển hình: User → Input validator → Memory/context loader → Router/Supervisor → Execution layer (model qua vLLM, tools qua MCP/local) → State update → Verification → Final answer → Trace + memory update. Trước khi code, hãy chọn đúng kiểu harness.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">?</span><div class="t">Harness Picker</div><span class="tag">interactive</span></div>
+        <div class="lab-body">
+          <div class="decision-wrap">
+            <div class="checklist">
+              <label class="check"><input type="checkbox" data-decision="tool"> Cần gọi tool/API</label>
+              <label class="check"><input type="checkbox" data-decision="rag"> Cần retrieval tài liệu</label>
+              <label class="check"><input type="checkbox" data-decision="branch"> Workflow nhiều bước, branch/loop</label>
+              <label class="check"><input type="checkbox" data-decision="multi"> Nhiều vai trò/agent phối hợp</label>
+              <label class="check"><input type="checkbox" data-decision="deep"> Task dài, tạo artifact, sửa code</label>
+            </div>
+            <div class="recommend">
+              <div class="pick" id="pickName">Simple chat harness</div>
+              <p class="why" id="pickWhy">Chỉ cần messages → prompt → model → final answer. Đủ cho chatbot đơn giản.</p>
+              <div class="scorebar"><i id="pickScore"></i></div>
+              <div class="mini-flow" id="pickFlow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">harness_state.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">class</span> <span class="tok-fn">HarnessState</span>(TypedDict):
+    user_query: str
+    messages: list
+    task_type: str
+    context: dict
+    tool_results: list
+    draft_answer: str
+    validation: dict
+    final_answer: str
+    errors: list
+    trace: list</code></pre>
+      </div>
+    </section>
+
+    <section id="s17">
+      <div class="sec-head"><span class="idx">17</span><h3>Lỗi thường gặp & Checklist thiết kế</h3></div>
+      <p class="sec-intro">Sáu cái bẫy hay gặp: quá tin model, nhét quá nhiều context, tool không có schema rõ, thiếu stopping condition, thiếu observability, và side effect không idempotent. Tick checklist bên dưới để xem harness của bạn đã sẵn sàng tới đâu.</p>
+      <div class="grid3">
+        <div class="card bad"><h5>Quá tin model</h5><p>Model tự quyết hết, không validation, không tool check. Đúng: model đề xuất, harness kiểm tra.</p></div>
+        <div class="card bad"><h5>Thiếu stopping condition</h5><p>Loop có thể lặp vô hạn. Cần max tool calls, max iterations, max retries, timeout.</p></div>
+        <div class="card bad"><h5>Side effect không idempotent</h5><p>Retry tool ghi dữ liệu/gửi email gây hậu quả. Cần request_id, confirmation, audit log, idempotent op.</p></div>
+      </div>
+      <div class="lab" id="readyLab">
+        <div class="lab-head"><span class="ico">☑</span><div class="t">Harness Readiness</div><span class="tag">checklist score</span></div>
+        <div class="lab-body">
+          <div class="readiness-wrap">
+            <div class="ready-groups" id="readyGroups"></div>
+            <div class="ready-meter">
+              <div class="big" id="readyPct">0%</div>
+              <div class="lbl">sẵn sàng</div>
+              <div class="scorebar" style="margin:16px 0 0"><i id="readyBar"></i></div>
+              <div class="grade" id="readyGrade" style="color:var(--rose)">Chưa bắt đầu</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s18">
+      <div class="sec-head"><span class="idx">18</span><h3>Code mẫu tối giản</h3></div>
+      <p class="sec-intro">Ba mức: harness tự viết bằng Python thuần (có stopping condition), harness dựng sẵn bằng LangChain, và custom harness bằng LangGraph.</p>
+      <div class="tabs" id="codeTabs">
+        <button class="tab active" data-code="python">Python thuần</button>
+        <button class="tab" data-code="langchain">LangChain</button>
+        <button class="tab" data-code="langgraph">LangGraph</button>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="codeFile">simple_harness.py</span><button class="copy">copy</button></div>
+        <pre id="codeBody"><code></code></pre>
+      </div>
+    </section>
+
+    <section id="s19">
+      <div class="sec-head"><span class="idx">19</span><h3>Tóm tắt tư duy thiết kế</h3></div>
+      <p class="sec-intro">Harness gói: prompt, messages, context, tools, tool execution, state, memory, planning, routing, verification, retry, fallback, permissions, sandbox, streaming, observability.</p>
+      <ol class="principles">
+        <li><span>Agent = Model + Harness — model mạnh chưa đủ, harness tốt mới biến model thành agent đáng tin.</span></li>
+        <li><span>Model đề xuất, harness kiểm tra, tool thực thi có kiểm soát.</span></li>
+        <li><span>Context engineering: đưa đúng và đủ, không nhồi tất cả vào prompt.</span></li>
+        <li><span>Tool phải có schema/docstring rõ; tool nguy hiểm cần permission, approval, sandbox, audit.</span></li>
+        <li><span>Luôn có stopping condition: max iterations, max tool calls, timeout.</span></li>
+        <li><span>Validate output: schema, grounding/citation, permission, safety.</span></li>
+        <li><span>Có retry, fallback, checkpoint/resume và human escalation.</span></li>
+        <li><span>Không production nếu thiếu logs, traces, metrics.</span></li>
+        <li><span>LangChain create_agent = harness dựng sẵn · LangGraph = tự thiết kế · vLLM = serving · MCP = tool protocol.</span></li>
+      </ol>
+      <div class="endcard">
+        <p>Agent Harness là phần quyết định <b>model được sử dụng như thế nào</b> trong thực tế. Harness tốt biến model thành agent đáng tin cậy: dùng tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả và <b>vận hành được trong hệ thống thật</b>.</p>
+      </div>
+      <div class="footer">Nguồn: agent_harness_summary.md · Cập nhật tài liệu: 2026-06-08</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (q, root=document) => root.querySelector(q);
+const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+
+$('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+$$('.nav a').forEach(a => a.addEventListener('click', () => $('#sidebar').classList.remove('open')));
+
+const navLinks = $$('.nav a');
+const sections = navLinks.map(a => $(a.getAttribute('href'))).filter(Boolean);
+const onScroll = () => {
+  let current = sections[0]?.id;
+  for(const sec of sections){
+    if(sec.getBoundingClientRect().top < 120) current = sec.id;
+  }
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+};
+document.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+$$('.copy').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const pre = btn.closest('.code').querySelector('pre');
+    try{
+      await navigator.clipboard.writeText(pre.innerText);
+      const old = btn.textContent;
+      btn.textContent = 'copied';
+      setTimeout(() => btn.textContent = old, 900);
+    }catch(err){
+      btn.textContent = 'select';
+      setTimeout(() => btn.textContent = 'copy', 900);
+    }
+  });
+});
+
+/* ---- Harness layer map ---- */
+const layers = [
+  {id:'input', tag:'01', title:'Input layer', one:'Validate, phân loại và giới hạn kích thước input trước khi vào harness.', flow:['user input','validate','classify'], file:'input.py', code:'if len(text) > MAX_INPUT:\n    raise InputTooLarge\ntask_type = classify(text)'},
+  {id:'context', tag:'02', title:'Context layer', one:'Quyết định model nhìn thấy gì: system prompt, history, memory, retrieved docs, state.', flow:['history','memory','retrieve','context'], file:'context.py', code:'context = build_context(state)\n# trim history + retrieve relevant memory'},
+  {id:'prompt', tag:'03', title:'Prompt layer', one:'Chuẩn hóa hướng dẫn: vai trò, ràng buộc, khi nào gọi tool, output format.', flow:['role','policy','format'], file:'prompt.py', code:'system_prompt = "You are X. Use tools when... Output JSON."'},
+  {id:'model', tag:'04', title:'Model interface', one:'Lớp gọi LLM (local qua vLLM hoặc API). Trả về content hoặc tool_calls.', flow:['messages','invoke','AIMessage'], file:'llm.py', code:'model_output = call_model(context)\n# .content hoặc .tool_calls'},
+  {id:'routing', tag:'05', title:'Planning / Routing', one:'Chọn workflow, phân bước, điều phối subgraph/worker agent.', flow:['route','plan','dispatch'], file:'router.py', code:'workflow = route_task(query)\n# sql / file / rag / general'},
+  {id:'tool', tag:'06', title:'Tool layer', one:'Schema, permission, selection, execution, timeout, error handling, audit log.', flow:['schema','select','execute','observe'], file:'tools.py', code:'tool = registry[call.name]\nresult = tool.invoke(call.args)'},
+  {id:'loop', tag:'07', title:'Execution loop', one:'Vòng lặp: build context → model → tool? → observation → stop. Có giới hạn vòng.', flow:['build','model','tool?','stop'], file:'harness.py', code:'while not done and i < MAX_ITER:\n    ...'},
+  {id:'state', tag:'08', title:'State / Memory', one:'Trạng thái workflow + short-term/long-term memory, có chọn lọc.', flow:['state','short-term','long-term'], file:'memory.py', code:'state["tool_results"].append(result)\nsave_memory(selective=True)'},
+  {id:'verify', tag:'09', title:'Verification', one:'Schema, citation, tool permission, output safety, consistency check.', flow:['schema','grounding','safety'], file:'validators.py', code:'report = validate(output)\nif not report.valid: retry()'},
+  {id:'recovery', tag:'10', title:'Error recovery', one:'Retry, fallback, timeout, error state, checkpoint/resume, human escalation.', flow:['retry','fallback','checkpoint'], file:'recovery.py', code:'try: result = call_tool(x)\nexcept TimeoutError: fallback()'},
+  {id:'safety', tag:'11', title:'Permission / Safety', one:'Sandbox, approval, idempotency, audit cho tool nguy hiểm.', flow:['permission','approval','sandbox'], file:'safety.py', code:'if tool.dangerous:\n    require_approval(request_id)'},
+  {id:'observ', tag:'12', title:'Observability', one:'Logs, traces, metrics: latency, token, error rate, retry count, fallback rate.', flow:['log','trace','metric'], file:'trace.py', code:'trace.log(node, input, output, latency_ms)'},
+  {id:'output', tag:'13', title:'Output layer', one:'Trả kết quả cuối đã validate, kèm cập nhật trace/memory.', flow:['validate','format','return'], file:'output.py', code:'return {"final_answer": answer, "trace": trace}'},
+];
+function renderLayers(activeId='input'){
+  const list = $('#componentList');
+  list.innerHTML = layers.map(c => `
+    <button class="component-btn ${c.id===activeId?'active':''}" data-layer="${c.id}">
+      <span>${c.tag}</span><strong>${c.title}</strong>
+    </button>`).join('');
+  const item = layers.find(c => c.id === activeId) || layers[0];
+  $('#componentTitle').textContent = item.title;
+  $('#componentOne').textContent = item.one;
+  $('#componentFile').textContent = item.file;
+  $('#componentCode').textContent = item.code;
+  $('#componentFlow').innerHTML = item.flow.map((step,i) => `<span class="mini-step ${i===Math.min(1,item.flow.length-1)?'hot':''}">${step}</span>`).join('');
+  $$('.component-btn[data-layer]').forEach(btn => btn.addEventListener('click', () => renderLayers(btn.dataset.layer)));
+}
+renderLayers();
+
+/* ---- Agent loop runner ---- */
+const loopNodes = ['loopCtx','loopModel','loopTool','loopObs','loopFinal'];
+let loopTimer = null;
+function loopLog(k, text, cls=''){
+  const div = document.createElement('div');
+  div.className = 'line';
+  div.innerHTML = `<span class="k ${cls}">${k}</span> ${text}`;
+  $('#loopLog').appendChild(div);
+  $('#loopLog').scrollTop = $('#loopLog').scrollHeight;
+}
+function resetLoop(){
+  if(loopTimer) clearTimeout(loopTimer);
+  loopNodes.forEach(id => $('#'+id).classList.remove('active','done'));
+  $('#loopLog').innerHTML = '<div class="line"><span class="k">ready</span> waiting for run()</div>';
+}
+function runLoop(){
+  resetLoop();
+  // iter 1: tool call, iter 2: final
+  const steps = [
+    ['loopCtx','iter 1','build_context (messages: 1)',''],
+    ['loopModel','model','requests tool: search_docs',''],
+    ['loopTool','tool','execute search_docs(query)','tool'],
+    ['loopObs','obs','3 chunks → append observation','tool'],
+    ['loopCtx','iter 2','build_context (messages: 3)',''],
+    ['loopModel','model','no tool → draft final answer',''],
+    ['loopFinal','done','final_answer returned · stop','done'],
+  ];
+  function step(i){
+    loopNodes.forEach(id => { const n=$('#'+id); if(n.classList.contains('active')) n.classList.replace('active','done'); });
+    if(i >= steps.length){ return; }
+    const [node,k,text,cls] = steps[i];
+    $('#'+node).classList.add('active');
+    loopLog(k, text, cls);
+    loopTimer = setTimeout(() => step(i+1), 780);
+  }
+  step(0);
+}
+$('#loopRun').addEventListener('click', runLoop);
+$('#loopReset').addEventListener('click', resetLoop);
+resetLoop();
+
+/* ---- Router cockpit ---- */
+const routerScenarios = [
+  {id:'sql', label:'Truy vấn doanh thu trong database', hit:'sql', trace:['query: "doanh thu quý 2 trong database"','route_task: phát hiện "database"','→ sql_workflow','build SQL → execute → format rows']},
+  {id:'file', label:'Tóm tắt file báo cáo', hit:'file', trace:['query: "tóm tắt file report.pdf"','route_task: phát hiện "file"','→ file_workflow','read file → chunk → summarize']},
+  {id:'rag', label:'Tài liệu nói gì về memory?', hit:'rag', trace:['query: "tài liệu nói gì về memory"','route_task: cần tra cứu docs','→ rag_workflow','retrieve top-k → grounded answer']},
+  {id:'general', label:'Giải thích khái niệm harness', hit:'general', trace:['query: "agent harness là gì"','route_task: không khớp rule nào','→ general_workflow (fallback)','model trả lời trực tiếp']},
+];
+function renderRouter(id='sql'){
+  $('#routerScenarios').innerHTML = routerScenarios.map(s => `<button class="btn ${s.id===id?'active':'ghost'}" data-router="${s.id}">${s.label}</button>`).join('');
+  const item = routerScenarios.find(s => s.id === id) || routerScenarios[0];
+  $$('.branch').forEach(b => b.classList.toggle('hit', b.dataset.branch === item.hit));
+  $('#routerTrace').textContent = item.trace.join('\n');
+  $$('[data-router]').forEach(btn => btn.addEventListener('click', () => renderRouter(btn.dataset.router)));
+}
+renderRouter('sql');
+
+/* ---- Validation gate ---- */
+const valGood = {
+  schema_valid: ['true', true],
+  grounded: ['true · 2 citations', true],
+  within_permission: ['true', true],
+  valid: ['true', true],
+  next_action: ['return_final', true],
+};
+const valBad = {
+  schema_valid: ['false · confidence is string', false],
+  grounded: ['false · missing_evidence', false],
+  within_permission: ['false · called delete_file', false],
+  valid: ['false', false],
+  next_action: ['retrieve_more / block', false],
+};
+function renderVal(data){
+  $('#valFields').innerHTML = Object.entries(data).map(([name,[value,ok]]) => `
+    <div class="field ${ok?'ok':'err'}">
+      <div class="name">${name}</div>
+      <div class="value">${ok?'✓':'!'} ${value}</div>
+    </div>`).join('');
+}
+$('#valGood').addEventListener('click', () => renderVal(valGood));
+$('#valBad').addEventListener('click', () => renderVal(valBad));
+renderVal(valGood);
+
+/* ---- Trace console ---- */
+const traceEvents = {
+  trace:[
+    ['input','user query received'],
+    ['context','built · 3 messages · 1 doc'],
+    ['model','tool_call: search_docs'],
+    ['tool','search_docs → 3 chunks · 84ms'],
+    ['model','final answer · grounded'],
+    ['output','validated · returned'],
+  ],
+  metrics:[
+    ['latency','context 12ms · model 940ms · tool 84ms'],
+    ['tokens','prompt 1180 · completion 240'],
+    ['tool_calls','avg 1.0 / task'],
+    ['retry_count','0'],
+    ['fallback_rate','0%'],
+    ['validation_fail','0 / 1'],
+  ],
+  errors:[
+    ['warn','retrieval returned 0 → fallback keyword search'],
+    ['retry','tool timeout · attempt 2/3'],
+    ['error','json parse failed · re-ask with schema'],
+    ['recover','backup model used · ok'],
+  ],
+};
+function renderTrace(mode){
+  $$('#traceTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.trace === mode));
+  const out = $('#traceOut');
+  out.innerHTML = '';
+  traceEvents[mode].forEach((ev,i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'ev';
+      div.innerHTML = `<span class="k">${ev[0]}</span> ${ev[1]}`;
+      out.appendChild(div);
+    }, i * 170);
+  });
+}
+$$('#traceTabs .tab').forEach(tab => tab.addEventListener('click', () => renderTrace(tab.dataset.trace)));
+renderTrace('trace');
+
+/* ---- Harness type explorer ---- */
+const harnessTypes = [
+  {id:'chat', tag:'01', title:'Simple chat harness', one:'messages → prompt → model → final answer.', flow:['messages','prompt','model','answer'], use:'Dùng cho chatbot đơn giản.'},
+  {id:'tool', tag:'02', title:'Tool-calling harness', one:'messages → model → tools → tool loop → final answer.', flow:['model','tools','tool loop','answer'], use:'Dùng cho agent gọi API/tool.'},
+  {id:'rag', tag:'03', title:'RAG harness', one:'query → retriever → context builder → model → answer → citation validation.', flow:['query','retriever','model','citation'], use:'Dùng cho hỏi đáp tài liệu.'},
+  {id:'workflow', tag:'04', title:'Workflow harness', one:'state → nodes → edges → checkpoint → validator → final.', flow:['state','nodes','checkpoint','validator'], use:'Dùng cho quy trình nhiều bước.'},
+  {id:'multi', tag:'05', title:'Multi-agent harness', one:'supervisor → worker agents → shared state → merge → validator → final.', flow:['supervisor','workers','merge','validator'], use:'Dùng khi có nhiều vai trò/năng lực.'},
+  {id:'deep', tag:'06', title:'Deep agent harness', one:'filesystem/workspace + persistent memory + todo planning + subagents + verification loop.', flow:['workspace','memory','subagents','verify loop'], use:'Dùng cho task dài, tạo artifact, sửa code, xử lý workspace.'},
+];
+function renderHarnessType(activeId='chat'){
+  $('#harnessList').innerHTML = harnessTypes.map(c => `
+    <button class="component-btn ${c.id===activeId?'active':''}" data-htype="${c.id}">
+      <span>${c.tag}</span><strong>${c.title}</strong>
+    </button>`).join('');
+  const item = harnessTypes.find(c => c.id === activeId) || harnessTypes[0];
+  $('#harnessTitle').textContent = item.title;
+  $('#harnessOne').textContent = item.one;
+  $('#harnessUse').textContent = item.use;
+  $('#harnessFlow').innerHTML = item.flow.map((step,i) => `<span class="mini-step ${i===item.flow.length-1?'hot':''}">${step}</span>`).join('');
+  $$('[data-htype]').forEach(btn => btn.addEventListener('click', () => renderHarnessType(btn.dataset.htype)));
+}
+renderHarnessType();
+
+/* ---- Harness picker ---- */
+function renderPick(){
+  const checked = $$('[data-decision]:checked').map(i => i.dataset.decision);
+  let name = 'Simple chat harness', score = 16, flow = ['messages','prompt','model','answer'];
+  let why = 'Chỉ cần messages → prompt → model → final answer. Đủ cho chatbot đơn giản.';
+  if(checked.includes('deep')){
+    name = 'Deep agent harness'; score = 98;
+    why = 'Task dài, tạo artifact, sửa code. Cần workspace, persistent memory, todo planning, subagents và verification loop.';
+    flow = ['workspace','memory','subagents','verify loop'];
+  } else if(checked.includes('multi')){
+    name = 'Multi-agent harness'; score = 86;
+    why = 'Nhiều vai trò phối hợp. Cần supervisor, worker agents, shared state, merge và validator.';
+    flow = ['supervisor','workers','merge','validator'];
+  } else if(checked.includes('branch')){
+    name = 'Workflow harness'; score = 70;
+    why = 'Workflow nhiều bước có branch/loop. Dùng state graph, nodes/edges, checkpoint và validator (LangGraph).';
+    flow = ['state','nodes','checkpoint','validator'];
+  } else if(checked.includes('rag')){
+    name = 'RAG harness'; score = 54;
+    why = 'Cần trả lời dựa trên tài liệu. Thêm retriever, context builder và citation validation.';
+    flow = ['query','retriever','model','citation'];
+  } else if(checked.includes('tool')){
+    name = 'Tool-calling harness'; score = 40;
+    why = 'Model cần gọi API/tool. Thêm tool schema, tool loop và stopping condition.';
+    flow = ['model','tools','tool loop','answer'];
+  }
+  $('#pickName').textContent = name;
+  $('#pickWhy').textContent = why;
+  $('#pickScore').style.width = score + '%';
+  $('#pickFlow').innerHTML = flow.map((x,i) => `<span class="mini-step ${i===flow.length-1?'hot':''}">${x}</span>`).join('');
+}
+$$('[data-decision]').forEach(i => i.addEventListener('change', renderPick));
+renderPick();
+
+/* ---- Readiness checklist ---- */
+const readyGroups = [
+  {g:'Input', items:['Input được validate','Phân loại task','Giới hạn kích thước input']},
+  {g:'Context & Prompt', items:['Trim/summarize history','Retrieve memory liên quan','System prompt rõ vai trò + tool policy']},
+  {g:'Tools', items:['Tool có schema rõ','Tool nguy hiểm có permission/approval','Tool có timeout + error handling']},
+  {g:'Execution', items:['Có max iterations','Có retry','Có fallback','Có checkpoint/resume']},
+  {g:'Verification', items:['Validate output schema','Kiểm tra grounding/citation','Human review cho bước rủi ro']},
+  {g:'Observability', items:['Trace model + tool calls','Metrics latency/token/error','Debug được state']},
+];
+const totalReady = readyGroups.reduce((n,g) => n + g.items.length, 0);
+function renderReadyGroups(){
+  $('#readyGroups').innerHTML = readyGroups.map((grp,gi) => `
+    <div class="ready-group">
+      <h6>${grp.g}</h6>
+      <div class="checklist">
+        ${grp.items.map((it,ii) => `<label class="check"><input type="checkbox" data-ready="${gi}-${ii}"> ${it}</label>`).join('')}
+      </div>
+    </div>`).join('');
+  $$('[data-ready]').forEach(i => i.addEventListener('change', updateReady));
+}
+function updateReady(){
+  const done = $$('[data-ready]:checked').length;
+  const pct = Math.round(done / totalReady * 100);
+  $('#readyPct').textContent = pct + '%';
+  $('#readyBar').style.width = pct + '%';
+  const grade = $('#readyGrade');
+  if(pct === 0){ grade.textContent = 'Chưa bắt đầu'; grade.style.color = 'var(--rose)'; }
+  else if(pct < 40){ grade.textContent = 'Prototype'; grade.style.color = 'var(--rose)'; }
+  else if(pct < 70){ grade.textContent = 'Đang cứng cáp'; grade.style.color = 'var(--amber)'; }
+  else if(pct < 100){ grade.textContent = 'Gần production'; grade.style.color = 'var(--cyan)'; }
+  else { grade.textContent = 'Production-ready'; grade.style.color = 'var(--green)'; }
+}
+renderReadyGroups();
+updateReady();
+
+/* ---- Code tabs ---- */
+const codeSamples = {
+  python: {file:'simple_harness.py', html:`<span class="tok-kw">class</span> <span class="tok-fn">SimpleHarness</span>:
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, model, tools):
+        self.model = model
+        self.tools = {tool.name: tool <span class="tok-kw">for</span> tool <span class="tok-kw">in</span> tools}
+        self.messages = []
+
+    <span class="tok-kw">def</span> <span class="tok-fn">run</span>(self, user_input: str):
+        self.messages.append({<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: user_input})
+        <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">5</span>):                       <span class="tok-com"># stopping condition</span>
+            output = self.model.invoke(self.messages)
+            <span class="tok-kw">if</span> <span class="tok-bi">getattr</span>(output, <span class="tok-str">"tool_calls"</span>, <span class="tok-kw">None</span>):
+                <span class="tok-kw">for</span> call <span class="tok-kw">in</span> output.tool_calls:
+                    result = self.tools[call[<span class="tok-str">"name"</span>]].invoke(call[<span class="tok-str">"args"</span>])
+                    self.messages.append({<span class="tok-str">"role"</span>: <span class="tok-str">"tool"</span>,
+                        <span class="tok-str">"name"</span>: call[<span class="tok-str">"name"</span>], <span class="tok-str">"content"</span>: <span class="tok-bi">str</span>(result)})
+                <span class="tok-kw">continue</span>
+            self.messages.append({<span class="tok-str">"role"</span>: <span class="tok-str">"assistant"</span>, <span class="tok-str">"content"</span>: output.content})
+            <span class="tok-kw">return</span> output.content
+        <span class="tok-kw">raise</span> <span class="tok-bi">RuntimeError</span>(<span class="tok-str">"Max iterations reached"</span>)`},
+  langchain: {file:'langchain_harness.py', html:`<span class="tok-kw">from</span> langchain.agents <span class="tok-kw">import</span> create_agent
+<span class="tok-kw">from</span> langchain.tools <span class="tok-kw">import</span> tool
+
+<span class="tok-dec">@tool</span>
+<span class="tok-kw">def</span> <span class="tok-fn">search</span>(query: str) -> str:
+    <span class="tok-str">"""Search for information."""</span>
+    <span class="tok-kw">return</span> <span class="tok-str">"Search results..."</span>
+
+agent = <span class="tok-fn">create_agent</span>(
+    model=<span class="tok-str">"openai:gpt-5.4"</span>,
+    tools=[search],
+    system_prompt=<span class="tok-str">"You are a helpful assistant. Use search when needed."</span>,
+)
+
+result = agent.invoke({
+    <span class="tok-str">"messages"</span>: [{<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"What is an agent harness?"</span>}]
+})`},
+  langgraph: {file:'langgraph_harness.py', html:`<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> TypedDict
+<span class="tok-kw">from</span> langgraph.graph <span class="tok-kw">import</span> StateGraph, START, END
+
+<span class="tok-kw">class</span> <span class="tok-fn">State</span>(TypedDict):
+    user_query: str
+    context: str
+    draft_answer: str
+    final_answer: str
+
+<span class="tok-kw">def</span> <span class="tok-fn">load_context</span>(state): <span class="tok-kw">return</span> {<span class="tok-str">"context"</span>: <span class="tok-str">"Relevant context..."</span>}
+<span class="tok-kw">def</span> <span class="tok-fn">write_answer</span>(state): <span class="tok-kw">return</span> {<span class="tok-str">"draft_answer"</span>: <span class="tok-str">f"Answer: {state['context']}"</span>}
+<span class="tok-kw">def</span> <span class="tok-fn">final_node</span>(state): <span class="tok-kw">return</span> {<span class="tok-str">"final_answer"</span>: state[<span class="tok-str">"draft_answer"</span>]}
+
+builder = <span class="tok-fn">StateGraph</span>(State)
+builder.add_node(<span class="tok-str">"load_context"</span>, load_context)
+builder.add_node(<span class="tok-str">"write_answer"</span>, write_answer)
+builder.add_node(<span class="tok-str">"final"</span>, final_node)
+builder.add_edge(START, <span class="tok-str">"load_context"</span>)
+builder.add_edge(<span class="tok-str">"load_context"</span>, <span class="tok-str">"write_answer"</span>)
+builder.add_edge(<span class="tok-str">"write_answer"</span>, <span class="tok-str">"final"</span>)
+builder.add_edge(<span class="tok-str">"final"</span>, END)
+graph = builder.compile()`},
+};
+function renderCode(mode){
+  $$('#codeTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.code === mode));
+  $('#codeFile').textContent = codeSamples[mode].file;
+  $('#codeBody').innerHTML = '<code>' + codeSamples[mode].html + '</code>';
+}
+$$('#codeTabs .tab').forEach(tab => tab.addEventListener('click', () => renderCode(tab.dataset.code)));
+renderCode('python');
+</script>
+</body>
+</html>

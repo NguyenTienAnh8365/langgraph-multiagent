@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCP Server · Học tương tác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0d0810;
+  --ink-2:#120b15;
+  --panel:#19101d;
+  --panel-2:#211526;
+  --line:#2c1d30;
+  --line-2:#3d2a42;
+  --txt:#f1ecf2;
+  --txt-mid:#b4a6b6;
+  --txt-dim:#7d6f80;
+  --pink:#ff5d9e;
+  --pink-deep:#f03c84;
+  --sky:#4fd0ff;
+  --amber:#ffc24b;
+  --red:#ff5247;
+  --green:#5fe0a0;
+  --violet:#b08cff;
+  --glow:0 0 0 1px rgba(255,93,158,.45),0 0 22px -2px rgba(255,93,158,.55);
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --disp:'Outfit',sans-serif;
+  --body:'Be Vietnam Pro',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(255,93,158,.08), transparent 60%),
+    radial-gradient(900px 600px at -10% 20%, rgba(79,208,255,.06), transparent 55%),
+    var(--ink);
+  color:var(--txt);
+  font-family:var(--body);
+  font-size:15.5px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:linear-gradient(var(--txt) 1px,transparent 1px),linear-gradient(90deg,var(--txt) 1px,transparent 1px);
+  background-size:46px 46px;
+}
+a{color:var(--pink);text-decoration:none}
+button,input,select{font:inherit}
+
+.shell{display:grid;grid-template-columns:268px 1fr;max-width:1500px;margin:0 auto;position:relative;z-index:1}
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 18px 60px;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(25,16,29,.72),rgba(13,8,16,.42));
+  backdrop-filter:blur(6px);
+}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.brand .glyph{width:34px;height:34px;flex:none}
+.brand h1{font-family:var(--disp);font-size:20px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.brand h1 span{color:var(--pink)}
+.brand .sub{font-size:11px;color:var(--txt-dim);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{margin-top:24px;display:flex;flex-direction:column;gap:1px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:8px;
+  color:var(--txt-mid);font-size:13.5px;font-weight:500;transition:.18s;line-height:1.3;
+}
+.nav a .num{font-family:var(--mono);font-size:11px;color:var(--txt-dim);width:24px;flex:none;text-align:right}
+.nav a:hover{background:var(--panel);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(255,93,158,.16),transparent);color:var(--txt);box-shadow:inset 2px 0 0 var(--pink)}
+.nav a.active .num{color:var(--pink)}
+.main{padding:0 64px 120px;min-width:0}
+
+.hero{padding:72px 0 40px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--pink);border:1px solid var(--line-2);background:rgba(255,93,158,.05);padding:6px 12px;border-radius:999px;margin-bottom:24px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h2{font-family:var(--disp);font-size:56px;font-weight:800;line-height:1.04;letter-spacing:-.02em;margin-bottom:22px}
+.hero h2 em{font-style:normal;color:transparent;background:linear-gradient(120deg,var(--pink),var(--sky));-webkit-background-clip:text;background-clip:text}
+.hero p.lead{font-size:18px;color:var(--txt-mid);max-width:760px;line-height:1.65}
+.hero-formula{margin-top:34px;font-family:var(--mono);font-size:15px;color:var(--txt-mid);border:1px solid var(--line);border-radius:8px;padding:18px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 8px;align-items:center}
+.hero-formula b{color:var(--pink)}
+.hero-formula .eq{color:var(--sky)}
+.hero-formula .plus{color:var(--txt-dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--line-2);color:var(--txt-mid);background:var(--ink-2);transition:.2s}
+.chip:hover{border-color:var(--pink);color:var(--pink);transform:translateY(-2px)}
+
+section{padding:54px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--pink);font-weight:700;letter-spacing:.05em}
+.sec-head h3{font-family:var(--disp);font-size:33px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.sec-intro{color:var(--txt-mid);font-size:16.5px;max-width:820px;margin-bottom:8px}
+h4{font-family:var(--disp);font-size:20px;font-weight:600;margin:34px 0 12px;color:var(--txt)}
+p{margin:12px 0;color:var(--txt-mid)}
+p strong,li strong{color:var(--txt);font-weight:600}
+code{font-family:var(--mono);font-size:.92em;color:var(--sky);background:rgba(79,208,255,.08);padding:1px 5px;border-radius:5px}
+.main ul{margin:14px 0 14px 4px;list-style:none;display:flex;flex-direction:column;gap:7px}
+.main ul li{padding-left:24px;position:relative;color:var(--txt-mid)}
+.main ul li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--pink);transform:rotate(45deg);opacity:.8}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:20px;background:var(--panel)}
+.card h5{font-family:var(--disp);font-size:16px;font-weight:600;margin-bottom:7px;color:var(--txt)}
+.card p{font-size:14px;margin:0;color:var(--txt-mid)}
+.card.good{border-color:rgba(95,224,160,.32);background:linear-gradient(180deg,rgba(95,224,160,.06),transparent)}
+.card.bad{border-color:rgba(255,82,71,.32);background:linear-gradient(180deg,rgba(255,82,71,.06),transparent)}
+.card.good h5{color:var(--green)}.card.bad h5{color:var(--red)}
+.callout{border-left:3px solid var(--pink);background:rgba(255,93,158,.05);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;color:var(--txt-mid);font-size:14.5px}
+.callout strong{color:var(--pink)}
+.callout.warn{border-color:var(--amber);background:rgba(255,194,75,.06)}
+.callout.warn strong{color:var(--amber)}
+
+.code{position:relative;margin:16px 0;border:1px solid var(--line);border-radius:8px;background:#0a060c;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--ink-2)}
+.code .bar .d{width:11px;height:11px;border-radius:50%}
+.code .bar .d.r{background:#ff5f56}.code .bar .d.y{background:#ffbd2e}.code .bar .d.g{background:#27c93f}
+.code .bar .lbl{margin-left:8px;font-family:var(--mono);font-size:11px;color:var(--txt-dim);letter-spacing:.04em}
+.code .bar .copy{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--txt-mid);border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;transition:.18s}
+.code .bar .copy:hover{color:var(--pink);border-color:var(--pink)}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--txt-mid)}
+.code pre code{color:inherit;background:none;padding:0;font-size:inherit}
+.tok-kw{color:var(--violet)}.tok-str{color:var(--amber)}.tok-com{color:var(--txt-dim);font-style:italic}
+.tok-fn{color:var(--sky)}.tok-num{color:var(--green)}.tok-bi{color:var(--pink)}.tok-dec{color:var(--red)}
+kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--pink)}
+
+.lab{border:1px solid var(--line-2);border-radius:8px;background:linear-gradient(180deg,var(--panel),var(--ink-2));margin:24px 0;overflow:hidden;box-shadow:0 20px 60px -30px rgba(0,0,0,.85)}
+.lab-head{display:flex;align-items:center;gap:11px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(255,93,158,.04)}
+.lab-head .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(255,93,158,.14);color:var(--pink);font-size:14px;font-family:var(--mono)}
+.lab-head .t{font-family:var(--disp);font-weight:600;font-size:15px}
+.lab-head .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--pink);border:1px solid var(--line-2);padding:4px 9px;border-radius:6px}
+.lab-body{padding:20px}
+.btn{font-family:var(--body);font-weight:600;font-size:13.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);border-radius:8px;padding:9px 15px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--pink);color:var(--pink)}
+.btn.primary{background:linear-gradient(120deg,var(--pink-deep),var(--pink));color:#1a0410;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);color:#1a0410}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.active{border-color:var(--pink);color:var(--pink);background:rgba(255,93,158,.08)}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:16px}
+.pill{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--txt-dim);background:var(--ink-2)}
+.pill.pink{color:var(--pink);border-color:rgba(255,93,158,.35)}
+.pill.sky{color:var(--sky);border-color:rgba(79,208,255,.35)}
+.pill.amber{color:var(--amber);border-color:rgba(255,194,75,.35)}
+.pill.red{color:var(--red);border-color:rgba(255,82,71,.35)}
+.pill.green{color:var(--green);border-color:rgba(95,224,160,.35)}
+
+.component-grid{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.component-list{display:grid;grid-template-columns:1fr;gap:8px}
+.component-btn{border:1px solid var(--line);background:var(--ink-2);color:var(--txt-mid);border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:.16s;text-align:left}
+.component-btn span:first-child{font-family:var(--mono);font-size:12px;color:var(--sky)}
+.component-btn.active,.component-btn:hover{border-color:var(--pink);background:rgba(255,93,158,.08);color:var(--txt)}
+.component-detail{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:18px;min-height:300px}
+.component-detail .title{font-family:var(--disp);font-size:24px;font-weight:700;color:var(--txt);line-height:1.1;margin-bottom:8px}
+.component-detail .one{color:var(--txt-mid);margin-bottom:14px}
+.mini-flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mini-step{font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;color:var(--txt-mid);background:var(--panel)}
+.mini-step.hot{border-color:var(--pink);color:var(--pink);box-shadow:0 0 18px -8px rgba(255,93,158,.9)}
+.pill-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+
+.compare{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:18px}
+.compare .lane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:16px;min-height:182px}
+.compare .lane h5{font-family:var(--disp);font-size:18px;font-weight:600;margin-bottom:8px}
+.compare .lane:nth-child(1) h5{color:var(--pink)}
+.compare .lane:nth-child(2) h5{color:var(--sky)}
+.compare .lane:nth-child(3) h5{color:var(--amber)}
+.compare .lane ul{margin-top:10px}
+
+.jsonbox{font-family:var(--mono);font-size:12.5px;background:#0a060c;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:150px;white-space:pre-wrap;color:var(--txt-mid);overflow:auto}
+
+.pipeline-wrap{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.pipeline-stage{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:22px;min-height:200px;display:flex;align-items:center}
+.pipe-svg{width:100%;height:auto;display:block}
+.pipe-node{fill:#1a0f1e;stroke:#3d2a42;stroke-width:1.5;transition:.25s}
+.pipe-label{font-family:'JetBrains Mono',monospace;font-size:11px;fill:#b4a6b6;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pipe-line{stroke:#3d2a42;stroke-width:2;fill:none;marker-end:url(#arrow)}
+.pipe-node.active{fill:#33122a;stroke:#ff5d9e;stroke-width:2.5;filter:drop-shadow(0 0 7px rgba(255,93,158,.75))}
+.pipe-node.done{fill:#1f1320;stroke:#7d3a60}
+.run-log{font-family:var(--mono);font-size:12px;background:#0a060c;border:1px solid var(--line);border-radius:8px;padding:14px;height:280px;overflow:auto;color:var(--txt-mid)}
+.run-log .line{padding:4px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .28s forwards}
+@keyframes slidein{to{opacity:1;transform:none}}
+.run-log .k{color:var(--pink)}
+.run-log .k.srv{color:var(--sky)}
+.run-log .k.done{color:var(--green)}
+
+.flow-diagram{display:flex;flex-direction:column;gap:0;margin:18px 0;align-items:center}
+.flow-node{border:1px solid var(--line-2);border-radius:8px;background:var(--panel);padding:12px 18px;font-family:var(--mono);font-size:13px;color:var(--txt);min-width:260px;text-align:center}
+.flow-node.host{border-color:rgba(255,93,158,.45);color:var(--pink)}
+.flow-node.client{border-color:rgba(79,208,255,.45);color:var(--sky)}
+.flow-node.server{border-color:rgba(176,140,255,.45);color:var(--violet)}
+.flow-node.ext{border-color:rgba(255,194,75,.45);color:var(--amber)}
+.flow-arrow{color:var(--txt-dim);font-size:18px;line-height:1.4;padding:3px 0}
+.flow-node small{display:block;font-family:var(--body);font-size:11px;color:var(--txt-dim);margin-top:3px}
+
+.schema-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.schema-panel{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:14px;min-height:240px}
+.schema-panel h5{font-family:var(--mono);font-size:12px;color:var(--sky);margin-bottom:10px}
+.schema-output{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;color:var(--txt-mid)}
+.field{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.field .name{font-family:var(--mono);color:var(--pink);font-size:12px}
+.field .value{color:var(--txt-mid);font-size:13px}
+.field.ok .value{color:var(--green)}
+.field.err .value{color:var(--red)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--mono);font-size:12px;padding:7px 13px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--txt-mid);cursor:pointer;transition:.16s}
+.tab.active{background:var(--pink-deep);color:#1a0410;border-color:transparent;font-weight:700}
+.cap-panel{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cap-info{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:16px}
+.cap-info h5{font-family:var(--disp);font-size:18px;font-weight:600;color:var(--txt);margin-bottom:8px}
+.cap-info .ex{font-family:var(--mono);font-size:12.5px;color:var(--txt-mid);display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cap-info .ex span{border:1px solid var(--line);border-radius:6px;padding:6px 9px;background:var(--ink-2)}
+
+.transport-detail{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:18px;min-height:200px}
+.transport-detail .title{font-family:var(--disp);font-size:22px;font-weight:700;color:var(--txt);margin-bottom:6px}
+.proscons{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+
+.readiness-wrap{display:grid;grid-template-columns:1fr 280px;gap:16px}
+.ready-groups{display:grid;gap:14px}
+.ready-group h6{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--sky);margin-bottom:8px}
+.checklist{display:grid;gap:8px}
+.check{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:var(--ink-2);padding:10px 12px;color:var(--txt-mid);cursor:pointer}
+.check input{accent-color:#ff5d9e}
+.scorebar{height:9px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0}
+.scorebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--sky));transition:.25s}
+.ready-meter{border:1px solid var(--line);border-radius:8px;background:#0a060c;padding:20px;text-align:center;align-self:start;position:sticky;top:20px}
+.ready-meter .big{font-family:var(--disp);font-size:46px;font-weight:800;color:var(--pink);line-height:1}
+.ready-meter .lbl{font-family:var(--mono);font-size:11px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.ready-meter .grade{margin-top:14px;font-weight:600;font-size:15px}
+
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--ink-2);font-family:var(--disp);font-size:13px;font-weight:600;color:var(--pink);text-transform:uppercase;letter-spacing:.06em}
+.tbl td:first-child{font-family:var(--mono);font-size:13px;color:var(--sky);white-space:nowrap}
+.tbl tr:hover td{background:rgba(255,93,158,.03)}
+.tbl tr:last-child td{border-bottom:none}
+.principles{counter-reset:p;display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.principles li{list-style:none;counter-increment:p;display:flex;gap:14px;align-items:baseline;padding-left:0}
+.principles li::before{content:counter(p);font-family:var(--mono);font-weight:700;color:var(--pink);background:rgba(255,93,158,.1);border:1px solid var(--line-2);width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none;position:static;transform:none}
+.principles li span{color:var(--txt-mid);padding-top:3px}
+.endcard{border:1px solid var(--pink-deep);border-radius:8px;padding:28px;margin-top:30px;background:linear-gradient(120deg,rgba(255,93,158,.08),rgba(79,208,255,.04));text-align:center}
+.endcard p{font-family:var(--disp);font-size:19px;font-weight:500;color:var(--txt);max-width:760px;margin:0 auto;line-height:1.5}
+.endcard p b{color:var(--pink)}
+.footer{text-align:center;padding:50px 0 0;color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)}
+.menu-btn{display:none}
+
+@media(max-width:1100px){
+  .main{padding-left:34px;padding-right:34px}
+  .grid3,.compare{grid-template-columns:1fr}
+  .component-grid,.pipeline-wrap,.schema-wrap,.cap-panel,.readiness-wrap,.proscons{grid-template-columns:1fr}
+}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:40;width:280px;left:-300px;transition:.3s;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-grid;place-items:center;position:fixed;top:16px;left:16px;z-index:50;width:46px;height:46px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--pink);cursor:pointer}
+  .main{padding-top:30px}
+  .hero{padding-top:80px}
+  .hero h2{font-size:42px}
+}
+@media(max-width:620px){
+  body{font-size:15px}
+  .main{padding-left:20px;padding-right:20px}
+  .sec-head{flex-direction:column;gap:2px}
+  .hero h2{font-size:34px}
+  .grid2{grid-template-columns:1fr}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="9" cy="20" r="5.5" fill="#ff5d9e"/>
+        <rect x="24" y="11" width="13" height="18" rx="4" fill="#4fd0ff"/>
+        <path d="M14.5 20 H24" stroke="#b08cff" stroke-width="2.4"/>
+        <path d="M27 17 H34 M27 23 H34" stroke="#0d0810" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>MCP<span>Server</span></h1>
+        <div class="sub">Học tương tác</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#s1"><span class="num">01</span> MCP là gì?</a>
+      <a href="#s2"><span class="num">02</span> Giải quyết vấn đề gì?</a>
+      <a href="#s3"><span class="num">03</span> Host · Client · Server</a>
+      <a href="#s4"><span class="num">04</span> MCP Server là gì?</a>
+      <a href="#s5"><span class="num">05</span> Tools · Resources · Prompts</a>
+      <a href="#s6"><span class="num">06</span> Transports</a>
+      <a href="#s7"><span class="num">07</span> Session lifecycle</a>
+      <a href="#s8"><span class="num">08</span> Tool schema & messages</a>
+      <a href="#s9"><span class="num">09</span> Python SDK & FastMCP</a>
+      <a href="#s10"><span class="num">10</span> Code mẫu Server</a>
+      <a href="#s11"><span class="num">11</span> Client test server</a>
+      <a href="#s12"><span class="num">12</span> MCP + Agent Harness</a>
+      <a href="#s13"><span class="num">13</span> LangChain / Graph / vLLM</a>
+      <a href="#s14"><span class="num">14</span> Server RAG/DB/File/OCR</a>
+      <a href="#s15"><span class="num">15</span> Security & Trust</a>
+      <a href="#s16"><span class="num">16</span> Error · Retry · Timeout</a>
+      <a href="#s17"><span class="num">17</span> Observability</a>
+      <a href="#s18"><span class="num">18</span> Production checklist</a>
+      <a href="#s19"><span class="num">19</span> Troubleshooting & Tóm tắt</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="hero">
+      <span class="eyebrow"><span class="dot"></span> USB-C cho AI tools</span>
+      <h2>Chuẩn hóa cách agent<br><em>gọi tool và data</em>.</h2>
+      <p class="lead">Model Context Protocol (MCP) là giao thức mở chuẩn hóa cách AI application kết nối dữ liệu, công cụ và hệ thống bên ngoài. MCP Server expose tools/resources/prompts theo cùng một chuẩn — plug vào nhiều client mà không cần integration riêng.</p>
+      <div class="hero-formula">
+        <b>Host</b><span class="eq">→</span>
+        <b>MCP Client</b><span class="eq">→</span>
+        <b>MCP Server</b><span class="eq">→</span>
+        <span>Database · File · API · Vector DB · Search</span>
+      </div>
+      <div class="chips">
+        <a class="chip" href="#topoLab">topology map</a>
+        <a class="chip" href="#capLab">capabilities</a>
+        <a class="chip" href="#lifeLab">session runner</a>
+        <a class="chip" href="#serverLab">server designs</a>
+        <a class="chip" href="#readyLab">production check</a>
+      </div>
+    </div>
+
+    <section id="s1">
+      <div class="sec-head"><span class="idx">01</span><h3>MCP là gì?</h3></div>
+      <p class="sec-intro">MCP = <strong>Model Context Protocol</strong> — giao thức mở chuẩn hóa cách AI application kết nối với dữ liệu, công cụ và hệ thống bên ngoài. Nói ngắn: chuẩn giao tiếp giữa AI application và external tools/data sources.</p>
+      <div class="grid2">
+        <div class="card bad">
+          <h5>Không có MCP</h5>
+          <p>Mỗi tool cần integration riêng: Tool A → custom API · Tool B → custom SDK · Tool C → custom auth · Tool D → custom schema.</p>
+        </div>
+        <div class="card good">
+          <h5>Có MCP</h5>
+          <p>AI app chỉ cần biết MCP protocol. Nhiều tool/server plug vào theo cùng chuẩn — như USB-C cho AI tools.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Chuỗi kết nối:</strong> AI Chat App / Agent → MCP Client → MCP Server → Database / File system / API / Vector DB / Search.</div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="idx">02</span><h3>MCP giải quyết vấn đề gì?</h3></div>
+      <p class="sec-intro">MCP giải quyết vấn đề tích hợp tool rời rạc. Trước MCP, mỗi app tự viết connector riêng cho database, search, file system, browser, API, calendar, code runner, vector DB. Sau MCP, mỗi capability được expose qua một MCP server và mọi host/client gọi theo cùng protocol.</p>
+      <ul>
+        <li>Chuẩn hóa tool interface, dễ quản lý tool schema</li>
+        <li>Tách agent logic khỏi tool implementation</li>
+        <li>Tái sử dụng server giữa nhiều AI app, giảm custom integration</li>
+        <li>Dễ thay backend mà không phải đổi agent nhiều</li>
+      </ul>
+      <div class="callout warn"><strong>Lưu ý:</strong> MCP không làm model thông minh hơn. MCP giúp model/agent truy cập capability bên ngoài một cách chuẩn hóa hơn.</div>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="idx">03</span><h3>Kiến trúc: Host, Client, Server</h3></div>
+      <p class="sec-intro">MCP có 3 khái niệm chính. Host là app AI chính user tương tác; Client là thành phần bên trong host nói chuyện với server; Server expose capabilities. Một host có thể có nhiều client nối tới nhiều server. Click từng vai trò để xem chi tiết.</p>
+      <div class="lab" id="topoLab">
+        <div class="lab-head"><span class="ico">⌗</span><div class="t">MCP Topology</div><span class="tag">click roles</span></div>
+        <div class="lab-body">
+          <div class="component-grid">
+            <div class="component-list" id="topoList"></div>
+            <div class="component-detail">
+              <div class="title" id="topoTitle"></div>
+              <div class="one" id="topoOne"></div>
+              <div class="mini-flow" id="topoFlow"></div>
+              <p style="font-size:13.5px;color:var(--txt-dim);margin-top:8px" id="topoNote"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-diagram">
+        <div class="flow-node host">Host Application <small>UI · session · policy · permission</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node client">MCP Client <small>một host có thể có nhiều client</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node server">MCP Server <small>tools · resources · prompts</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node ext">External System <small>DB · file · API · vector DB</small></div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head"><span class="idx">04</span><h3>MCP Server là gì?</h3></div>
+      <p class="sec-intro">MCP Server là process/service cung cấp capability cho AI apps qua MCP. Nó không nhất thiết chứa LLM — thường chỉ nhận request từ client, validate input, gọi backend thật và trả output có cấu trúc.</p>
+      <div class="grid3">
+        <div class="card"><h5>Tools</h5><p>rag_search(query, top_k) — hành động/computation agent gọi được.</p></div>
+        <div class="card"><h5>Resources</h5><p>document://law/123 · collection://legal — dữ liệu/context đọc được.</p></div>
+        <div class="card"><h5>Prompts</h5><p>legal_answer_prompt — template chuẩn hóa cách gọi model.</p></div>
+      </div>
+      <div class="callout"><strong>Ví dụ luồng RAG:</strong> LangGraph Node → MCP Client → rag_search tool trên MCP Server → Qdrant/OpenSearch → return chunks.</div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="idx">05</span><h3>Tools, Resources, Prompts</h3></div>
+      <p class="sec-intro">Ba loại capability một MCP server có thể expose. Điểm mấu chốt: <strong>Tool = làm một hành động</strong>, <strong>Resource = cung cấp dữ liệu/context</strong>, <strong>Prompt = template do server cấp</strong>.</p>
+      <div class="lab" id="capLab">
+        <div class="lab-head"><span class="ico">◳</span><div class="t">Capability Explorer</div><span class="tag">3 loại</span></div>
+        <div class="lab-body">
+          <div class="tabs" id="capTabs">
+            <button class="tab active" data-cap="tools">Tools</button>
+            <button class="tab" data-cap="resources">Resources</button>
+            <button class="tab" data-cap="prompts">Prompts</button>
+          </div>
+          <div class="cap-panel">
+            <div class="cap-info">
+              <h5 id="capTitle"></h5>
+              <p id="capDesc" style="font-size:14px"></p>
+              <div class="ex" id="capExamples"></div>
+            </div>
+            <div class="code" style="margin:0">
+              <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="capFile">tool_schema.json</span></div>
+              <pre id="capCode"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s6">
+      <div class="sec-head"><span class="idx">06</span><h3>Transports: stdio, HTTP, SSE</h3></div>
+      <p class="sec-intro">MCP cần transport để client và server giao tiếp. stdio chạy server như subprocess qua stdin/stdout (local/dev); Streamable HTTP chạy như HTTP service (remote/production); SSE xuất hiện ở một số version/SDK cũ.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">⇄</span><div class="t">Transport Selector</div><span class="tag">chọn transport</span></div>
+        <div class="lab-body">
+          <div class="toolbar" id="transportBtns"></div>
+          <div class="transport-detail">
+            <div class="title" id="transportTitle"></div>
+            <p id="transportWhen" style="font-size:14px;color:var(--txt-mid)"></p>
+            <div class="proscons">
+              <div class="card good"><h5>Ưu điểm</h5><p id="transportPros"></p></div>
+              <div class="card bad"><h5>Nhược điểm</h5><p id="transportCons"></p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout warn"><strong>Khi triển khai mới</strong>, hãy kiểm tra version MCP SDK đang dùng và transport được khuyến nghị hiện tại.</div>
+    </section>
+
+    <section id="s7">
+      <div class="sec-head"><span class="idx">07</span><h3>Lifecycle của một MCP session</h3></div>
+      <p class="sec-intro">Một session đi qua: kết nối → initialize handshake → trao đổi capabilities → list tools/resources/prompts → host/model quyết định gọi → server thực thi → trả result hoặc error → đóng hoặc tiếp tục. Trong agent harness, MCP nằm ở tool execution layer.</p>
+      <div class="lab" id="lifeLab">
+        <div class="lab-head"><span class="ico">↻</span><div class="t">Session Runner</div><span class="tag">initialize → close</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="lifeRun">▶ Run session</button>
+            <button class="btn ghost" id="lifeReset">↺ Reset</button>
+            <span class="pill pink">stdio transport</span>
+          </div>
+          <div class="pipeline-wrap">
+            <div class="pipeline-stage">
+              <svg class="pipe-svg" viewBox="0 0 660 130" aria-label="MCP session lifecycle">
+                <defs>
+                  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#3d2a42"></path>
+                  </marker>
+                </defs>
+                <path class="pipe-line" d="M125 60 L145 60"></path>
+                <path class="pipe-line" d="M255 60 L275 60"></path>
+                <path class="pipe-line" d="M385 60 L405 60"></path>
+                <path class="pipe-line" d="M515 60 L535 60"></path>
+                <rect class="pipe-node" id="lifeInit" x="15" y="35" width="110" height="50" rx="8"></rect>
+                <rect class="pipe-node" id="lifeList" x="145" y="35" width="110" height="50" rx="8"></rect>
+                <rect class="pipe-node" id="lifeCall" x="275" y="35" width="110" height="50" rx="8"></rect>
+                <rect class="pipe-node" id="lifeResult" x="405" y="35" width="110" height="50" rx="8"></rect>
+                <rect class="pipe-node" id="lifeClose" x="535" y="35" width="110" height="50" rx="8"></rect>
+                <text class="pipe-label" x="70" y="60">initialize</text>
+                <text class="pipe-label" x="200" y="60">list_tools</text>
+                <text class="pipe-label" x="330" y="60">call_tool</text>
+                <text class="pipe-label" x="460" y="60">tool_result</text>
+                <text class="pipe-label" x="590" y="60">close</text>
+              </svg>
+            </div>
+            <div class="run-log" id="lifeLog"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s8">
+      <div class="sec-head"><span class="idx">08</span><h3>Tool schema và protocol messages</h3></div>
+      <p class="sec-intro">MCP tool cần schema rõ để model/client biết cách gọi: tên duy nhất, description rõ, input schema (JSON Schema), output có cấu trúc hoặc text rõ. Tool name nên ngắn và là động từ; description nên nói khi nào dùng tool.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">{}</span><div class="t">Tool Design Check</div><span class="tag">good vs bad</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="toolGood">✓ thiết kế tốt</button>
+            <button class="btn ghost" id="toolBad">! thiết kế tệ</button>
+          </div>
+          <div class="schema-wrap">
+            <div class="schema-panel">
+              <h5>đánh giá</h5>
+              <div id="toolFields"></div>
+            </div>
+            <div class="code" style="margin:0">
+              <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">inputSchema</span></div>
+              <pre id="toolJson"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s9">
+      <div class="sec-head"><span class="idx">09</span><h3>Python SDK và FastMCP</h3></div>
+      <p class="sec-intro">MCP có Python SDK để tạo server/client. <code>FastMCP</code> là abstraction tiện để định nghĩa server nhanh bằng decorator: <code>FastMCP(...)</code> tạo server, <code>@mcp.tool()</code> expose function thành MCP tool, <code>mcp.run()</code> chạy server.</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">demo_server.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
+
+mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"demo-server"</span>)
+
+<span class="tok-dec">@mcp.tool()</span>
+<span class="tok-kw">def</span> <span class="tok-fn">add</span>(a: int, b: int) -> int:
+    <span class="tok-str">"Add two numbers."</span>
+    <span class="tok-kw">return</span> a + b
+
+<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
+    mcp.run()</code></pre>
+      </div>
+    </section>
+
+    <section id="s10">
+      <div class="sec-head"><span class="idx">10</span><h3>Code mẫu MCP Server tối giản</h3></div>
+      <p class="sec-intro">Hai mẫu: server cộng/nhân số (test stdio) và server RAG giả lập. Chuyển tab để xem.</p>
+      <div class="tabs" id="serverCodeTabs">
+        <button class="tab active" data-scode="math">math-server</button>
+        <button class="tab" data-scode="rag">rag-server</button>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="scodeFile">math_server.py</span><button class="copy">copy</button></div>
+        <pre id="scodeBody"><code></code></pre>
+      </div>
+      <div class="callout">Chạy server: <code>python server.py</code> — phù hợp để test stdio transport trước khi chuyển sang HTTP.</div>
+    </section>
+
+    <section id="s11">
+      <div class="sec-head"><span class="idx">11</span><h3>MCP Client test server</h3></div>
+      <p class="sec-intro">Khi build server, cần test: list tools, call tool, validate schema, error handling. API cụ thể phụ thuộc SDK version.</p>
+      <div class="grid2">
+        <div class="card">
+          <h5>Pseudo-client flow</h5>
+          <p style="font-family:var(--mono);font-size:12.5px;color:var(--txt-mid)">client.connect()<br>tools = client.list_tools()<br>result = client.call_tool("add", {"a":1,"b":2})</p>
+        </div>
+        <div class="card good">
+          <h5>5 nguyên tắc test</h5>
+          <p>1. Tool có trong list_tools? · 2. Description đúng? · 3. Input hợp lệ chạy được? · 4. Input sai trả lỗi rõ? · 5. Output đúng schema mong muốn?</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s12">
+      <div class="sec-head"><span class="idx">12</span><h3>Tích hợp MCP với Agent Harness</h3></div>
+      <p class="sec-intro">Trong agent harness, MCP nằm ở tool execution layer. Model quyết định cần tool → harness kiểm tra permission/schema → MCP Client gọi MCP Server → server chạy backend → result trả về harness → harness đưa lại cho model hoặc state.</p>
+      <div class="flow-diagram">
+        <div class="flow-node host">Model quyết định cần gọi tool</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node" style="border-color:rgba(95,224,160,.45);color:var(--green)">Harness: kiểm tra permission + schema</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node client">MCP Client → MCP Server → backend</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node" style="border-color:rgba(255,194,75,.45);color:var(--amber)">Result → harness → model / state</div>
+      </div>
+      <div class="callout warn"><strong>Quan trọng:</strong> Model không nên gọi server trực tiếp. Harness phải đứng giữa để kiểm soát.</div>
+
+      <h4>MCP tool vs tool nội bộ</h4>
+      <p>Khác biệt gốc không phải “dùng chung vs riêng” mà là <strong>ranh giới process</strong> và <strong>chuẩn giao tiếp</strong>. “Dùng chung được” chỉ là hệ quả của hai thứ đó.</p>
+      <table class="tbl">
+        <thead><tr><th>Khía cạnh</th><th>Tool nội bộ</th><th>MCP tool</th></tr></thead>
+        <tbody>
+          <tr><td>Sống ở đâu</td><td>Cùng process với agent (một hàm <code>@tool</code>)</td><td>Process/server riêng, gọi qua protocol (JSON-RPC qua stdio/HTTP)</td></tr>
+          <tr><td>Ai dùng được</td><td>Chỉ agent/app đó</td><td>Mọi client nói được MCP: agent của bạn, Claude Desktop, IDE, agent team khác</td></tr>
+          <tr><td>Chuẩn hóa</td><td>Theo framework (LangChain tool, function-calling)</td><td>Chuẩn mở MCP — đổi client không phải viết lại</td></tr>
+          <tr><td>Deploy</td><td>Ship kèm agent</td><td>Deploy / scale / cấp quyền độc lập</td></tr>
+          <tr><td>Ngôn ngữ</td><td>Cùng ngôn ngữ với agent</td><td>Server viết bằng ngôn ngữ nào cũng được</td></tr>
+        </tbody>
+      </table>
+      <div class="grid2">
+        <div class="card">
+          <h5>Model thấy hai loại y hệt nhau</h5>
+          <p>Dù nội bộ hay MCP, model chỉ thấy một tool có <code>name + description + input schema</code>. Model không biết tool nằm trong process hay ở server xa — khác biệt thuần túy là chuyện kiến trúc/engineering.</p>
+        </div>
+        <div class="card">
+          <h5>MCP tool hay bị bọc thành tool nội bộ</h5>
+          <p>Wrap <code>mcp_client.call_tool(...)</code> vào một <code>@tool</code> (xem §13). Từ góc nhìn harness, MCP tool trở thành tool nội bộ gọi ra ngoài — hai khái niệm không loại trừ nhau.</p>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Chọn tool nội bộ khi</h5>
+          <p>Logic riêng của agent này, đơn giản, không cần chia sẻ, muốn latency thấp (gọi hàm trực tiếp, không qua network/IPC).</p>
+        </div>
+        <div class="card good">
+          <h5>Chọn MCP khi</h5>
+          <p>Capability cần tái sử dụng nhiều app/team, tích hợp bên thứ ba (GitHub, filesystem, DB server có sẵn), cần tách quyền/deploy riêng, hoặc server khác ngôn ngữ.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Câu chốt:</strong> tool nội bộ tối ưu cho <strong>tốc độ + sự đơn giản</strong>; MCP tối ưu cho <strong>tái sử dụng + ranh giới tin cậy rõ ràng</strong>. Một harness hoàn toàn có thể trộn cả hai.</div>
+    </section>
+
+    <section id="s13">
+      <div class="sec-head"><span class="idx">13</span><h3>MCP với LangChain / LangGraph / vLLM</h3></div>
+      <p class="sec-intro">LangChain wrap MCP client call thành LangChain tool; LangGraph đặt MCP call trong node; vLLM phục vụ model, không liên quan trực tiếp MCP.</p>
+      <div class="compare">
+        <div class="lane">
+          <h5>LangChain</h5>
+          <p>Wrap MCP client thành @tool rồi đưa vào create_agent.</p>
+          <ul><li>MCP tool = LangChain tool</li><li>Agent tự chọn gọi</li></ul>
+        </div>
+        <div class="lane">
+          <h5>LangGraph</h5>
+          <p>MCP call nằm trong node; graph kiểm soát order, retry, fallback, checkpoint, state.</p>
+          <ul><li>MCP chỉ thực thi tool</li><li>Graph điều phối</li></ul>
+        </div>
+        <div class="lane">
+          <h5>vLLM</h5>
+          <p>Harness → vLLM cho reasoning; Harness → MCP server cho tool execution.</p>
+          <ul><li>vLLM = model serving</li><li>MCP = tool protocol</li></ul>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">langgraph_node.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">async def</span> <span class="tok-fn">rag_node</span>(state):
+    result = <span class="tok-kw">await</span> mcp_client.call_tool(
+        <span class="tok-str">"rag_search"</span>,
+        {<span class="tok-str">"query"</span>: state[<span class="tok-str">"user_query"</span>], <span class="tok-str">"top_k"</span>: <span class="tok-num">5</span>},
+    )
+    <span class="tok-kw">return</span> {<span class="tok-str">"rag_evidence"</span>: result}</code></pre>
+      </div>
+    </section>
+
+    <section id="s14">
+      <div class="sec-head"><span class="idx">14</span><h3>Thiết kế Server: RAG / DB / File / OCR</h3></div>
+      <p class="sec-intro">RAG / DB / File / OCR chỉ là <strong>bốn mẫu điển hình</strong> — MCP server đa dạng hơn nhiều. Click để xem tools và ràng buộc an toàn của từng mẫu, rồi xem thêm các loại khác bên dưới.</p>
+      <div class="lab" id="serverLab">
+        <div class="lab-head"><span class="ico">▤</span><div class="t">Server Design Explorer</div><span class="tag">4 mẫu điển hình</span></div>
+        <div class="lab-body">
+          <div class="component-grid">
+            <div class="component-list" id="serverList"></div>
+            <div class="component-detail">
+              <div class="title" id="serverTitle"></div>
+              <div class="one" id="serverOne"></div>
+              <div class="mini-flow" id="serverTools"></div>
+              <div class="pill-row" id="serverGuards"></div>
+              <div class="code" id="serverCodeWrap" style="margin-top:14px;display:none">
+                <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">rag_search output</span></div>
+                <pre id="serverJson"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <h4>… và còn nhiều loại khác</h4>
+      <p>Bốn mẫu trên chỉ là archetype hay gặp. MCP có thể bọc gần như <strong>mọi capability</strong> — miễn expose được thành tool/resource có schema:</p>
+      <div class="pill-row">
+        <span class="pill sky">Web search / fetch</span>
+        <span class="pill sky">Browser automation (Playwright)</span>
+        <span class="pill sky">Git / GitHub / GitLab</span>
+        <span class="pill sky">Code execution / sandbox</span>
+        <span class="pill sky">Shell / terminal</span>
+        <span class="pill sky">Slack / email / chat</span>
+        <span class="pill sky">Calendar / scheduling</span>
+        <span class="pill sky">Notion / Jira / Linear</span>
+        <span class="pill sky">Cloud / Docker / K8s</span>
+        <span class="pill sky">Monitoring (Sentry / Grafana)</span>
+        <span class="pill sky">Vector DB / memory</span>
+        <span class="pill sky">Maps / location</span>
+        <span class="pill sky">Payment / commerce</span>
+        <span class="pill sky">Image / audio / video</span>
+        <span class="pill sky">Analytics / BI</span>
+      </div>
+      <div class="callout"><strong>Trục thiết kế chung:</strong> dù là loại nào, một MCP server tốt đều quy về cùng câu hỏi — tool schema rõ chưa, output có cấu trúc chưa, và side effect đã đủ permission / sandbox / timeout / audit chưa.</div>
+    </section>
+
+    <section id="s15">
+      <div class="sec-head"><span class="idx">15</span><h3>Security và Trust Boundary</h3></div>
+      <p class="sec-intro">MCP mở rộng khả năng agent nên cũng mở rộng attack surface: prompt injection qua tool/resource, tool poisoning, malicious server, data exfiltration, command injection, path traversal, over-permissioned tools, implicit trust giữa nhiều server.</p>
+      <div class="grid2">
+        <div class="card bad">
+          <h5>Rủi ro</h5>
+          <p>Tool poisoning, prompt injection, unsafe stdio command, data exfiltration, path traversal, server lạ chạy quyền cao.</p>
+        </div>
+        <div class="card good">
+          <h5>10 nguyên tắc</h5>
+          <p>Không tin tool output tuyệt đối · allowlist tool · tách quyền theo user/tenant · validate input · sanitize path/query · timeout + resource limits · audit mọi tool call · human approval cho side effects · không chạy server lạ quyền cao.</p>
+        </div>
+      </div>
+      <div class="callout warn"><strong>Với stdio server:</strong> không để user input trực tiếp thành shell command, không chạy server không rõ nguồn gốc.</div>
+    </section>
+
+    <section id="s16">
+      <div class="sec-head"><span class="idx">16</span><h3>Error handling, retry, timeout</h3></div>
+      <p class="sec-intro">MCP Server nên trả lỗi rõ: invalid input, tool not found, permission denied, timeout, backend unavailable, resource not found, schema validation failed. Tool nên có timeout; harness lo retry/fallback.</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">timeout.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">import</span> asyncio
+
+<span class="tok-kw">async def</span> <span class="tok-fn">call_backend_with_timeout</span>():
+    <span class="tok-kw">return</span> <span class="tok-kw">await</span> asyncio.wait_for(<span class="tok-fn">backend_call</span>(), timeout=<span class="tok-num">10</span>)</code></pre>
+      </div>
+      <ul>
+        <li>Retry lỗi tạm thời, fallback khi server down</li>
+        <li>Ghi error vào state để debug</li>
+        <li><strong>Không retry side effect mù quáng</strong> (ghi DB, gửi email)</li>
+      </ul>
+    </section>
+
+    <section id="s17">
+      <div class="sec-head"><span class="idx">17</span><h3>Observability và logging</h3></div>
+      <p class="sec-intro">MCP Server nên log request id, tool name, user/session, input metadata, latency, success/failure, error type, output size — nhưng không log dữ liệu nhạy cảm raw nếu không cần.</p>
+      <div class="grid2">
+        <div class="card"><h5>Metrics hữu ích</h5><p>tool calls/min, latency per tool, error rate, timeout rate, payload size, backend dependency health.</p></div>
+        <div class="card"><h5>Với production</h5><p>/health endpoint nếu HTTP, structured logs, tracing, audit log cho side effects.</p></div>
+      </div>
+    </section>
+
+    <section id="s18">
+      <div class="sec-head"><span class="idx">18</span><h3>Production checklist</h3></div>
+      <p class="sec-intro">Tick các mục để xem MCP server của bạn sẵn sàng production tới đâu — gồm tool design, security, runtime, deployment và agent integration.</p>
+      <div class="lab" id="readyLab">
+        <div class="lab-head"><span class="ico">☑</span><div class="t">Production Readiness</div><span class="tag">checklist score</span></div>
+        <div class="lab-body">
+          <div class="readiness-wrap">
+            <div class="ready-groups" id="readyGroups"></div>
+            <div class="ready-meter">
+              <div class="big" id="readyPct">0%</div>
+              <div class="lbl">sẵn sàng</div>
+              <div class="scorebar" style="margin:16px 0 0"><i id="readyBar"></i></div>
+              <div class="grade" id="readyGrade" style="color:var(--red)">Chưa bắt đầu</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s19">
+      <div class="sec-head"><span class="idx">19</span><h3>Troubleshooting & Tóm tắt</h3></div>
+      <table class="tbl">
+        <thead><tr><th>Triệu chứng</th><th>Kiểm tra / Xử lý</th></tr></thead>
+        <tbody>
+          <tr><td>Client không thấy tool</td><td>Server chạy chưa? Tool có decorator? Config + transport đúng? list_tools trả tool?</td></tr>
+          <tr><td>Tool input sai schema</td><td>Kiểm tra type hints, docstring, dùng Pydantic, giảm độ phức tạp input schema.</td></tr>
+          <tr><td>Server treo</td><td>Backend call không timeout, tool chạy quá lâu, deadlock async, subprocess kẹt → thêm timeout, tách async job.</td></tr>
+          <tr><td>Permission lỗi</td><td>Kiểm tra user role, env/secrets, path/file permissions, DB credential.</td></tr>
+          <tr><td>Output quá dài</td><td>Giới hạn top_k, pagination, summarize, trả metadata + resource URI thay vì full content.</td></tr>
+        </tbody>
+      </table>
+      <ol class="principles">
+        <li><span>MCP = chuẩn giao tiếp giữa AI application và external tools/data.</span></li>
+        <li><span>MCP Server = service expose tools/resources/prompts cho AI host/client.</span></li>
+        <li><span>MCP Server nên làm một nhóm capability rõ ràng; tool schema đơn giản và rõ; output có cấu trúc.</span></li>
+        <li><span>Tool có side effect phải có approval/audit/idempotency.</span></li>
+        <li><span>Agent harness phải kiểm soát tool call; không tin tool output tuyệt đối.</span></li>
+        <li><span>stdio cho local/dev, HTTP cho remote/production; luôn có timeout, logging, metrics.</span></li>
+      </ol>
+      <div class="callout"><strong>MCP không phải gì:</strong> không phải LLM · không phải toàn bộ agent · không thay thế LangGraph · không tự đảm bảo an toàn nếu thiếu permission/guardrails.</div>
+      <div class="endcard">
+        <p>MCP Server là lớp <b>chuẩn hóa capability bên ngoài model</b>. Nó giúp agent gọi tool/data source một cách thống nhất — nhưng chất lượng và độ an toàn vẫn phụ thuộc vào <b>harness, permission, validation và deployment</b>.</p>
+      </div>
+      <div class="footer">Nguồn: mcp_server_summary.md · Cập nhật tài liệu: 2026-06-08</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (q, root=document) => root.querySelector(q);
+const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+
+$('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+$$('.nav a').forEach(a => a.addEventListener('click', () => $('#sidebar').classList.remove('open')));
+
+const navLinks = $$('.nav a');
+const sections = navLinks.map(a => $(a.getAttribute('href'))).filter(Boolean);
+const onScroll = () => {
+  let current = sections[0]?.id;
+  for(const sec of sections){
+    if(sec.getBoundingClientRect().top < 120) current = sec.id;
+  }
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+};
+document.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+$$('.copy').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const pre = btn.closest('.code').querySelector('pre');
+    try{
+      await navigator.clipboard.writeText(pre.innerText);
+      const old = btn.textContent;
+      btn.textContent = 'copied';
+      setTimeout(() => btn.textContent = old, 900);
+    }catch(err){
+      btn.textContent = 'select';
+      setTimeout(() => btn.textContent = 'copy', 900);
+    }
+  });
+});
+
+/* ---- Topology explorer ---- */
+const topo = [
+  {id:'host', tag:'01', title:'Host', one:'Ứng dụng AI chính mà user tương tác.', flow:['UI','session','policy','permission'], note:'Ví dụ: Chat app, IDE AI assistant, Desktop AI app, Agent platform, LangGraph application. Host quyết định server nào được kết nối.'},
+  {id:'client', tag:'02', title:'Client', one:'Thành phần bên trong host dùng để nói chuyện với MCP Server.', flow:['connect','initialize','list_tools','call_tool'], note:'Một host có thể có nhiều MCP client — mỗi client nối tới một server (File / Database / Search).'},
+  {id:'server', tag:'03', title:'Server', one:'Expose capabilities: tools, resources, prompts.', flow:['tools','resources','prompts'], note:'Ví dụ: Database / File / RAG / Git / Calendar MCP Server. Không nhất thiết chứa LLM.'},
+  {id:'external', tag:'04', title:'External System', one:'Hệ thống thật backend mà server gọi tới.', flow:['DB','file','API','vector DB'], note:'Server validate input rồi gọi backend thật và trả output có cấu trúc cho client.'},
+];
+function renderTopo(activeId='host'){
+  $('#topoList').innerHTML = topo.map(c => `
+    <button class="component-btn ${c.id===activeId?'active':''}" data-topo="${c.id}">
+      <span>${c.tag}</span><strong>${c.title}</strong>
+    </button>`).join('');
+  const item = topo.find(c => c.id === activeId) || topo[0];
+  $('#topoTitle').textContent = item.title;
+  $('#topoOne').textContent = item.one;
+  $('#topoNote').textContent = item.note;
+  $('#topoFlow').innerHTML = item.flow.map((s,i) => `<span class="mini-step ${i===0?'hot':''}">${s}</span>`).join('');
+  $$('[data-topo]').forEach(btn => btn.addEventListener('click', () => renderTopo(btn.dataset.topo)));
+}
+renderTopo();
+
+/* ---- Capability explorer ---- */
+const caps = {
+  tools: {title:'Tools — hành động', desc:'Function model/agent gọi để thực hiện hành động hoặc computation. Có name, description, input schema, output.', examples:['search_docs(query)','query_database(sql)','read_file(path)','ocr_image(file_id)','send_email(to, subject, body)'], file:'tool_schema.json', code:'{\n  "name": "rag_search",\n  "description": "Search relevant documents for a query.",\n  "inputSchema": {\n    "type": "object",\n    "properties": {\n      "query": {"type": "string"},\n      "top_k": {"type": "integer"}\n    },\n    "required": ["query"]\n  }\n}'},
+  resources: {title:'Resources — dữ liệu/context', desc:'Dữ liệu/context có thể đọc (không phải action): đọc tài liệu, xem schema, lấy metadata.', examples:['file://report.md','document://policy/abc','database://schema/public','collection://legal-corpus'], file:'resources.txt', code:'# Resource = cung cấp dữ liệu/context\n# Tool      = làm một hành động\n\nfile://report.md\ndocument://policy/abc\ncollection://legal-corpus'},
+  prompts: {title:'Prompts — template', desc:'Template do server cung cấp để client/model dùng, chuẩn hóa cách gọi model cho một domain/task.', examples:['summarize_document_prompt','legal_answer_prompt','sql_analysis_prompt'], file:'prompts.txt', code:'# Prompt do server cấp\nsummarize_document_prompt\nlegal_answer_prompt\nsql_analysis_prompt'},
+};
+function renderCap(mode){
+  $$('#capTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.cap === mode));
+  const c = caps[mode];
+  $('#capTitle').textContent = c.title;
+  $('#capDesc').textContent = c.desc;
+  $('#capFile').textContent = c.file;
+  $('#capCode').textContent = c.code;
+  $('#capExamples').innerHTML = c.examples.map(e => `<span>${e}</span>`).join('');
+}
+$$('#capTabs .tab').forEach(tab => tab.addEventListener('click', () => renderCap(tab.dataset.cap)));
+renderCap('tools');
+
+/* ---- Transport selector ---- */
+const transports = {
+  stdio: {title:'stdio', when:'Server chạy như subprocess, giao tiếp qua stdin/stdout. Phù hợp: local tools, desktop app, IDE assistant, development.', pros:'Đơn giản, không cần mở port, hợp local.', cons:'Không phù hợp remote production lớn; cần cẩn thận command execution.'},
+  http: {title:'Streamable HTTP', when:'Server chạy HTTP service. Phù hợp: remote server, production, multi-client, container deployment.', pros:'Dễ deploy, dễ monitor, có thể thêm auth/reverse proxy.', cons:'Cần hạ tầng HTTP, lo auth/network security.'},
+  sse: {title:'SSE', when:'Một số tài liệu/SDK/version cũ có SSE transport.', pros:'Hỗ trợ streaming một chiều server→client.', cons:'Đang dần được thay; nên kiểm tra version SDK và transport khuyến nghị hiện tại.'},
+};
+function renderTransport(mode){
+  $('#transportBtns').innerHTML = Object.keys(transports).map(k => `<button class="btn ${k===mode?'active':'ghost'}" data-transport="${k}">${transports[k].title}</button>`).join('');
+  const t = transports[mode];
+  $('#transportTitle').textContent = t.title;
+  $('#transportWhen').textContent = t.when;
+  $('#transportPros').textContent = t.pros;
+  $('#transportCons').textContent = t.cons;
+  $$('[data-transport]').forEach(b => b.addEventListener('click', () => renderTransport(b.dataset.transport)));
+}
+renderTransport('stdio');
+
+/* ---- Session lifecycle runner ---- */
+const lifeNodes = ['lifeInit','lifeList','lifeCall','lifeResult','lifeClose'];
+let lifeTimer = null;
+function lifeLog(k, text, cls=''){
+  const div = document.createElement('div');
+  div.className = 'line';
+  div.innerHTML = `<span class="k ${cls}">${k}</span> ${text}`;
+  $('#lifeLog').appendChild(div);
+  $('#lifeLog').scrollTop = $('#lifeLog').scrollHeight;
+}
+function resetLife(){
+  if(lifeTimer) clearTimeout(lifeTimer);
+  lifeNodes.forEach(id => $('#'+id).classList.remove('active','done'));
+  $('#lifeLog').innerHTML = '<div class="line"><span class="k">ready</span> client chưa connect</div>';
+}
+function runLife(){
+  resetLife();
+  const steps = [
+    ['lifeInit','initialize','handshake · trao đổi capabilities',''],
+    ['lifeList','list_tools','server → [add, multiply, rag_search]','srv'],
+    ['lifeCall','call_tool','model chọn add({a:1, b:2})',''],
+    ['lifeResult','result','server thực thi → {"result": 3}','srv'],
+    ['lifeClose','close','session đóng hoặc tiếp tục call','done'],
+  ];
+  function step(i){
+    lifeNodes.forEach(id => { const n=$('#'+id); if(n.classList.contains('active')) n.classList.replace('active','done'); });
+    if(i >= steps.length) return;
+    const [node,k,text,cls] = steps[i];
+    $('#'+node).classList.add('active');
+    lifeLog(k, text, cls);
+    lifeTimer = setTimeout(() => step(i+1), 820);
+  }
+  step(0);
+}
+$('#lifeRun').addEventListener('click', runLife);
+$('#lifeReset').addEventListener('click', resetLife);
+resetLife();
+
+/* ---- Tool design check ---- */
+const toolGood = {
+  data: {
+    name: ['rag_search · động từ rõ', true],
+    description: ['"Search relevant docs..." · nói khi nào dùng', true],
+    inputSchema: ['query:str, top_k:int · đơn giản', true],
+    output: ['list[dict] có cấu trúc', true],
+  },
+  json: '{\n  "name": "rag_search",\n  "description": "Search relevant documents for a query.",\n  "inputSchema": {\n    "type": "object",\n    "properties": {\n      "query": {"type": "string"},\n      "top_k": {"type": "integer"}\n    },\n    "required": ["query"]\n  }\n}'
+};
+const toolBad = {
+  data: {
+    name: ['do_stuff · mơ hồ', false],
+    description: ['"helper" · không rõ khi nào dùng', false],
+    inputSchema: ['x:Any · quá chung', false],
+    output: ['str tự do · khó parse', false],
+  },
+  json: '{\n  "name": "do_stuff",\n  "description": "helper",\n  "inputSchema": {\n    "type": "object",\n    "properties": { "x": {} }\n  }\n}'
+};
+function renderTool(obj){
+  $('#toolFields').innerHTML = Object.entries(obj.data).map(([name,[value,ok]]) => `
+    <div class="field ${ok?'ok':'err'}">
+      <div class="name">${name}</div>
+      <div class="value">${ok?'✓':'!'} ${value}</div>
+    </div>`).join('');
+  $('#toolJson').textContent = obj.json;
+}
+$('#toolGood').addEventListener('click', () => renderTool(toolGood));
+$('#toolBad').addEventListener('click', () => renderTool(toolBad));
+renderTool(toolGood);
+
+/* ---- Server code tabs ---- */
+const serverCode = {
+  math: {file:'math_server.py', html:`<span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
+
+mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"math-server"</span>)
+
+<span class="tok-dec">@mcp.tool()</span>
+<span class="tok-kw">def</span> <span class="tok-fn">add</span>(a: int, b: int) -> int:
+    <span class="tok-str">"Add two integers and return the result."</span>
+    <span class="tok-kw">return</span> a + b
+
+<span class="tok-dec">@mcp.tool()</span>
+<span class="tok-kw">def</span> <span class="tok-fn">multiply</span>(a: int, b: int) -> int:
+    <span class="tok-str">"Multiply two integers and return the result."</span>
+    <span class="tok-kw">return</span> a * b
+
+<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
+    mcp.run()`},
+  rag: {file:'rag_server.py', html:`<span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
+
+mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"rag-server"</span>)
+
+DOCS = [
+    {<span class="tok-str">"id"</span>: <span class="tok-str">"doc1"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"LangGraph manages stateful workflows."</span>},
+    {<span class="tok-str">"id"</span>: <span class="tok-str">"doc2"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"LangChain helps build LLM applications."</span>},
+    {<span class="tok-str">"id"</span>: <span class="tok-str">"doc3"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"vLLM serves local LLMs efficiently."</span>},
+]
+
+<span class="tok-dec">@mcp.tool()</span>
+<span class="tok-kw">def</span> <span class="tok-fn">rag_search</span>(query: str, top_k: int = <span class="tok-num">3</span>) -> list[dict]:
+    <span class="tok-str">"Search documents relevant to a query."</span>
+    q = query.lower()
+    results = [{
+        <span class="tok-str">"id"</span>: d[<span class="tok-str">"id"</span>], <span class="tok-str">"content"</span>: d[<span class="tok-str">"content"</span>],
+        <span class="tok-str">"score"</span>: <span class="tok-num">1</span> <span class="tok-kw">if</span> q <span class="tok-kw">in</span> d[<span class="tok-str">"content"</span>].lower() <span class="tok-kw">else</span> <span class="tok-num">0</span>,
+    } <span class="tok-kw">for</span> d <span class="tok-kw">in</span> DOCS]
+    results.sort(key=<span class="tok-kw">lambda</span> x: x[<span class="tok-str">"score"</span>], reverse=<span class="tok-bi">True</span>)
+    <span class="tok-kw">return</span> results[:top_k]
+
+<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
+    mcp.run()`},
+};
+function renderServerCode(mode){
+  $$('#serverCodeTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.scode === mode));
+  $('#scodeFile').textContent = serverCode[mode].file;
+  $('#scodeBody').innerHTML = '<code>' + serverCode[mode].html + '</code>';
+}
+$$('#serverCodeTabs .tab').forEach(tab => tab.addEventListener('click', () => renderServerCode(tab.dataset.scode)));
+renderServerCode('math');
+
+/* ---- Server design explorer ---- */
+const serverDesigns = [
+  {id:'rag', tag:'01', title:'RAG MCP Server', one:'Tra cứu tài liệu, trả chunks có score + metadata.', tools:['rag_search(query, top_k, filters)','get_document(doc_id)','list_collections()'], guards:['resource: collection://','resource: document://','output có cấu trúc'], json:'{\n  "id": "chunk_id",\n  "content": "...",\n  "score": 0.87,\n  "source": "...",\n  "metadata": {}\n}'},
+  {id:'db', tag:'02', title:'Database MCP Server', one:'Truy vấn dữ liệu — mặc định read-only, chặn destructive SQL.', tools:['get_schema()','run_readonly_query(sql)','explain_query(sql)'], guards:['read-only mặc định','chặn destructive SQL','validate query','timeout','row limit','audit log'], json:''},
+  {id:'file', tag:'03', title:'File MCP Server', one:'Đọc/ghi file trong sandbox, chống path traversal.', tools:['list_files(path)','read_file(path)','write_file(path, content)'], guards:['sandbox root','path traversal protection','permission','max file size'], json:''},
+  {id:'ocr', tag:'04', title:'OCR MCP Server', one:'OCR ảnh/PDF, async job khi file lớn.', tools:['ocr_image(file_id)','ocr_pdf(file_id)','get_ocr_status(job_id)'], guards:['async job nếu file lớn','progress reporting','text + layout metadata','timeout/fallback'], json:''},
+];
+function renderServerDesign(activeId='rag'){
+  $('#serverList').innerHTML = serverDesigns.map(c => `
+    <button class="component-btn ${c.id===activeId?'active':''}" data-sdesign="${c.id}">
+      <span>${c.tag}</span><strong>${c.title}</strong>
+    </button>`).join('');
+  const item = serverDesigns.find(c => c.id === activeId) || serverDesigns[0];
+  $('#serverTitle').textContent = item.title;
+  $('#serverOne').textContent = item.one;
+  $('#serverTools').innerHTML = item.tools.map(t => `<span class="mini-step">${t}</span>`).join('');
+  $('#serverGuards').innerHTML = item.guards.map(g => `<span class="pill ${item.id==='db'||item.id==='file'?'red':'sky'}">${g}</span>`).join('');
+  const wrap = $('#serverCodeWrap');
+  if(item.json){ wrap.style.display = 'block'; $('#serverJson').textContent = item.json; }
+  else { wrap.style.display = 'none'; }
+  $$('[data-sdesign]').forEach(btn => btn.addEventListener('click', () => renderServerDesign(btn.dataset.sdesign)));
+}
+renderServerDesign();
+
+/* ---- Production readiness ---- */
+const readyGroups = [
+  {g:'Tool design', items:['Tool name rõ','Description rõ','Input schema đơn giản','Output có cấu trúc','Error rõ ràng']},
+  {g:'Security', items:['Tool allowlist','Permission theo user/role','Sandbox file system','Read-only mặc định cho DB','Không shell command nguy hiểm','Human approval cho side effects']},
+  {g:'Runtime', items:['Timeout','Retry hợp lý','Rate limit','Health check','Metrics','Logging']},
+  {g:'Deployment', items:['stdio cho local/dev','HTTP cho remote/production','Reverse proxy/auth nếu public','Container isolation','Secrets management']},
+  {g:'Agent integration', items:['Harness kiểm soát tool call','Output không tin tuyệt đối','Validator kiểm tra kết quả','Fallback khi server lỗi','Trace tool calls']},
+];
+const totalReady = readyGroups.reduce((n,g) => n + g.items.length, 0);
+function renderReadyGroups(){
+  $('#readyGroups').innerHTML = readyGroups.map((grp,gi) => `
+    <div class="ready-group">
+      <h6>${grp.g}</h6>
+      <div class="checklist">
+        ${grp.items.map((it,ii) => `<label class="check"><input type="checkbox" data-ready="${gi}-${ii}"> ${it}</label>`).join('')}
+      </div>
+    </div>`).join('');
+  $$('[data-ready]').forEach(i => i.addEventListener('change', updateReady));
+}
+function updateReady(){
+  const done = $$('[data-ready]:checked').length;
+  const pct = Math.round(done / totalReady * 100);
+  $('#readyPct').textContent = pct + '%';
+  $('#readyBar').style.width = pct + '%';
+  const grade = $('#readyGrade');
+  if(pct === 0){ grade.textContent = 'Chưa bắt đầu'; grade.style.color = 'var(--red)'; }
+  else if(pct < 40){ grade.textContent = 'Dev/prototype'; grade.style.color = 'var(--red)'; }
+  else if(pct < 70){ grade.textContent = 'Đang cứng cáp'; grade.style.color = 'var(--amber)'; }
+  else if(pct < 100){ grade.textContent = 'Gần production'; grade.style.color = 'var(--sky)'; }
+  else { grade.textContent = 'Production-ready'; grade.style.color = 'var(--green)'; }
+}
+renderReadyGroups();
+updateReady();
+</script>
+</body>
+</html>

@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangChain · Học tương tác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#080b11;
+  --ink-2:#0c111a;
+  --panel:#0f1620;
+  --panel-2:#131c28;
+  --line:#1e2b3a;
+  --line-2:#28394d;
+  --txt:#e7eef6;
+  --txt-mid:#9fb1c4;
+  --txt-dim:#647d96;
+  --teal:#27e0c4;
+  --teal-deep:#0fb4a0;
+  --cyan:#46c8ff;
+  --amber:#ffc24b;
+  --rose:#ff6b7d;
+  --violet:#9d8cff;
+  --green:#5fe0a0;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --disp:'Bricolage Grotesque',sans-serif;
+  --body:'Be Vietnam Pro',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    linear-gradient(115deg,rgba(39,224,196,.035),transparent 36%),
+    linear-gradient(245deg,rgba(70,200,255,.035),transparent 42%),
+    var(--ink);
+  color:var(--txt);
+  font-family:var(--body);
+  font-size:15.5px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:linear-gradient(var(--txt) 1px,transparent 1px),linear-gradient(90deg,var(--txt) 1px,transparent 1px);
+  background-size:46px 46px;
+}
+a{color:var(--teal);text-decoration:none}
+button,input,select{font:inherit}
+
+.shell{display:grid;grid-template-columns:268px 1fr;max-width:1500px;margin:0 auto;position:relative;z-index:1}
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 18px 60px;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(12,17,26,.72),rgba(8,11,17,.42));
+  backdrop-filter:blur(6px);
+}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.brand .glyph{width:34px;height:34px;flex:none}
+.brand h1{font-family:var(--disp);font-size:20px;font-weight:800;line-height:1.1;letter-spacing:0}
+.brand h1 span{color:var(--teal)}
+.brand .sub{font-size:11px;color:var(--txt-dim);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{margin-top:24px;display:flex;flex-direction:column;gap:1px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:8px;
+  color:var(--txt-mid);font-size:13.5px;font-weight:500;transition:.18s;line-height:1.3;
+}
+.nav a .num{font-family:var(--mono);font-size:11px;color:var(--txt-dim);width:24px;flex:none;text-align:right}
+.nav a:hover{background:var(--panel);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(39,224,196,.16),transparent);color:var(--txt);box-shadow:inset 2px 0 0 var(--teal)}
+.nav a.active .num{color:var(--teal)}
+.main{padding:0 64px 120px;min-width:0}
+
+.hero{padding:72px 0 40px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);border:1px solid var(--line-2);background:rgba(39,224,196,.05);padding:6px 12px;border-radius:999px;margin-bottom:24px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h2{font-family:var(--disp);font-size:58px;font-weight:800;line-height:1.02;letter-spacing:0;margin-bottom:22px}
+.hero h2 em{font-style:normal;color:transparent;background:linear-gradient(120deg,var(--teal),var(--cyan));-webkit-background-clip:text;background-clip:text}
+.hero p.lead{font-size:18px;color:var(--txt-mid);max-width:760px;line-height:1.65}
+.hero-formula{margin-top:34px;font-family:var(--mono);font-size:14px;color:var(--txt-mid);border:1px solid var(--line);border-radius:8px;padding:18px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center}
+.hero-formula b{color:var(--teal)}
+.hero-formula .plus{color:var(--txt-dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--line-2);color:var(--txt-mid);background:var(--ink-2);transition:.2s}
+.chip:hover{border-color:var(--teal);color:var(--teal);transform:translateY(-2px)}
+
+section{padding:54px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--teal);font-weight:700;letter-spacing:.05em}
+.sec-head h3{font-family:var(--disp);font-size:34px;font-weight:700;letter-spacing:0;line-height:1.08}
+.sec-intro{color:var(--txt-mid);font-size:16.5px;max-width:820px;margin-bottom:8px}
+h4{font-family:var(--disp);font-size:20px;font-weight:700;margin:34px 0 12px;letter-spacing:0;color:var(--txt)}
+p{margin:12px 0;color:var(--txt-mid)}
+p strong,li strong{color:var(--txt);font-weight:600}
+.main ul{margin:14px 0 14px 4px;list-style:none;display:flex;flex-direction:column;gap:7px}
+.main ul li{padding-left:24px;position:relative;color:var(--txt-mid)}
+.main ul li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--teal);transform:rotate(45deg);opacity:.8}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:20px;background:var(--panel)}
+.card h5{font-family:var(--disp);font-size:16px;margin-bottom:7px;color:var(--txt)}
+.card p{font-size:14px;margin:0;color:var(--txt-mid)}
+.card.good{border-color:rgba(95,224,160,.32);background:linear-gradient(180deg,rgba(95,224,160,.06),transparent)}
+.card.bad{border-color:rgba(255,107,125,.32);background:linear-gradient(180deg,rgba(255,107,125,.06),transparent)}
+.card.good h5{color:var(--green)}.card.bad h5{color:var(--rose)}
+.callout{border-left:3px solid var(--teal);background:rgba(39,224,196,.05);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;color:var(--txt-mid);font-size:14.5px}
+.callout strong{color:var(--teal)}
+.callout.warn{border-color:var(--amber);background:rgba(255,194,75,.06)}
+.callout.warn strong{color:var(--amber)}
+
+.code{position:relative;margin:16px 0;border:1px solid var(--line);border-radius:8px;background:#070a0f;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--ink-2)}
+.code .bar .d{width:11px;height:11px;border-radius:50%}
+.code .bar .d.r{background:#ff5f56}.code .bar .d.y{background:#ffbd2e}.code .bar .d.g{background:#27c93f}
+.code .bar .lbl{margin-left:8px;font-family:var(--mono);font-size:11px;color:var(--txt-dim);letter-spacing:.04em}
+.code .bar .copy{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--txt-mid);border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;transition:.18s}
+.code .bar .copy:hover{color:var(--teal);border-color:var(--teal)}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--txt-mid)}
+.tok-kw{color:var(--violet)}.tok-str{color:var(--amber)}.tok-com{color:var(--txt-dim);font-style:italic}
+.tok-fn{color:var(--cyan)}.tok-num{color:var(--green)}.tok-bi{color:var(--teal)}.tok-dec{color:var(--rose)}
+kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--teal)}
+
+.lab{border:1px solid var(--line-2);border-radius:8px;background:linear-gradient(180deg,var(--panel),var(--ink-2));margin:24px 0;overflow:hidden;box-shadow:0 20px 60px -30px rgba(0,0,0,.8)}
+.lab-head{display:flex;align-items:center;gap:11px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(39,224,196,.04)}
+.lab-head .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(39,224,196,.14);color:var(--teal);font-size:14px;font-family:var(--mono)}
+.lab-head .t{font-family:var(--disp);font-weight:700;font-size:15px}
+.lab-head .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);border:1px solid var(--line-2);padding:4px 9px;border-radius:6px}
+.lab-body{padding:20px}
+.btn{font-family:var(--body);font-weight:600;font-size:13.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);border-radius:8px;padding:9px 15px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.primary{background:linear-gradient(120deg,var(--teal-deep),var(--teal));color:#04201c;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);color:#04201c}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.active{border-color:var(--teal);color:var(--teal);background:rgba(39,224,196,.08)}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:16px}
+.toggle{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--txt-mid);cursor:pointer;user-select:none}
+.toggle input{display:none}
+.toggle .sw{width:38px;height:21px;border-radius:999px;background:var(--line-2);position:relative;transition:.2s;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--txt-dim);transition:.2s}
+.toggle input:checked + .sw{background:var(--teal-deep)}
+.toggle input:checked + .sw::after{transform:translateX(17px);background:#04201c}
+.pill{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--txt-dim);background:var(--ink-2)}
+.pill.teal{color:var(--teal);border-color:rgba(39,224,196,.35)}
+.pill.cyan{color:var(--cyan);border-color:rgba(70,200,255,.35)}
+.pill.amber{color:var(--amber);border-color:rgba(255,194,75,.35)}
+.pill.rose{color:var(--rose);border-color:rgba(255,107,125,.35)}
+
+.component-grid{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.component-list{display:grid;grid-template-columns:1fr;gap:8px}
+.component-btn{border:1px solid var(--line);background:var(--ink-2);color:var(--txt-mid);border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:.16s;text-align:left}
+.component-btn span:first-child{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.component-btn.active,.component-btn:hover{border-color:var(--teal);background:rgba(39,224,196,.08);color:var(--txt)}
+.component-detail{border:1px solid var(--line);border-radius:8px;background:#070a0f;padding:18px;min-height:274px}
+.component-detail .title{font-family:var(--disp);font-size:24px;font-weight:700;color:var(--txt);line-height:1.1;margin-bottom:8px}
+.component-detail .one{color:var(--txt-mid);margin-bottom:14px}
+.mini-flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mini-step{font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);border-radius:8px;padding:7px 10px;color:var(--txt-mid);background:var(--panel)}
+.mini-step.hot{border-color:var(--teal);color:var(--teal);box-shadow:0 0 18px -8px rgba(39,224,196,.9)}
+
+.compare{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:18px}
+.compare .lane{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:16px;min-height:182px}
+.compare .lane h5{font-family:var(--disp);font-size:18px;margin-bottom:8px}
+.compare .lane:nth-child(1) h5{color:var(--teal)}
+.compare .lane:nth-child(2) h5{color:var(--cyan)}
+.compare .lane:nth-child(3) h5{color:var(--amber)}
+.compare .lane ul{margin-top:10px}
+
+.message-stack{display:grid;grid-template-columns:320px 1fr;gap:16px}
+.message-controls{display:flex;flex-direction:column;gap:8px}
+.message-row{border:1px solid var(--line);border-radius:8px;background:var(--ink-2);padding:12px;cursor:pointer;transition:.16s}
+.message-row:hover,.message-row.active{border-color:var(--teal);background:rgba(39,224,196,.08)}
+.message-row .role{font-family:var(--mono);font-size:12px;color:var(--teal);margin-bottom:4px}
+.message-row .msg{font-size:13px;color:var(--txt-mid)}
+.jsonbox{font-family:var(--mono);font-size:12.5px;background:#070a0f;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:260px;white-space:pre-wrap;color:var(--txt-mid);overflow:auto}
+
+.pipeline-wrap{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.pipeline-stage{border:1px solid var(--line);border-radius:8px;background:#070a0f;padding:22px;min-height:280px}
+.pipe-svg{width:100%;height:auto;display:block}
+.pipe-node{fill:#0d1620;stroke:#2a3a4d;stroke-width:1.5;transition:.25s}
+.pipe-label{font-family:JetBrains Mono,monospace;font-size:12px;fill:#9fb1c4;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pipe-line{stroke:#2a3a4d;stroke-width:2;fill:none;marker-end:url(#arrow)}
+.pipe-node.active{fill:#0d2e29;stroke:#27e0c4;stroke-width:2.5;filter:drop-shadow(0 0 7px rgba(39,224,196,.75))}
+.pipe-node.done{fill:#0f201c;stroke:#1d6b5e}
+.run-log{font-family:var(--mono);font-size:12px;background:#070a0f;border:1px solid var(--line);border-radius:8px;padding:14px;height:280px;overflow:auto;color:var(--txt-mid)}
+.run-log .line{padding:4px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .28s forwards}
+@keyframes slidein{to{opacity:1;transform:none}}
+.run-log .k{color:var(--teal)}
+
+.router-branches{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.branch{flex:1;min-width:140px;border:1px solid var(--line);border-radius:8px;padding:13px 15px;background:var(--panel);transition:.25s;text-align:center}
+.branch .nm{font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+.branch .lbl{font-weight:600;margin-top:3px;font-size:14px}
+.branch.hit{border-color:var(--teal);background:rgba(39,224,196,.1);box-shadow:0 0 0 1px rgba(39,224,196,.45),0 0 22px -2px rgba(39,224,196,.55);transform:translateY(-3px)}
+.branch.hit .nm{color:var(--teal)}
+
+.rag-wrap{display:grid;grid-template-columns:1fr 340px;gap:16px}
+.rag-stage{border:1px solid var(--line);border-radius:8px;background:#070a0f;padding:18px;min-height:310px}
+.rag-path{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:center;gap:8px;margin-top:8px}
+.rag-box{border:1px solid var(--line);border-radius:8px;min-height:122px;padding:14px;background:var(--panel);transition:.25s}
+.rag-box h5{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-bottom:8px}
+.rag-box p{font-size:13px;margin:0;color:var(--txt-mid)}
+.rag-arrow{text-align:center;color:var(--txt-dim);font-family:var(--mono)}
+.rag-box.active{border-color:var(--teal);background:rgba(39,224,196,.08);box-shadow:0 0 22px -8px rgba(39,224,196,.9)}
+.doc-list{display:grid;gap:8px;margin-top:12px}
+.doc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--ink-2);font-size:12px;color:var(--txt-mid)}
+.doc b{color:var(--amber);font-family:var(--mono);font-weight:600}
+
+.schema-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.schema-panel{border:1px solid var(--line);border-radius:8px;background:#070a0f;padding:14px;min-height:256px}
+.schema-panel h5{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-bottom:10px}
+.schema-output{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;color:var(--txt-mid)}
+.field{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.field .name{font-family:var(--mono);color:var(--teal);font-size:12px}
+.field .value{color:var(--txt-mid);font-size:13px}
+.field.ok .value{color:var(--green)}
+.field.err .value{color:var(--rose)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--mono);font-size:12px;padding:7px 13px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--txt-mid);cursor:pointer;transition:.16s}
+.tab.active{background:var(--teal-deep);color:#04201c;border-color:transparent;font-weight:700}
+.stream-out{font-family:var(--mono);font-size:12.5px;background:#070a0f;border:1px solid var(--line);border-radius:8px;padding:16px;min-height:168px;color:var(--txt-mid);overflow-x:auto}
+.stream-out .ev{padding:5px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .4s forwards}
+.stream-out .ev .k{color:var(--cyan)}
+
+.decision-wrap{display:grid;grid-template-columns:330px 1fr;gap:16px}
+.checklist{display:grid;gap:8px}
+.check{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:var(--ink-2);padding:10px 12px;color:var(--txt-mid);cursor:pointer}
+.check input{accent-color:#27e0c4}
+.recommend{border:1px solid var(--line);border-radius:8px;background:#070a0f;padding:18px;min-height:250px}
+.recommend .pick{font-family:var(--disp);font-size:28px;font-weight:800;color:var(--teal);margin-bottom:8px}
+.recommend .why{color:var(--txt-mid)}
+.scorebar{height:9px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0}
+.scorebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan));transition:.25s}
+
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--ink-2);font-family:var(--disp);font-size:13px;color:var(--teal);text-transform:uppercase;letter-spacing:.06em}
+.tbl td:first-child{font-family:var(--mono);font-size:13px;color:var(--cyan);white-space:nowrap}
+.tbl tr:hover td{background:rgba(39,224,196,.03)}
+.tbl tr:last-child td{border-bottom:none}
+.principles{counter-reset:p;display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.principles li{list-style:none;counter-increment:p;display:flex;gap:14px;align-items:baseline;padding-left:0}
+.principles li::before{content:counter(p);font-family:var(--mono);font-weight:700;color:var(--teal);background:rgba(39,224,196,.1);border:1px solid var(--line-2);width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none;position:static;transform:none}
+.principles li span{color:var(--txt-mid);padding-top:3px}
+.endcard{border:1px solid var(--teal-deep);border-radius:8px;padding:28px;margin-top:30px;background:linear-gradient(120deg,rgba(39,224,196,.08),rgba(70,200,255,.04));text-align:center}
+.endcard p{font-family:var(--disp);font-size:19px;color:var(--txt);max-width:720px;margin:0 auto;line-height:1.5}
+.endcard p b{color:var(--teal)}
+.footer{text-align:center;padding:50px 0 0;color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)}
+.menu-btn{display:none}
+
+@media(max-width:1100px){
+  .main{padding-left:34px;padding-right:34px}
+  .grid3,.compare{grid-template-columns:1fr}
+  .component-grid,.message-stack,.pipeline-wrap,.rag-wrap,.schema-wrap,.decision-wrap{grid-template-columns:1fr}
+}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:40;width:280px;left:-300px;transition:.3s;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-grid;place-items:center;position:fixed;top:16px;left:16px;z-index:50;width:46px;height:46px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--teal);cursor:pointer}
+  .main{padding-top:30px}
+  .hero{padding-top:80px}
+  .hero h2{font-size:42px}
+}
+@media(max-width:620px){
+  body{font-size:15px}
+  .main{padding-left:20px;padding-right:20px}
+  .sec-head{flex-direction:column;gap:2px}
+  .hero h2{font-size:36px}
+  .grid2{grid-template-columns:1fr}
+  .rag-path{grid-template-columns:1fr}
+  .rag-arrow{transform:rotate(90deg)}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="4" y="5" width="12" height="12" rx="4" fill="#27e0c4"/>
+        <rect x="24" y="5" width="12" height="12" rx="4" fill="#46c8ff"/>
+        <rect x="4" y="24" width="12" height="12" rx="4" fill="#ffc24b"/>
+        <rect x="24" y="24" width="12" height="12" rx="4" fill="#9d8cff"/>
+        <path d="M16 11 H24 M10 17 V24 M30 17 V24 M16 30 H24" stroke="#2c4256" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>Lang<span>Chain</span></h1>
+        <div class="sub">Học tương tác</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#s1"><span class="num">01</span> LangChain là gì?</a>
+      <a href="#s2"><span class="num">02</span> Tư duy thiết kế</a>
+      <a href="#s3"><span class="num">03</span> LangChain / Graph / Smith</a>
+      <a href="#s4"><span class="num">04</span> Core components</a>
+      <a href="#s5"><span class="num">05</span> Models</a>
+      <a href="#s6"><span class="num">06</span> Messages</a>
+      <a href="#s7"><span class="num">07</span> Prompts</a>
+      <a href="#s8"><span class="num">08</span> Structured Output</a>
+      <a href="#s9"><span class="num">09</span> Tools</a>
+      <a href="#s10"><span class="num">10</span> Agents</a>
+      <a href="#s11"><span class="num">11</span> LCEL & Runnable</a>
+      <a href="#s12"><span class="num">12</span> Retrieval & RAG</a>
+      <a href="#s13"><span class="num">13</span> Memory</a>
+      <a href="#s14"><span class="num">14</span> Middleware</a>
+      <a href="#s15"><span class="num">15</span> Streaming</a>
+      <a href="#s16"><span class="num">16</span> Retry & Fallback</a>
+      <a href="#s17"><span class="num">17</span> Khi nào dùng?</a>
+      <a href="#s18"><span class="num">18</span> Code mẫu</a>
+      <a href="#s19"><span class="num">19</span> Tóm tắt</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="hero">
+      <span class="eyebrow"><span class="dot"></span> Từ core đến Agent/RAG</span>
+      <h2>Ghép LLM thành<br><em>ứng dụng có cấu trúc</em>.</h2>
+      <p class="lead">LangChain chuẩn hóa những mảnh quanh model: prompt, message, tool, agent, retriever, memory, schema và streaming. Cách học nhanh nhất là nhìn nó như một bộ khớp nối cho pipeline LLM.</p>
+      <div class="hero-formula">
+        <b>LangChain</b><span class="plus">=</span>
+        <span>Models</span><span class="plus">+</span>
+        <span>Messages</span><span class="plus">+</span>
+        <span>Prompts</span><span class="plus">+</span>
+        <span>Tools</span><span class="plus">+</span>
+        <span>Agents</span><span class="plus">+</span>
+        <span>RAG</span><span class="plus">+</span>
+        <span>Memory</span><span class="plus">+</span>
+        <span>Streaming</span>
+      </div>
+      <div class="chips">
+        <a class="chip" href="#componentLab">component map</a>
+        <a class="chip" href="#lcelLab">LCEL runner</a>
+        <a class="chip" href="#ragLab">RAG simulator</a>
+        <a class="chip" href="#decisionLab">decision cockpit</a>
+      </div>
+    </div>
+
+    <section id="s1">
+      <div class="sec-head"><span class="idx">01</span><h3>LangChain là gì?</h3></div>
+      <p class="sec-intro">LangChain là framework để xây ứng dụng dùng LLM bằng các building block chuẩn hóa. Nó không chỉ gọi model, mà nối model với dữ liệu ngoài, tool/API/database, prompt template, output schema, memory, streaming và agent loop.</p>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Nên hiểu</h5>
+          <p>LangChain là lớp compose: nó giúp bạn lắp model, prompt, tool, retrieval và output schema thành một ứng dụng có thể vận hành.</p>
+        </div>
+        <div class="card bad">
+          <h5>Không nên hiểu</h5>
+          <p>LangChain không chỉ là wrapper gọi API model. Nếu chỉ có một request text đơn giản, có thể bạn chưa cần đến framework.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">minimal_agent.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langchain.agents <span class="tok-kw">import</span> create_agent
+
+<span class="tok-kw">def</span> <span class="tok-fn">get_weather</span>(city: str) -> str:
+    <span class="tok-str">"""Get weather for a given city."""</span>
+    <span class="tok-kw">return</span> <span class="tok-str">f"It's always sunny in {city}!"</span>
+
+agent = create_agent(
+    model=<span class="tok-str">"openai:gpt-5.4"</span>,
+    tools=[get_weather],
+    system_prompt=<span class="tok-str">"You are a helpful assistant"</span>,
+)
+
+result = agent.invoke({
+    <span class="tok-str">"messages"</span>: [{<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"What's the weather in Hanoi?"</span>}]
+})</code></pre>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="idx">02</span><h3>Tư duy thiết kế với LangChain</h3></div>
+      <p class="sec-intro">Đừng bắt đầu bằng “gọi LLM thế nào?”. Hãy bắt đầu bằng “input, context, action, output và memory đi qua hệ thống ra sao?”.</p>
+      <div class="lab" id="decisionLab">
+        <div class="lab-head"><span class="ico">?</span><div class="t">Decision Cockpit</div><span class="tag">interactive</span></div>
+        <div class="lab-body">
+          <div class="decision-wrap">
+            <div class="checklist">
+              <label class="check"><input type="checkbox" data-decision="tool"> Cần tool/API/database</label>
+              <label class="check"><input type="checkbox" data-decision="rag"> Cần retrieval/RAG</label>
+              <label class="check"><input type="checkbox" data-decision="schema"> Output cần JSON/schema</label>
+              <label class="check"><input type="checkbox" data-decision="memory"> Cần nhớ theo thread</label>
+              <label class="check"><input type="checkbox" data-decision="stream"> Cần streaming/progress</label>
+              <label class="check"><input type="checkbox" data-decision="branch"> Có branch/loop phức tạp</label>
+            </div>
+            <div class="recommend">
+              <div class="pick" id="decisionPick">Chain đơn giản</div>
+              <p class="why" id="decisionWhy">Một prompt, một model call, một output là đủ. Giữ pipeline cố định để dễ debug và latency thấp.</p>
+              <div class="scorebar"><i id="decisionScore"></i></div>
+              <div class="mini-flow" id="decisionFlow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="principles">
+        <li><span>Input là text hay messages?</span></li>
+        <li><span>Prompt cần biến động, versioning hay guardrails?</span></li>
+        <li><span>Model có cần tự quyết định tool/action không?</span></li>
+        <li><span>Output có cần schema để máy xử lý tiếp không?</span></li>
+        <li><span>Khi workflow có branch, loop, checkpoint, hãy nghĩ đến LangGraph.</span></li>
+      </ol>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="idx">03</span><h3>LangChain, LangGraph và LangSmith</h3></div>
+      <p class="sec-intro">Ba mảnh này bổ sung nhau: build, orchestrate, observe. LangChain agents hiện hưởng nhiều capability bền vững vì được xây trên LangGraph.</p>
+      <div class="compare">
+        <div class="lane">
+          <h5>LangChain</h5>
+          <p>Build LLM app/agent nhanh với model integrations, tools, prompts, messages, structured output, retrieval, memory, streaming.</p>
+          <ul><li>Abstraction tiện dùng</li><li>Agent nhanh</li><li>Pipeline/chain phổ biến</li></ul>
+        </div>
+        <div class="lane">
+          <h5>LangGraph</h5>
+          <p>Orchestrate workflow stateful phức tạp: branch, loop, checkpoint, resume, interrupts, time travel, subgraph.</p>
+          <ul><li>State graph</li><li>Durable execution</li><li>Human-in-the-loop</li></ul>
+        </div>
+        <div class="lane">
+          <h5>LangSmith</h5>
+          <p>Observe/debug/evaluate agent và chain bằng tracing, monitoring, dataset/eval workflow.</p>
+          <ul><li>Tracing</li><li>Debug</li><li>Evaluation</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head"><span class="idx">04</span><h3>Core components</h3></div>
+      <p class="sec-intro">LangChain có thể nhìn như một bản đồ các component. Mỗi component có interface riêng, nhưng cùng chung mục tiêu: đưa đúng dữ liệu vào model và xử lý output ổn định.</p>
+      <div class="lab" id="componentLab">
+        <div class="lab-head"><span class="ico">∷</span><div class="t">Component Map</div><span class="tag">click nodes</span></div>
+        <div class="lab-body">
+          <div class="component-grid">
+            <div class="component-list" id="componentList"></div>
+            <div class="component-detail">
+              <div class="title" id="componentTitle">Models</div>
+              <div class="one" id="componentOne">Lớp trừu tượng để gọi LLM/chat model từ nhiều provider.</div>
+              <div class="mini-flow" id="componentFlow"></div>
+              <div class="code">
+                <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="componentFile">model.py</span></div>
+                <pre id="componentCode">model.invoke(messages)</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Flow</th><th>Cách nghĩ</th></tr></thead>
+        <tbody>
+          <tr><td>Basic</td><td>User input → Prompt/Messages → Model → Final response</td></tr>
+          <tr><td>RAG</td><td>User query → Retriever → Documents → Prompt with context → Model → Answer</td></tr>
+          <tr><td>Agent</td><td>User message → Model decides → Tool or answer → Tool result → Final answer</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="idx">05</span><h3>Models</h3></div>
+      <p class="sec-intro">Model là lớp trừu tượng để gọi LLM/chat model từ nhiều provider. Chat model thường nhận list messages và phù hợp với conversation, tool calling, structured output và streaming.</p>
+      <div class="grid3">
+        <div class="card"><h5>Provider swap</h5><p>Chuẩn hóa interface để đổi model/provider ít đụng tới phần còn lại của app.</p></div>
+        <div class="card"><h5>Runtime params</h5><p>`model`, `temperature`, `max_tokens`, `timeout`, `max_retries`, `base_url`, `api_key`, `streaming`.</p></div>
+        <div class="card"><h5>Model đúng việc</h5><p>Dùng cho reasoning, generation, classification, query rewriting, extraction, tool selection.</p></div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">model_init.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langchain.chat_models <span class="tok-kw">import</span> init_chat_model
+
+model = init_chat_model(
+    model=<span class="tok-str">"gpt-5.4"</span>,
+    model_provider=<span class="tok-str">"openai"</span>,
+)
+
+response = model.invoke([
+    {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"You are helpful."</span>},
+    {<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"Explain LangChain."</span>}
+])</code></pre>
+      </div>
+    </section>
+
+    <section id="s6">
+      <div class="sec-head"><span class="idx">06</span><h3>Messages</h3></div>
+      <p class="sec-intro">Messages là đơn vị giao tiếp với chat model. Agent và multi-turn conversation thường truyền state dưới dạng danh sách message.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">[]</span><div class="t">Message Stack</div><span class="tag">roles</span></div>
+        <div class="lab-body">
+          <div class="message-stack">
+            <div class="message-controls" id="messageRows"></div>
+            <pre class="jsonbox" id="messageJson"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s7">
+      <div class="sec-head"><span class="idx">07</span><h3>Prompts</h3></div>
+      <p class="sec-intro">Prompt template giúp tái sử dụng, truyền biến động, chuẩn hóa input, test dễ hơn và versioning rõ hơn. Với agent, system prompt nên nói rõ vai trò, giới hạn, khi nào gọi tool và output format.</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">prompt.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langchain_core.prompts <span class="tok-kw">import</span> ChatPromptTemplate
+
+prompt = ChatPromptTemplate.from_messages([
+    (<span class="tok-str">"system"</span>, <span class="tok-str">"You are a concise technical tutor."</span>),
+    (<span class="tok-str">"user"</span>, <span class="tok-str">"Explain {topic} in Vietnamese."</span>)
+])
+
+messages = prompt.invoke({<span class="tok-str">"topic"</span>: <span class="tok-str">"LangChain"</span>})
+response = model.invoke(messages)</code></pre>
+      </div>
+      <div class="callout"><strong>Prompt tốt</strong> là contract giữa app và model. Nó càng rõ về context, tool policy và output format, phần còn lại càng ít phải đoán.</div>
+    </section>
+
+    <section id="s8">
+      <div class="sec-head"><span class="idx">08</span><h3>Structured Output và Output Parser</h3></div>
+      <p class="sec-intro">Structured output giúp model/agent trả dữ liệu theo schema cụ thể. Dùng khi output cần được máy xử lý tiếp: routing, extraction, validation, citation, tool input hoặc JSON API response.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">{}</span><div class="t">Schema Validator</div><span class="tag">structured</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="schemaGood">✓ output hợp lệ</button>
+            <button class="btn ghost" id="schemaBad">! output lỗi</button>
+          </div>
+          <div class="schema-wrap">
+            <div class="schema-panel">
+              <h5>Pydantic schema</h5>
+              <div class="schema-output">class RouteDecision(BaseModel):
+  intent: str
+  confidence: float
+  reason: str</div>
+            </div>
+            <div class="schema-panel">
+              <h5>agent.structured_response</h5>
+              <div id="schemaFields"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s9">
+      <div class="sec-head"><span class="idx">09</span><h3>Tools</h3></div>
+      <p class="sec-intro">Tool là function có input/output rõ ràng để agent gọi. Tool mở rộng năng lực model sang API, database, search, code execution hoặc hành động bên ngoài.</p>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Tool tốt</h5>
+          <p>Tên rõ, docstring rõ, type hints rõ, input schema đơn giản, output có cấu trúc.</p>
+        </div>
+        <div class="card bad">
+          <h5>Tool nguy hiểm</h5>
+          <p>Send email, delete data, write database, make payment, execute shell cần permission, audit log, idempotency và validation.</p>
+        </div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">tool.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langchain.tools <span class="tok-kw">import</span> tool
+
+<span class="tok-dec">@tool</span>
+<span class="tok-kw">def</span> <span class="tok-fn">search_customer_orders</span>(customer_id: str, limit: int = <span class="tok-num">10</span>) -> list[dict]:
+    <span class="tok-str">"""Search recent orders for a customer by customer ID."""</span>
+    ...</code></pre>
+      </div>
+      <div class="callout warn"><strong>Đừng expose quá nhiều tool cùng lúc.</strong> Khi toolset phình ra, agent dễ chọn sai. Hãy nhóm tool theo nhiệm vụ hoặc dùng middleware/dynamic tool selection.</div>
+    </section>
+
+    <section id="s10">
+      <div class="sec-head"><span class="idx">10</span><h3>Agents</h3></div>
+      <p class="sec-intro">Agent là hệ thống để model quyết định hành động tiếp theo: trả lời luôn hoặc gọi tool rồi tiếp tục suy luận. Có thể hiểu ngắn: agent = model + tools + prompt + loop + state.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">↻</span><div class="t">Agent Router</div><span class="tag">tool loop</span></div>
+        <div class="lab-body">
+          <div class="toolbar" id="agentScenarios"></div>
+          <div class="router-branches">
+            <div class="branch" data-branch="answer"><div class="nm">direct</div><div class="lbl">Answer</div></div>
+            <div class="branch" data-branch="tool"><div class="nm">action</div><div class="lbl">Call Tool</div></div>
+            <div class="branch" data-branch="continue"><div class="nm">loop</div><div class="lbl">Continue</div></div>
+            <div class="branch" data-branch="final"><div class="nm">done</div><div class="lbl">Final</div></div>
+          </div>
+          <pre class="jsonbox" id="agentTrace" style="margin-top:16px;min-height:150px"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="s11">
+      <div class="sec-head"><span class="idx">11</span><h3>Chains, LCEL và Runnable</h3></div>
+      <p class="sec-intro">Chain là pipeline nối các bước lại với nhau. LCEL cho phép compose runnable bằng toán tử `|`; prompt, model, parser, chain đều có thể `invoke`, `stream`, `batch`, `ainvoke`.</p>
+      <div class="lab" id="lcelLab">
+        <div class="lab-head"><span class="ico">|</span><div class="t">LCEL Runner</div><span class="tag">pipeline</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn primary" id="runPipe">▶ Run chain</button>
+            <button class="btn ghost" id="resetPipe">↺ Reset</button>
+            <span class="pill teal">prompt | model | parser</span>
+          </div>
+          <div class="pipeline-wrap">
+            <div class="pipeline-stage">
+              <svg class="pipe-svg" viewBox="0 0 620 210" aria-label="LCEL pipeline">
+                <defs>
+                  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L8,4 L0,8 Z" fill="#2a3a4d"></path>
+                  </marker>
+                </defs>
+                <path class="pipe-line" d="M165 92 L245 92"></path>
+                <path class="pipe-line" d="M375 92 L455 92"></path>
+                <rect class="pipe-node" id="pipePrompt" x="35" y="48" width="130" height="88" rx="8"></rect>
+                <rect class="pipe-node" id="pipeModel" x="245" y="48" width="130" height="88" rx="8"></rect>
+                <rect class="pipe-node" id="pipeParser" x="455" y="48" width="130" height="88" rx="8"></rect>
+                <text class="pipe-label" x="100" y="92">Prompt</text>
+                <text class="pipe-label" x="310" y="92">Model</text>
+                <text class="pipe-label" x="520" y="92">Parser</text>
+                <text class="pipe-label" x="310" y="170" fill="#647d96">invoke({ topic: "LangChain" })</text>
+              </svg>
+            </div>
+            <div class="run-log" id="pipeLog"></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card good"><h5>Dùng chain</h5><p>Workflow cố định, dễ dự đoán, cần latency thấp, không cần model tự chọn tool.</p></div>
+        <div class="card good"><h5>Dùng agent</h5><p>Workflow mở, cần tool use linh hoạt, nhiều bước tùy tình huống.</p></div>
+      </div>
+    </section>
+
+    <section id="s12">
+      <div class="sec-head"><span class="idx">12</span><h3>Retrieval và RAG</h3></div>
+      <p class="sec-intro">RAG = Retrieval-Augmented Generation. Retrieval lấy context liên quan tại runtime, sau đó model trả lời dựa trên context đó.</p>
+      <div class="lab" id="ragLab">
+        <div class="lab-head"><span class="ico">R</span><div class="t">RAG Simulator</div><span class="tag">chain / agent</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn active" data-rag-mode="chain">RAG chain</button>
+            <button class="btn ghost" data-rag-mode="agent">RAG agent</button>
+            <button class="btn primary" id="ragStep">▶ Step</button>
+            <button class="btn ghost" id="ragReset">↺ Reset</button>
+          </div>
+          <div class="rag-wrap">
+            <div class="rag-stage">
+              <div class="rag-path">
+                <div class="rag-box" data-rag="query"><h5>User query</h5><p>What does the document say about memory?</p></div>
+                <div class="rag-arrow">→</div>
+                <div class="rag-box" data-rag="retrieve"><h5>Retriever / Tool</h5><p>Top-k chunks, keyword/vector search, rerank nếu cần.</p></div>
+                <div class="rag-arrow">→</div>
+                <div class="rag-box" data-rag="answer"><h5>Model answer</h5><p>Trả lời grounded theo context đã lấy được.</p></div>
+              </div>
+              <div class="doc-list" id="ragDocs"></div>
+            </div>
+            <div class="run-log" id="ragLog"></div>
+          </div>
+        </div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Tiêu chí</th><th>RAG Chain</th><th>RAG Agent</th></tr></thead>
+        <tbody>
+          <tr><td>Retrieval</td><td>Luôn xảy ra</td><td>Model quyết định</td></tr>
+          <tr><td>Latency</td><td>Thường thấp hơn</td><td>Có thể cao hơn</td></tr>
+          <tr><td>Kiểm soát</td><td>Cao</td><td>Linh hoạt</td></tr>
+          <tr><td>Phù hợp</td><td>Query đơn giản/cố định</td><td>Query phức tạp/nhiều tool</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s13">
+      <div class="sec-head"><span class="idx">13</span><h3>Memory</h3></div>
+      <p class="sec-intro">Memory giúp agent nhớ qua các lượt tương tác. Short-term memory thường nằm trong một thread; long-term memory lưu xuyên nhiều thread/session.</p>
+      <div class="grid3">
+        <div class="card"><h5>Short-term</h5><p>Messages history, previous tool results, current context, state của agent.</p></div>
+        <div class="card"><h5>Long-term</h5><p>User preferences, project context, accepted decisions, facts cần nhớ lâu dài.</p></div>
+        <div class="card"><h5>Selective save</h5><p>Không lưu mọi thứ. Trim, summarize, retrieve relevant memory và lưu có chọn lọc.</p></div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">memory.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-kw">from</span> langgraph.checkpoint.memory <span class="tok-kw">import</span> InMemorySaver
+<span class="tok-kw">from</span> langchain.agents <span class="tok-kw">import</span> create_agent
+
+agent = create_agent(
+    model=model,
+    tools=[],
+    checkpointer=InMemorySaver(),
+)
+
+config = {<span class="tok-str">"configurable"</span>: {<span class="tok-str">"thread_id"</span>: <span class="tok-str">"chat-001"</span>}}
+agent.invoke({<span class="tok-str">"messages"</span>: [{<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"Tôi đang học LangChain."</span>}]}, config=config)</code></pre>
+      </div>
+    </section>
+
+    <section id="s14">
+      <div class="sec-head"><span class="idx">14</span><h3>Middleware và Context Engineering</h3></div>
+      <p class="sec-intro">Middleware can thiệp vào agent lifecycle để xử lý concern cắt ngang: dynamic prompts, context management, summarization, selective tool access, guardrails, logging và model routing.</p>
+      <div class="grid2">
+        <div class="card">
+          <h5>Context engineering</h5>
+          <p>Đưa đúng thông tin vào model đúng lúc: user profile, summary history, relevant memory, tool policy, guardrails.</p>
+        </div>
+        <div class="card">
+          <h5>Tool control</h5>
+          <p>Lọc tool theo quyền, giới hạn tool call, đổi model theo độ khó, chặn request nhạy cảm.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Dấu hiệu cần middleware:</strong> logic không thuộc riêng prompt/tool, nhưng ảnh hưởng tới nhiều bước của agent.</div>
+    </section>
+
+    <section id="s15">
+      <div class="sec-head"><span class="idx">15</span><h3>Streaming và Event Streaming</h3></div>
+      <p class="sec-intro">Streaming giúp UI nhận output khi agent đang chạy: progress, LLM tokens, custom updates hoặc full state sau từng bước.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">≈</span><div class="t">Stream Console</div><span class="tag">modes</span></div>
+        <div class="lab-body">
+          <div class="tabs" id="streamTabs">
+            <button class="tab active" data-stream="updates">updates</button>
+            <button class="tab" data-stream="messages">messages</button>
+            <button class="tab" data-stream="custom">custom</button>
+            <button class="tab" data-stream="values">values</button>
+          </div>
+          <div class="stream-out" id="streamOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s16">
+      <div class="sec-head"><span class="idx">16</span><h3>Error Handling, Retry, Fallback</h3></div>
+      <p class="sec-intro">Retry xử lý lỗi tạm thời. Fallback giữ hệ thống còn đường đi khi main path lỗi: backup model, prompt sửa schema, cached tool result hoặc keyword search.</p>
+      <div class="grid2">
+        <div class="card good"><h5>Retry hợp lý</h5><p>Timeout, connection reset, rate limit, server busy. Đặt timeout và max_retries rõ.</p></div>
+        <div class="card bad"><h5>Tool error</h5><p>Validate input, raise error rõ, không swallow lỗi quan trọng, có timeout/retry, tránh side effect mơ hồ.</p></div>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">retry.py</span><button class="copy">copy</button></div>
+        <pre><code>model = ChatOpenAI(
+    model=<span class="tok-str">"gpt-5.4"</span>,
+    max_retries=<span class="tok-num">3</span>,
+    timeout=<span class="tok-num">30</span>,
+)</code></pre>
+      </div>
+    </section>
+
+    <section id="s17">
+      <div class="sec-head"><span class="idx">17</span><h3>Khi nào dùng LangChain, khi nào không?</h3></div>
+      <div class="grid2">
+        <div class="card good">
+          <h5>Nên dùng LangChain khi</h5>
+          <p>Cần model abstraction, tool calling, agent, structured output, RAG, memory, streaming, middleware hoặc prototype nhanh.</p>
+        </div>
+        <div class="card bad">
+          <h5>Không nhất thiết dùng khi</h5>
+          <p>Chỉ gọi một model API duy nhất, pipeline rất nhỏ, không cần tool/memory/retrieval, hoặc muốn tự kiểm soát HTTP low-level.</p>
+        </div>
+      </div>
+      <div class="callout warn"><strong>Chuyển sang LangGraph</strong> khi có branch/loop phức tạp, multi-agent workflow rõ ràng, checkpoint/resume, human-in-the-loop, time travel, subgraph hoặc durable execution.</div>
+    </section>
+
+    <section id="s18">
+      <div class="sec-head"><span class="idx">18</span><h3>Code mẫu tổng hợp</h3></div>
+      <p class="sec-intro">Bốn pattern hay gặp: agent với tool, chain prompt-model-parser, structured output và RAG tool agent.</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">patterns.py</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-com"># Chain: Prompt → Model → Parser</span>
+chain = prompt | model | StrOutputParser()
+result = chain.invoke({<span class="tok-str">"topic"</span>: <span class="tok-str">"LangChain"</span>})
+
+<span class="tok-com"># Agent with retrieval tool</span>
+<span class="tok-dec">@tool</span>
+<span class="tok-kw">def</span> <span class="tok-fn">retrieve</span>(query: str) -> str:
+    <span class="tok-str">"""Retrieve relevant documents for a query."""</span>
+    docs = retriever.invoke(query)
+    <span class="tok-kw">return</span> <span class="tok-str">"\n\n"</span>.join(doc.page_content <span class="tok-kw">for</span> doc <span class="tok-kw">in</span> docs)
+
+agent = create_agent(
+    model=model,
+    tools=[retrieve],
+    system_prompt=<span class="tok-str">"Use retrieve when external context is needed."</span>,
+)</code></pre>
+      </div>
+    </section>
+
+    <section id="s19">
+      <div class="sec-head"><span class="idx">19</span><h3>Tóm tắt tư duy thiết kế</h3></div>
+      <ol class="principles">
+        <li><span>Dùng prompt template thay vì string hard-code.</span></li>
+        <li><span>Dùng structured output khi output cần máy xử lý.</span></li>
+        <li><span>Tool phải có schema/docstring rõ ràng.</span></li>
+        <li><span>Không expose quá nhiều tool cùng lúc.</span></li>
+        <li><span>Dùng chain cho luồng cố định, agent cho tool use linh hoạt.</span></li>
+        <li><span>Dùng RAG chain nếu always retrieve, RAG agent nếu model cần quyết định retrieve.</span></li>
+        <li><span>Dùng memory có chọn lọc và middleware cho context engineering.</span></li>
+        <li><span>Dùng streaming để cải thiện UX/debug.</span></li>
+        <li><span>Chuyển sang LangGraph khi workflow phức tạp.</span></li>
+      </ol>
+      <div class="endcard">
+        <p><b>LangChain</b> là lớp xây ứng dụng LLM/agent nhanh và linh hoạt: chuẩn hóa model, messages, prompts, tools, agents, retrieval, memory, structured output và streaming.</p>
+      </div>
+      <div class="footer">Nguồn: langchain_core_summary.md · Cập nhật tài liệu: 2026-06-03</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (q, root=document) => root.querySelector(q);
+const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+
+$('#menuBtn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+$$('.nav a').forEach(a => a.addEventListener('click', () => $('#sidebar').classList.remove('open')));
+
+const navLinks = $$('.nav a');
+const sections = navLinks.map(a => $(a.getAttribute('href'))).filter(Boolean);
+const onScroll = () => {
+  let current = sections[0]?.id;
+  for(const sec of sections){
+    if(sec.getBoundingClientRect().top < 120) current = sec.id;
+  }
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+};
+document.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+$$('.copy').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const pre = btn.closest('.code').querySelector('pre');
+    try{
+      await navigator.clipboard.writeText(pre.innerText);
+      const old = btn.textContent;
+      btn.textContent = 'copied';
+      setTimeout(() => btn.textContent = old, 900);
+    }catch(err){
+      btn.textContent = 'select';
+      setTimeout(() => btn.textContent = 'copy', 900);
+    }
+  });
+});
+
+const components = [
+  {
+    id:'models', tag:'01', title:'Models',
+    one:'Lớp trừu tượng để gọi LLM/chat model từ nhiều provider.',
+    flow:['messages','model.invoke','AIMessage'],
+    file:'model.py',
+    code:'model = init_chat_model(model="gpt-5.4", model_provider="openai")\nresponse = model.invoke(messages)'
+  },
+  {
+    id:'messages', tag:'02', title:'Messages',
+    one:'Đơn vị giao tiếp với chat model: system, human, ai, tool.',
+    flow:['SystemMessage','HumanMessage','AIMessage','ToolMessage'],
+    file:'messages.py',
+    code:'messages = [\n  SystemMessage(content="You are helpful."),\n  HumanMessage(content="LangChain là gì?")\n]'
+  },
+  {
+    id:'prompts', tag:'03', title:'Prompts',
+    one:'Template tạo input cho model, có biến động và dễ versioning.',
+    flow:['template','variables','messages'],
+    file:'prompt.py',
+    code:'prompt = ChatPromptTemplate.from_messages([\n  ("system", "You are concise."),\n  ("user", "Explain {topic}")\n])'
+  },
+  {
+    id:'tools', tag:'04', title:'Tools',
+    one:'Function có schema rõ để agent gọi khi cần năng lực bên ngoài.',
+    flow:['tool schema','agent decides','ToolMessage'],
+    file:'tool.py',
+    code:'@tool\ndef get_order_status(order_id: str) -> dict:\n    """Get status by order ID."""\n    ...'
+  },
+  {
+    id:'agents', tag:'05', title:'Agents',
+    one:'Model + tools + prompt + loop + state; model quyết định bước tiếp theo.',
+    flow:['user','model','tool?','final'],
+    file:'agent.py',
+    code:'agent = create_agent(model=model, tools=tools, system_prompt="Be helpful")\nresult = agent.invoke({"messages": messages})'
+  },
+  {
+    id:'rag', tag:'06', title:'Retrieval / RAG',
+    one:'Lấy context liên quan tại runtime rồi cho model trả lời grounded.',
+    flow:['query','retriever','docs','answer'],
+    file:'rag.py',
+    code:'docs = retriever.invoke(question)\ncontext = format_docs(docs)\nresponse = model.invoke(prompt_with_context)'
+  },
+  {
+    id:'memory', tag:'07', title:'Memory',
+    one:'Giữ context qua lượt tương tác: short-term theo thread, long-term chọn lọc.',
+    flow:['thread_id','messages','checkpoint','recall'],
+    file:'memory.py',
+    code:'config = {"configurable": {"thread_id": "chat-001"}}\nagent.invoke({"messages": messages}, config=config)'
+  },
+  {
+    id:'streaming', tag:'08', title:'Streaming',
+    one:'Nhận token, progress, custom event hoặc state khi agent đang chạy.',
+    flow:['updates','messages','custom','values'],
+    file:'stream.py',
+    code:'for chunk in agent.stream(input, stream_mode="values"):\n    print(chunk)'
+  }
+];
+
+function renderComponents(activeId='models'){
+  const list = $('#componentList');
+  list.innerHTML = components.map(c => `
+    <button class="component-btn ${c.id===activeId?'active':''}" data-component="${c.id}">
+      <span>${c.tag}</span><strong>${c.title}</strong>
+    </button>
+  `).join('');
+  const item = components.find(c => c.id === activeId) || components[0];
+  $('#componentTitle').textContent = item.title;
+  $('#componentOne').textContent = item.one;
+  $('#componentFile').textContent = item.file;
+  $('#componentCode').textContent = item.code;
+  $('#componentFlow').innerHTML = item.flow.map((step, i) => `<span class="mini-step ${i===1?'hot':''}">${step}</span>`).join('');
+  $$('.component-btn').forEach(btn => btn.addEventListener('click', () => renderComponents(btn.dataset.component)));
+}
+renderComponents();
+
+const messageRows = [
+  {role:'system', content:'You are a concise technical tutor.'},
+  {role:'user', content:'Explain tools in LangChain.'},
+  {role:'assistant', content:'Tools let the model call external functions.'},
+  {role:'tool', content:'{"order_id":"A-1024","status":"shipped"}'}
+];
+function renderMessages(active=0){
+  $('#messageRows').innerHTML = messageRows.map((m,i)=>`
+    <div class="message-row ${i===active?'active':''}" data-msg="${i}">
+      <div class="role">${m.role}</div>
+      <div class="msg">${m.content}</div>
+    </div>
+  `).join('');
+  const activeRows = messageRows.slice(0, active + 1);
+  $('#messageJson').textContent = JSON.stringify(activeRows.map(m => ({role:m.role, content:m.content})), null, 2);
+  $$('.message-row').forEach(row => row.addEventListener('click', () => renderMessages(Number(row.dataset.msg))));
+}
+renderMessages(1);
+
+const schemaGood = {
+  intent: ['summarize_document', true],
+  confidence: ['0.92', true],
+  reason: ['User asks to summarize a document.', true]
+};
+const schemaBad = {
+  intent: ['null', false],
+  confidence: ['"very high"', false],
+  reason: ['missing', false]
+};
+function renderSchema(data){
+  $('#schemaFields').innerHTML = Object.entries(data).map(([name,[value,ok]]) => `
+    <div class="field ${ok?'ok':'err'}">
+      <div class="name">${name}</div>
+      <div class="value">${ok?'✓':'!'} ${value}</div>
+    </div>
+  `).join('');
+}
+$('#schemaGood').addEventListener('click', () => renderSchema(schemaGood));
+$('#schemaBad').addEventListener('click', () => renderSchema(schemaBad));
+renderSchema(schemaGood);
+
+const decisionLabels = {
+  tool:'Tool/API', rag:'RAG', schema:'Schema', memory:'Memory', stream:'Streaming', branch:'Branch/Loop'
+};
+function renderDecision(){
+  const checked = $$('[data-decision]:checked').map(i => i.dataset.decision);
+  let pick = 'Chain đơn giản';
+  let why = 'Một prompt, một model call, một output là đủ. Giữ pipeline cố định để dễ debug và latency thấp.';
+  let score = 18;
+  if(checked.includes('branch')){
+    pick = 'LangGraph';
+    why = 'Workflow đã có branch/loop phức tạp. Cần state graph, checkpoint, resume hoặc human-in-the-loop thì LangGraph là tầng orchestration hợp hơn.';
+    score = 95;
+  }else if(checked.includes('tool') || checked.includes('rag') || checked.includes('memory')){
+    pick = 'LangChain Agent';
+    why = 'Model cần phối hợp tool, retrieval hoặc memory. Agent giúp model quyết định hành động tiếp theo trong vòng lặp.';
+    score = 72;
+  }else if(checked.includes('schema') || checked.includes('stream')){
+    pick = 'LangChain Chain';
+    why = 'Luồng vẫn cố định nhưng cần structured output hoặc streaming. Chain/LCEL giữ pipeline rõ ràng.';
+    score = 48;
+  }
+  $('#decisionPick').textContent = pick;
+  $('#decisionWhy').textContent = why;
+  $('#decisionScore').style.width = score + '%';
+  const flow = checked.length ? checked.map(k => decisionLabels[k]) : ['Input','Prompt','Model','Output'];
+  $('#decisionFlow').innerHTML = flow.map((x,i) => `<span class="mini-step ${i===flow.length-1?'hot':''}">${x}</span>`).join('');
+}
+$$('[data-decision]').forEach(i => i.addEventListener('change', renderDecision));
+renderDecision();
+
+const agentScenarios = [
+  {
+    id:'direct', label:'Khái niệm đơn giản', hits:['answer','final'],
+    trace:['user: "LangChain là gì?"','model: đủ context, trả lời trực tiếp','final: định nghĩa ngắn gọn']
+  },
+  {
+    id:'tool', label:'Cần dữ liệu ngoài', hits:['tool','continue','final'],
+    trace:['user: "Order A-1024 đang ở đâu?"','model: chọn get_order_status','tool: {status:"shipped", eta:"2026-06-05"}','model: diễn giải kết quả','final: trả lời cho user']
+  },
+  {
+    id:'rag', label:'Cần tài liệu', hits:['tool','continue','final'],
+    trace:['user: "Tài liệu nói gì về memory?"','model: gọi retrieve','tool: trả về chunks liên quan','model: trả lời grounded theo context','final: kèm ý chính']
+  }
+];
+function renderAgentScenario(id='tool'){
+  $('#agentScenarios').innerHTML = agentScenarios.map(s => `<button class="btn ${s.id===id?'active':'ghost'}" data-agent="${s.id}">${s.label}</button>`).join('');
+  const item = agentScenarios.find(s => s.id === id) || agentScenarios[0];
+  $$('.branch').forEach(b => b.classList.toggle('hit', item.hits.includes(b.dataset.branch)));
+  $('#agentTrace').textContent = item.trace.join('\n');
+  $$('[data-agent]').forEach(btn => btn.addEventListener('click', () => renderAgentScenario(btn.dataset.agent)));
+}
+renderAgentScenario('tool');
+
+const pipeNodes = ['pipePrompt','pipeModel','pipeParser'];
+let pipeTimer = null;
+function resetPipe(){
+  if(pipeTimer) clearTimeout(pipeTimer);
+  pipeNodes.forEach(id => { const n = $('#'+id); n.classList.remove('active','done'); });
+  $('#pipeLog').innerHTML = '<div class="line"><span class="k">ready</span> waiting for invoke()</div>';
+}
+function logPipe(k, text){
+  const div = document.createElement('div');
+  div.className = 'line';
+  div.innerHTML = `<span class="k">${k}</span> ${text}`;
+  $('#pipeLog').appendChild(div);
+  $('#pipeLog').scrollTop = $('#pipeLog').scrollHeight;
+}
+function runPipe(){
+  resetPipe();
+  const steps = [
+    ['pipePrompt','prompt','render messages from {topic}'],
+    ['pipeModel','model','generate AIMessage'],
+    ['pipeParser','parser','convert AIMessage to string'],
+  ];
+  function step(i){
+    if(i > 0) $('#'+steps[i-1][0]).classList.replace('active','done');
+    if(i >= steps.length){ logPipe('done','chain.invoke returned text'); return; }
+    $('#'+steps[i][0]).classList.add('active');
+    logPipe(steps[i][1], steps[i][2]);
+    pipeTimer = setTimeout(() => step(i+1), 760);
+  }
+  step(0);
+}
+$('#runPipe').addEventListener('click', runPipe);
+$('#resetPipe').addEventListener('click', resetPipe);
+resetPipe();
+
+let ragMode = 'chain';
+let ragIndex = 0;
+const ragSteps = ['query','retrieve','answer'];
+function ragLine(text){
+  const div = document.createElement('div');
+  div.className = 'line';
+  div.innerHTML = text;
+  $('#ragLog').appendChild(div);
+  $('#ragLog').scrollTop = $('#ragLog').scrollHeight;
+}
+function resetRag(){
+  ragIndex = 0;
+  $$('[data-rag]').forEach(b => b.classList.remove('active'));
+  $('#ragDocs').innerHTML = '';
+  $('#ragLog').innerHTML = '<div class="line"><span class="k">mode</span> '+ragMode+'</div>';
+}
+function stepRag(){
+  if(ragIndex >= ragSteps.length) ragIndex = 0;
+  $$('[data-rag]').forEach(b => b.classList.remove('active'));
+  const key = ragSteps[ragIndex++];
+  $(`[data-rag="${key}"]`).classList.add('active');
+  if(key === 'query'){
+    ragLine('<span class="k">query</span> nhận câu hỏi từ user');
+  }
+  if(key === 'retrieve'){
+    const prefix = ragMode === 'chain' ? 'always retrieve' : 'agent decides to call retrieve';
+    ragLine('<span class="k">retrieve</span> '+prefix);
+    $('#ragDocs').innerHTML = [
+      ['doc_03','Short-term memory nhớ trong một thread/conversation.'],
+      ['doc_08','Long-term memory lưu user preferences và project context.'],
+      ['doc_11','Không nên lưu toàn bộ conversation dài.']
+    ].map(([id,text]) => `<div class="doc"><b>${id}</b> ${text}</div>`).join('');
+  }
+  if(key === 'answer'){
+    ragLine('<span class="k">answer</span> model trả lời dựa trên context');
+  }
+}
+$$('[data-rag-mode]').forEach(btn => btn.addEventListener('click', () => {
+  ragMode = btn.dataset.ragMode;
+  $$('[data-rag-mode]').forEach(b => b.classList.toggle('active', b === btn));
+  resetRag();
+}));
+$('#ragStep').addEventListener('click', stepRag);
+$('#ragReset').addEventListener('click', resetRag);
+resetRag();
+
+const streamEvents = {
+  updates:[
+    ['agent','model selected retrieve tool'],
+    ['tools','retrieve returned 3 chunks'],
+    ['agent','final answer ready']
+  ],
+  messages:[
+    ['token','LangChain'],
+    ['token',' helps'],
+    ['token',' compose LLM apps...']
+  ],
+  custom:[
+    ['progress','loaded customer profile'],
+    ['progress','filtered tools by permission'],
+    ['metric','retrieval_latency_ms=84']
+  ],
+  values:[
+    ['state','messages: 4'],
+    ['state','tool_calls: 1'],
+    ['state','structured_response: RouteDecision']
+  ]
+};
+function renderStream(mode){
+  $$('#streamTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.stream === mode));
+  const out = $('#streamOut');
+  out.innerHTML = '';
+  streamEvents[mode].forEach((ev,i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'ev';
+      div.innerHTML = `<span class="k">${ev[0]}</span> ${ev[1]}`;
+      out.appendChild(div);
+    }, i * 180);
+  });
+}
+$$('#streamTabs .tab').forEach(tab => tab.addEventListener('click', () => renderStream(tab.dataset.stream)));
+renderStream('updates');
+</script>
+</body>
+</html>

@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vLLM · Chạy LLM local — Học tương tác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0908;
+  --ink-2:#100d0c;
+  --panel:#16120f;
+  --panel-2:#1d1813;
+  --line:#2a2118;
+  --line-2:#3a2e20;
+  --txt:#f3ece2;
+  --txt-mid:#c2b3a0;
+  --txt-dim:#8a7964;
+  --amber:#ffb454;
+  --amber-deep:#f59324;
+  --lime:#a8e35b;
+  --green:#5fe08a;
+  --magenta:#ff6ba8;
+  --rose:#ff5f5f;
+  --sky:#62c8ff;
+  --violet:#bd9cff;
+  --glow:0 0 0 1px rgba(255,180,84,.4),0 0 22px -2px rgba(255,180,84,.5);
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --disp:'Sora',sans-serif;
+  --body:'Be Vietnam Pro',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1100px 600px at 88% -8%, rgba(255,180,84,.07), transparent 58%),
+    radial-gradient(800px 500px at -8% 18%, rgba(255,107,168,.05), transparent 55%),
+    var(--ink);
+  color:var(--txt);font-family:var(--body);font-size:15.5px;line-height:1.7;-webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,180,84,.5) 2px,rgba(255,180,84,.5) 3px);background-size:100% 3px;}
+a{color:var(--amber);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.shell{display:grid;grid-template-columns:272px 1fr;max-width:1500px;margin:0 auto;position:relative;z-index:1}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;padding:24px 16px 60px;border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(22,18,15,.7),rgba(10,9,8,.3));backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.brand .glyph{width:36px;height:36px;flex:none}
+.brand h1{font-family:var(--disp);font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.brand h1 span{color:var(--amber)}
+.brand .sub{font-size:10.5px;color:var(--txt-dim);letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin-top:2px}
+.nav{margin-top:20px;display:flex;flex-direction:column;gap:0}
+.nav a{display:flex;align-items:center;gap:10px;padding:6.5px 11px;border-radius:8px;color:var(--txt-mid);font-size:13px;font-weight:500;transition:.16s;line-height:1.25}
+.nav a .num{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);width:18px;flex:none;text-align:right}
+.nav a:hover{background:var(--panel);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(255,180,84,.16),transparent);color:var(--txt);box-shadow:inset 2px 0 0 var(--amber)}
+.nav a.active .num{color:var(--amber)}
+.nav .grp{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt-dim);padding:14px 11px 5px;opacity:.7}
+
+.main{padding:0 clamp(20px,4vw,62px) 120px;min-width:0}
+
+/* hero */
+.hero{padding:70px 0 38px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--amber);border:1px solid var(--line-2);background:rgba(255,180,84,.05);padding:6px 12px;border-radius:100px;margin-bottom:22px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.hero h2{font-family:var(--disp);font-size:clamp(36px,6vw,66px);font-weight:800;line-height:1;letter-spacing:-.03em;margin-bottom:20px}
+.hero h2 em{font-style:normal;color:transparent;background:linear-gradient(120deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text}
+.hero p.lead{font-size:18px;color:var(--txt-mid);max-width:690px}
+.hero-formula{margin-top:32px;font-family:var(--mono);font-size:13.5px;color:var(--txt-mid);border:1px solid var(--line);border-radius:14px;padding:18px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:7px 6px;align-items:center}
+.hero-formula b{color:var(--amber)}.hero-formula .plus{color:var(--txt-dim)}
+.flowpipe{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:26px;font-family:var(--mono);font-size:12.5px}
+.flowpipe .n{padding:7px 13px;border:1px solid var(--line-2);border-radius:8px;background:var(--ink-2);color:var(--txt-mid)}
+.flowpipe .n.hot{border-color:var(--amber);color:var(--amber)}
+.flowpipe .ar{color:var(--txt-dim)}
+
+section{padding:52px 0;border-top:1px solid var(--line);scroll-margin-top:18px}
+.sec-head{display:flex;align-items:baseline;gap:15px;margin-bottom:8px}
+.sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--amber);font-weight:600}
+.sec-head h3{font-family:var(--disp);font-size:clamp(25px,3.3vw,37px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.sec-intro{color:var(--txt-mid);font-size:16.5px;max-width:770px;margin-bottom:6px}
+h4{font-family:var(--disp);font-size:19px;font-weight:600;margin:32px 0 11px;letter-spacing:-.01em}
+p{margin:11px 0;color:var(--txt-mid)}
+p strong,li strong{color:var(--txt);font-weight:600}
+code{font-family:var(--mono);font-size:.88em;color:var(--amber);background:rgba(255,180,84,.08);padding:1px 6px;border-radius:5px}
+.main ul{margin:13px 0 13px 2px;list-style:none;display:flex;flex-direction:column;gap:6px}
+.main ul li{padding-left:23px;position:relative;color:var(--txt-mid)}
+.main ul li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--amber);opacity:.85}
+
+/* code blocks */
+.code{position:relative;margin:15px 0;border:1px solid var(--line);border-radius:12px;background:#070605;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:7px;padding:8px 13px;border-bottom:1px solid var(--line);background:var(--ink-2)}
+.code .bar .d{width:11px;height:11px;border-radius:50%}
+.code .bar .d.r{background:#ff5f56}.code .bar .d.y{background:#ffbd2e}.code .bar .d.g{background:#27c93f}
+.code .bar .lbl{margin-left:7px;font-family:var(--mono);font-size:11px;color:var(--txt-dim)}
+.code .bar .copy{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--txt-mid);border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;transition:.16s}
+.code .bar .copy:hover{color:var(--amber);border-color:var(--amber)}
+.code pre{margin:0;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:12.8px;line-height:1.62}
+.code pre.txt{color:var(--txt-mid)}
+.tok-kw{color:var(--violet)}.tok-str{color:var(--lime)}.tok-com{color:var(--txt-dim);font-style:italic}
+.tok-fn{color:var(--sky)}.tok-num{color:var(--magenta)}.tok-bi{color:var(--amber)}.tok-flag{color:var(--sky)}.tok-cmd{color:var(--amber);font-weight:600}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:17px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:17px 0}
+.card{border:1px solid var(--line);border-radius:13px;padding:18px;background:var(--panel)}
+.card.good{border-color:rgba(95,224,138,.3);background:linear-gradient(180deg,rgba(95,224,138,.05),transparent)}
+.card.bad{border-color:rgba(255,95,95,.3);background:linear-gradient(180deg,rgba(255,95,95,.05),transparent)}
+.card h5{font-family:var(--disp);font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:8px;font-weight:600}
+.card.good h5{color:var(--green)}.card.bad h5{color:var(--rose)}
+.callout{border-left:3px solid var(--amber);background:rgba(255,180,84,.05);padding:13px 17px;border-radius:0 11px 11px 0;margin:17px 0;color:var(--txt-mid);font-size:14.5px}
+.callout strong{color:var(--amber)}
+.callout.warn{border-color:var(--rose);background:rgba(255,95,95,.06)}.callout.warn strong{color:var(--rose)}
+
+/* lab */
+.lab{border:1px solid var(--line-2);border-radius:17px;background:linear-gradient(180deg,var(--panel),var(--ink-2));margin:22px 0;overflow:hidden;box-shadow:0 20px 60px -34px rgba(0,0,0,.85)}
+.lab-head{display:flex;align-items:center;gap:11px;padding:13px 19px;border-bottom:1px solid var(--line);background:rgba(255,180,84,.04)}
+.lab-head .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(255,180,84,.14);color:var(--amber);font-size:14px}
+.lab-head .t{font-family:var(--disp);font-weight:600;font-size:15px}
+.lab-head .tag{margin-left:auto;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);border:1px solid var(--line-2);padding:4px 9px;border-radius:6px}
+.lab-body{padding:19px}
+.btn{font-family:var(--body);font-weight:600;font-size:13.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);border-radius:9px;padding:9px 15px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--amber);color:var(--amber)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:linear-gradient(120deg,var(--amber-deep),var(--amber));color:#2a1604;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08);color:#2a1604}
+.btn.ghost{background:transparent}.btn.sm{padding:6px 11px;font-size:12px}
+.toggle{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--txt-mid);cursor:pointer;user-select:none}
+.toggle input{display:none}
+.toggle .sw{width:38px;height:21px;border-radius:100px;background:var(--line-2);position:relative;transition:.2s;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--txt-dim);transition:.2s}
+.toggle input:checked + .sw{background:var(--amber-deep)}
+.toggle input:checked + .sw::after{transform:translateX(17px);background:#2a1604}
+kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--amber)}
+
+/* form controls */
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--txt-mid);margin-bottom:6px;font-family:var(--mono)}
+.field label b{color:var(--amber);font-weight:600}
+select,input[type=text]{width:100%;font-family:var(--mono);font-size:13px;background:var(--ink-2);border:1px solid var(--line-2);color:var(--txt);border-radius:8px;padding:9px 11px}
+select:focus,input:focus{outline:none;border-color:var(--amber)}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:5px;background:var(--line-2);outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--amber);cursor:pointer;box-shadow:0 0 10px rgba(255,180,84,.5)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border:none;border-radius:50%;background:var(--amber);cursor:pointer}
+
+.statebox{font-family:var(--mono);font-size:12.5px;background:#070605;border:1px solid var(--line);border-radius:11px;padding:14px;white-space:pre-wrap;color:var(--txt-mid);overflow-x:auto}
+.flash{animation:flash 1s}
+@keyframes flash{0%{background:rgba(255,180,84,.16)}100%{background:#070605}}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:13px}
+.tab{font-family:var(--mono);font-size:12px;padding:7px 13px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--txt-mid);cursor:pointer;transition:.16s}
+.tab.active{background:var(--amber-deep);color:#2a1604;border-color:transparent;font-weight:700}
+
+.stream-out{font-family:var(--mono);font-size:12.5px;background:#070605;border:1px solid var(--line);border-radius:11px;padding:16px;min-height:120px;color:var(--txt-mid);overflow-x:auto}
+.stream-out .cur{display:inline-block;width:8px;height:15px;background:var(--amber);vertical-align:middle;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* VRAM calc */
+.vram-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+.vbar-wrap{border:1px solid var(--line);border-radius:13px;background:var(--ink-2);padding:18px}
+.vbar-title{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px;color:var(--txt-dim);margin-bottom:10px}
+.vstatus{font-family:var(--disp);font-weight:700;font-size:14px;padding:4px 12px;border-radius:8px}
+.vstatus.ok{background:rgba(95,224,138,.15);color:var(--green)}
+.vstatus.oom{background:rgba(255,95,95,.15);color:var(--rose)}
+.vbar{position:relative;height:46px;border-radius:10px;background:#070605;border:1px solid var(--line);overflow:hidden;display:flex}
+.vseg{height:100%;transition:width .35s;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;color:#1a1208;font-weight:600;overflow:hidden;white-space:nowrap}
+.vseg.weights{background:linear-gradient(180deg,#ffc878,#f59324)}
+.vseg.kv{background:linear-gradient(180deg,#9be35b,#5fb83a)}
+.vseg.kvover{background:repeating-linear-gradient(45deg,#ff5f5f,#ff5f5f 6px,#c93b3b 6px,#c93b3b 12px)}
+.vseg.over{background:linear-gradient(180deg,#5a4a38,#3a2e20);color:var(--txt-dim)}
+.vcap{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--sky);z-index:3}
+.vcap::after{content:"util";position:absolute;top:-16px;left:-9px;font-family:var(--mono);font-size:9px;color:var(--sky)}
+.vlegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--txt-dim)}
+.vlegend span{display:inline-flex;align-items:center;gap:6px}.vlegend i{width:12px;height:12px;border-radius:3px}
+.vnums{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.vnum{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--panel)}
+.vnum .l{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.05em}
+.vnum .v{font-family:var(--disp);font-weight:700;font-size:19px;margin-top:2px}
+.vsugg{margin-top:14px;border:1px dashed var(--line-2);border-radius:10px;padding:12px 15px;font-size:13.5px;color:var(--txt-mid)}
+.vsugg b{color:var(--amber)}
+
+/* batching */
+.batch-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 6px;font-family:var(--mono);font-size:11px;align-items:center;overflow-x:auto;padding-bottom:6px}
+.batch-grid .slotlbl{color:var(--txt-dim);padding-right:8px;white-space:nowrap}
+.brow{display:flex;gap:3px}
+.cell{width:20px;height:20px;border-radius:4px;background:#0e0b09;border:1px solid var(--line);flex:none;transition:.2s}
+.gauge{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px}
+.gstat{border:1px solid var(--line);border-radius:11px;padding:12px 16px;background:var(--panel);min-width:130px}
+.gstat .l{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);text-transform:uppercase}
+.gstat .v{font-family:var(--disp);font-weight:700;font-size:24px;margin-top:2px}
+
+/* endpoint explorer */
+.ep-list{display:flex;flex-direction:column;gap:4px}
+.ep{display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--ink-2);cursor:pointer;transition:.16s;font-family:var(--mono);font-size:13px}
+.ep:hover{border-color:var(--line-2)}
+.ep.active{border-color:var(--amber);background:rgba(255,180,84,.07)}
+.ep .m{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;flex:none}
+.ep .m.get{background:rgba(98,200,255,.18);color:var(--sky)}
+.ep .m.post{background:rgba(168,227,91,.18);color:var(--lime)}
+.ep .desc{margin-left:auto;color:var(--txt-dim);font-family:var(--body);font-size:12px}
+
+/* troubleshoot */
+.ts-item{border:1px solid var(--line);border-radius:11px;margin-bottom:8px;overflow:hidden;background:var(--ink-2)}
+.ts-q{display:flex;gap:11px;align-items:center;padding:12px 15px;cursor:pointer;font-size:14px}
+.ts-q .ec{font-family:var(--mono);font-size:12px;color:var(--rose);background:rgba(255,95,95,.12);padding:2px 8px;border-radius:6px;flex:none}
+.ts-q .caret{margin-left:auto;color:var(--txt-dim);transition:.2s}
+.ts-a{max-height:0;overflow:hidden;transition:.3s}
+.ts-a .inner{padding:0 15px 14px 15px}
+
+/* checklist */
+.ckgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ckgroup{border:1px solid var(--line);border-radius:12px;padding:15px;background:var(--panel)}
+.ckgroup h5{font-family:var(--disp);font-size:14px;color:var(--amber);margin-bottom:10px;font-weight:600}
+.ckitem{display:flex;align-items:flex-start;gap:9px;font-size:13.5px;color:var(--txt-mid);cursor:pointer;padding:4px 0;user-select:none}
+.ckitem input{display:none}
+.ckitem .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-2);flex:none;margin-top:2px;display:grid;place-items:center;transition:.15s;font-size:11px;color:transparent}
+.ckitem input:checked + .box{background:var(--amber-deep);border-color:var(--amber);color:#2a1604}
+.ckitem input:checked ~ .lbl{color:var(--txt-dim);text-decoration:line-through}
+.ckbar{height:8px;border-radius:6px;background:var(--line-2);margin:16px 0 6px;overflow:hidden}
+.ckbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber-deep),var(--lime));transition:.3s}
+
+.tbl{width:100%;border-collapse:collapse;margin:15px 0;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:10px 15px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{background:var(--ink-2);font-family:var(--disp);font-size:12.5px;color:var(--amber);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tbl td:first-child{font-family:var(--mono);font-size:12.5px;color:var(--sky);white-space:nowrap}
+.tbl tr:hover td{background:rgba(255,180,84,.03)}.tbl tr:last-child td{border-bottom:none}
+
+.principles{counter-reset:p;display:flex;flex-direction:column;gap:9px;margin:17px 0}
+.principles li{list-style:none;counter-increment:p;display:flex;gap:13px;align-items:baseline;padding-left:0}
+.principles li::before{content:counter(p);font-family:var(--mono);font-weight:600;color:var(--amber);background:rgba(255,180,84,.1);border:1px solid var(--line-2);width:29px;height:29px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none;position:static;transform:none}
+.principles li span{color:var(--txt-mid);padding-top:3px}
+
+.endcard{border:1px solid var(--amber-deep);border-radius:16px;padding:26px;margin-top:28px;background:linear-gradient(120deg,rgba(255,180,84,.08),rgba(255,107,168,.04));text-align:center}
+.endcard p{font-family:var(--disp);font-size:18px;color:var(--txt);max-width:660px;margin:0 auto;line-height:1.5}
+.endcard p b{color:var(--amber)}
+.refs{display:flex;flex-direction:column;gap:5px;font-family:var(--mono);font-size:13px;margin-top:8px}
+.footer{text-align:center;padding:48px 0 0;color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)}
+
+.menu-btn{display:none}
+@media(max-width:1040px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:40;width:284px;left:-310px;transition:.3s;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-grid;place-items:center;position:fixed;top:16px;left:16px;z-index:50;width:46px;height:46px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--amber);cursor:pointer;font-size:18px}
+  .main{padding-top:30px}
+  .grid2,.grid3,.vram-grid,.ckgrid{grid-template-columns:1fr}
+}
+@media(max-width:560px){.sec-head{flex-direction:column;gap:2px}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none">
+        <rect x="5" y="8" width="30" height="9" rx="2" fill="#1d1813" stroke="#f59324" stroke-width="1.5"/>
+        <rect x="5" y="20" width="30" height="9" rx="2" fill="#1d1813" stroke="#f59324" stroke-width="1.5"/>
+        <circle cx="10" cy="12.5" r="1.6" fill="#a8e35b"/><circle cx="10" cy="24.5" r="1.6" fill="#a8e35b"/>
+        <rect x="22" y="10.5" width="9" height="4" rx="1" fill="#ffb454"/><rect x="22" y="22.5" width="6" height="4" rx="1" fill="#ff6ba8"/>
+      </svg>
+      <div><h1>v<span>LLM</span></h1><div class="sub">Chạy LLM local</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="grp">Khái niệm</div>
+      <a href="#s1"><span class="num">01</span> vLLM là gì?</a>
+      <a href="#s2"><span class="num">02</span> Giải quyết vấn đề gì</a>
+      <a href="#s3"><span class="num">03</span> Kiến trúc 3 tầng</a>
+      <div class="grp">Bắt đầu</div>
+      <a href="#s4"><span class="num">04</span> Cài đặt</a>
+      <a href="#s5"><span class="num">05</span> Offline inference</a>
+      <a href="#s6"><span class="num">06</span> OpenAI server</a>
+      <a href="#s7"><span class="num">07</span> API endpoints</a>
+      <a href="#s8"><span class="num">08</span> OpenAI client</a>
+      <a href="#s9"><span class="num">09</span> LangChain</a>
+      <div class="grp">Cấu hình &amp; tài nguyên</div>
+      <a href="#s10"><span class="num">10</span> Tham số serving</a>
+      <a href="#s11"><span class="num">11</span> VRAM &amp; KV cache</a>
+      <a href="#s12"><span class="num">12</span> Batching</a>
+      <a href="#s13"><span class="num">13</span> Parallelism</a>
+      <a href="#s14"><span class="num">14</span> Quantization</a>
+      <div class="grp">Tính năng</div>
+      <a href="#s15"><span class="num">15</span> Structured outputs</a>
+      <a href="#s16"><span class="num">16</span> LoRA</a>
+      <a href="#s17"><span class="num">17</span> Multimodal</a>
+      <a href="#s18"><span class="num">18</span> Streaming</a>
+      <a href="#s19"><span class="num">19</span> LangChain/LangGraph</a>
+      <div class="grp">Vận hành</div>
+      <a href="#s20"><span class="num">20</span> Production checklist</a>
+      <a href="#s21"><span class="num">21</span> Troubleshooting</a>
+      <a href="#s22"><span class="num">22</span> Command builder</a>
+      <a href="#s23"><span class="num">23</span> Tóm tắt tư duy</a>
+      <a href="#s24"><span class="num">24</span> Nguồn tham khảo</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <!-- HERO -->
+    <div class="hero">
+      <span class="eyebrow"><span class="dot"></span> Inference &amp; Serving runtime</span>
+      <h2>Biến model local thành<br>một <em>server như OpenAI API</em>.</h2>
+      <p class="lead">vLLM là runtime/server để chạy LLM local hoặc self-hosted với throughput cao và quản lý bộ nhớ tốt — nhờ <strong>continuous batching</strong>, <strong>quản lý KV cache hiệu quả</strong> và một <strong>OpenAI-compatible API</strong> mà LangChain, LangGraph hay bất kỳ client nào cũng gọi được.</p>
+      <div class="hero-formula">
+        vLLM <span class="plus">=</span> <b>model serving runtime</b> <span class="plus">+</span> <b>OpenAI-compatible API</b> <span class="plus">+</span> <b>efficient batching</b> <span class="plus">+</span> <b>KV cache management</b>
+      </div>
+      <div class="flowpipe">
+        <span class="n">Client / LangGraph</span><span class="ar">→</span>
+        <span class="n">OpenAI API</span><span class="ar">→</span>
+        <span class="n hot">vLLM server</span><span class="ar">→</span>
+        <span class="n">GPU</span><span class="ar">→</span>
+        <span class="n">weights + KV cache</span>
+      </div>
+    </div>
+
+    <!-- 1 -->
+    <section id="s1">
+      <div class="sec-head"><span class="idx">01</span><h3>vLLM là gì?</h3></div>
+      <p class="sec-intro">Thư viện inference/serving cho LLM, thiết kế để chạy model hiệu quả với throughput cao và quản lý bộ nhớ tốt. Ngắn gọn: <strong>runtime/server để chạy LLM local hoặc self-hosted</strong>.</p>
+      <h4>Thường dùng để</h4>
+      <div class="grid3">
+        <div class="card"><h5 style="color:var(--amber)">Chạy &amp; phục vụ</h5><ul><li>chạy LLM local trên GPU</li><li>phục vụ model qua HTTP server</li><li>cung cấp OpenAI-compatible API</li></ul></div>
+        <div class="card"><h5 style="color:var(--lime)">Hiệu năng</h5><ul><li>tăng throughput nhờ batching/scheduling</li><li>quản lý KV cache hiệu quả</li></ul></div>
+        <div class="card"><h5 style="color:var(--magenta)">Tích hợp</h5><ul><li>chatbot, RAG, agent</li><li>LangChain / LangGraph</li></ul></div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section id="s2">
+      <div class="sec-head"><span class="idx">02</span><h3>vLLM giải quyết vấn đề gì?</h3></div>
+      <p class="sec-intro">Chạy LLM local bằng Transformers thuần thường gặp nhiều vấn đề. vLLM cung cấp lớp serving giải quyết chúng.</p>
+      <div class="grid2">
+        <div class="card bad"><h5>✕ Transformers thuần</h5><ul>
+          <li>serving nhiều request kém hiệu quả</li><li>batching thủ công khó</li><li>quản lý KV cache khó</li>
+          <li>GPU memory dễ lãng phí</li><li>API không chuẩn OpenAI</li><li>khó tích hợp với app/agent</li></ul></div>
+        <div class="card good"><h5>✓ vLLM cung cấp</h5><ul>
+          <li>OpenAI-compatible server</li><li>request scheduling + continuous batching</li>
+          <li>efficient KV cache management</li><li>tensor / pipeline parallel</li>
+          <li>streaming · structured outputs · LoRA</li><li>nhiều backend phần cứng</li></ul></div>
+      </div>
+      <div class="callout"><strong>Câu ngắn:</strong> vLLM biến model local thành một <em>model server</em> có thể dùng như OpenAI API.</div>
+    </section>
+
+    <!-- 3 -->
+    <section id="s3">
+      <div class="sec-head"><span class="idx">03</span><h3>Kiến trúc tư duy 3 tầng</h3></div>
+      <p class="sec-intro">Khi triển khai LLM local, hãy chia thành 3 tầng rõ ràng. Bấm vào từng tầng để xem nó gồm gì.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">▤</span><span class="t">Stack triển khai LLM local</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div id="stackLayers" style="display:flex;flex-direction:column;gap:10px"></div>
+          <div class="callout" style="margin-bottom:0"><strong>Điểm quan trọng:</strong> đừng để mỗi agent tự load model. Hãy load model <em>một lần</em> bằng vLLM server; nhiều agent/app gửi request vào <em>cùng</em> server đó.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section id="s4">
+      <div class="sec-head"><span class="idx">04</span><h3>Cài đặt vLLM</h3></div>
+      <p class="sec-intro">Yêu cầu cơ bản: <strong>Linux</strong> (khuyến nghị cho GPU server), <strong>Python 3.10+</strong>, CUDA/NVIDIA driver phù hợp nếu dùng NVIDIA GPU, và GPU đủ VRAM cho model + KV cache. vLLM hỗ trợ NVIDIA CUDA, AMD ROCm, Intel XPU, CPU và một số backend khác.</p>
+      <div class="grid2">
+        <div><h4 style="margin-top:0">Cài bằng pip</h4>
+          <div class="code"><pre class="lang-bash">pip install vllm
+# hoặc dùng uv
+uv pip install vllm</pre></div></div>
+        <div><h4 style="margin-top:0">Kiểm tra version</h4>
+          <div class="code"><pre class="lang-bash">vllm --version</pre></div>
+          <p style="margin-bottom:0">Nếu command <code>vllm</code> chưa nhận, kiểm tra virtualenv / PATH.</p></div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="s5">
+      <div class="sec-head"><span class="idx">05</span><h3>Offline inference</h3></div>
+      <p class="sec-intro">Dùng vLLM ngay trong Python script, <strong>không mở HTTP server</strong>.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">offline.py</span></div><pre class="lang-python">from vllm import LLM, SamplingParams
+
+llm = LLM(model="Qwen/Qwen2.5-7B-Instruct")
+
+sampling_params = SamplingParams(temperature=0.1, max_tokens=256)
+
+outputs = llm.generate(["Giải thích vLLM là gì."], sampling_params)
+
+for output in outputs:
+    print(output.outputs[0].text)</pre></div>
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--amber)">Dùng offline khi</h5><ul><li>batch inference</li><li>benchmark nội bộ</li><li>xử lý dataset</li><li>không cần HTTP API</li></ul></div>
+        <div class="card"><h5 style="color:var(--lime)">Dùng server khi</h5><ul><li>chatbot, agent</li><li>LangChain / LangGraph</li><li>nhiều client</li><li>production service</li></ul></div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section id="s6">
+      <div class="sec-head"><span class="idx">06</span><h3>OpenAI-compatible server</h3></div>
+      <p class="sec-intro">Cách dùng phổ biến nhất — chạy server tương thích OpenAI API.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">terminal</span></div><pre class="lang-bash">vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --served-model-name local-qwen</pre></div>
+      <p>API base URL: <code>http://localhost:8000/v1</code>. Kiểm tra model list:</p>
+      <div class="code"><pre class="lang-bash">curl http://localhost:8000/v1/models</pre></div>
+      <div class="callout">Nếu không set <code>--served-model-name</code>, model ID sẽ là tên/path model gốc (vd <code>Qwen/Qwen2.5-7B-Instruct</code>).</div>
+    </section>
+
+    <!-- 7 -->
+    <section id="s7">
+      <div class="sec-head"><span class="idx">07</span><h3>API endpoints quan trọng</h3></div>
+      <p class="sec-intro">Khi server chạy, có sẵn các route chuẩn. Bấm để xem ví dụ &amp; response.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">⇄</span><span class="t">Endpoint explorer</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div class="vram-grid" style="grid-template-columns:300px 1fr">
+            <div class="ep-list" id="epList"></div>
+            <div><div class="code" style="margin:0"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="epLbl">request</span><button class="copy" id="epCopy">copy</button></div><pre class="lang-bash" id="epReq"></pre></div>
+              <div style="font-family:var(--mono);font-size:11px;color:var(--txt-dim);margin:12px 0 6px;letter-spacing:.08em">RESPONSE</div>
+              <div class="statebox" id="epRes"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section id="s8">
+      <div class="sec-head"><span class="idx">08</span><h3>Gọi vLLM bằng OpenAI client</h3></div>
+      <p class="sec-intro">Vì tương thích OpenAI API, dùng thẳng OpenAI Python client — chỉ đổi <code>base_url</code> và <code>api_key="EMPTY"</code>.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">client.py</span></div><pre class="lang-python">from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY")
+
+response = client.chat.completions.create(
+    model="local-qwen",
+    messages=[{"role": "user", "content": "Giải thích vLLM ngắn gọn."}],
+    temperature=0.1,
+    max_tokens=256,
+)
+print(response.choices[0].message.content)</pre></div>
+      <div class="callout warn">Nếu lỗi <code>The model `local-qwen` does not exist</code> → kiểm tra <code>curl /v1/models</code> và dùng đúng <code>id</code>.</div>
+    </section>
+
+    <!-- 9 -->
+    <section id="s9">
+      <div class="sec-head"><span class="idx">09</span><h3>Gọi vLLM bằng LangChain</h3></div>
+      <p class="sec-intro">Dùng <code>ChatOpenAI</code> với <code>base_url</code> trỏ tới vLLM.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">langchain_client.py</span></div><pre class="lang-python">from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(
+    model="local-qwen",
+    base_url="http://localhost:8000/v1",
+    api_key="EMPTY",
+    temperature=0.1,
+    max_tokens=512,
+)
+
+response = llm.invoke([
+    {"role": "system", "content": "Bạn là trợ lý kỹ thuật."},
+    {"role": "user", "content": "vLLM là gì?"},
+])
+print(response.content)
+
+# async
+response = await llm.ainvoke([{"role": "user", "content": "Giải thích KV cache."}])
+
+# streaming
+async for chunk in llm.astream([{"role": "user", "content": "Viết từng ý về vLLM."}]):
+    print(chunk.content or "", end="", flush=True)</pre></div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10">
+      <div class="sec-head"><span class="idx">10</span><h3>Tham số serving quan trọng</h3></div>
+      <p class="sec-intro">Những flag bạn sẽ chỉnh nhiều nhất khi <code>vllm serve</code>. Phần <a href="#s22">Command builder</a> bên dưới cho bạn ráp chúng thành lệnh hoàn chỉnh.</p>
+      <table class="tbl">
+        <thead><tr><th>Flag</th><th>Ý nghĩa</th></tr></thead>
+        <tbody>
+          <tr><td>--host</td><td>IP bind server. Dùng <code>0.0.0.0</code> nếu muốn máy khác truy cập.</td></tr>
+          <tr><td>--port</td><td>Port server (mặc định 8000). Đổi port → client phải đổi <code>base_url</code>.</td></tr>
+          <tr><td>--served-model-name</td><td>Tên model expose qua API. Không set → lấy model id gốc.</td></tr>
+          <tr><td>--dtype</td><td><code>auto</code> / <code>float16</code> / <code>bfloat16</code>. BF16 hợp GPU mới.</td></tr>
+          <tr><td>--kv-cache-dtype</td><td><code>auto</code> thường dùng dtype của model cho KV cache; <code>fp8</code> giảm KV cache nhưng cần GPU/backend hỗ trợ.</td></tr>
+          <tr><td>--max-model-len</td><td>Giới hạn context length. Context dài hơn → tốn KV cache nhiều hơn.</td></tr>
+          <tr><td>--gpu-memory-utilization</td><td>Tỷ lệ VRAM vLLM được dùng (vd 0.9). OOM → giảm xuống 0.85.</td></tr>
+          <tr><td>--tensor-parallel-size</td><td>Số GPU chia weights. Dùng khi model quá lớn cho 1 GPU.</td></tr>
+          <tr><td>--pipeline-parallel-size</td><td>Chia layer theo pipeline. Model rất lớn / phân phối layer.</td></tr>
+          <tr><td>--max-num-seqs</td><td>Số sequence đồng thời tối đa. Tăng → throughput cao hơn nhưng tốn KV cache.</td></tr>
+          <tr><td>--max-num-batched-tokens</td><td>Số token tối đa mỗi iteration batch. Ảnh hưởng throughput/latency.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 11 -->
+    <section id="s11">
+      <div class="sec-head"><span class="idx">11</span><h3>GPU memory, KV cache &amp; context length</h3></div>
+      <p class="sec-intro">VRAM dùng cho: <strong>model weights</strong> (load một lần) + <strong>KV cache</strong> + runtime overhead + activation/buffers + CUDA kernels. KV cache lưu key/value attention của token trước để sinh token sau nhanh hơn. Với decoder full-attention, công thức sát hơn là:</p>
+      <div class="code"><pre class="txt">KV bytes / token / GPU =
+2 × num_layers × num_kv_heads × head_dim × bytes_per_kv_elem ÷ tensor_parallel_size
+
+KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × KV bytes/token/GPU</pre></div>
+      <p>vLLM quản lý KV bằng các block kiểu PagedAttention, nên thực tế KV tăng theo live tokens đang chạy; phép tính dưới đây là upper bound cho trường hợp mọi sequence đều chạm <code>max_model_len</code> cùng lúc.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">▰</span><span class="t">VRAM &amp; KV cache calculator</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div class="vram-grid">
+            <div>
+              <div class="field"><label>Model</label>
+                <select id="vModel"></select></div>
+              <div class="field"><label>Weights precision / quantization</label>
+                <select id="vDtype">
+                  <option value="2">BF16 / FP16 weights (2 byte/param)</option>
+                  <option value="1">FP8 / INT8 weights (~1 byte/param)</option>
+                  <option value="0.6">AWQ / GPTQ 4-bit weights (~0.6 byte/param)</option>
+                </select></div>
+              <div class="field"><label>--kv-cache-dtype</label>
+                <select id="vKvDtype">
+                  <option value="2" selected>auto / BF16 / FP16 KV (2 byte)</option>
+                  <option value="1">FP8 KV cache (1 byte)</option>
+                </select></div>
+              <div class="field"><label>GPU</label>
+                <select id="vGpu">
+                  <option value="16">16 GB — RTX 4080 / A4000</option>
+                  <option value="24" selected>24 GB — RTX 4090 / 3090</option>
+                  <option value="40">40 GB — A100 40GB</option>
+                  <option value="48">48 GB — L40S / A6000</option>
+                  <option value="80">80 GB — A100 / H100 80GB</option>
+                </select></div>
+              <div class="field"><label>tensor-parallel-size (số GPU)</label>
+                <select id="vTp"><option value="1" selected>1 GPU</option><option value="2">2 GPU</option><option value="4">4 GPU</option></select></div>
+              <div class="field"><label><span>--max-model-len</span><b id="vLenLbl">8192</b></label>
+                <input type="range" id="vLen" min="1024" max="32768" step="1024" value="8192"></div>
+              <div class="field"><label><span>--max-num-seqs (concurrency)</span><b id="vSeqLbl">8</b></label>
+                <input type="range" id="vSeq" min="1" max="128" step="1" value="8"></div>
+              <div class="field"><label>--block-size</label>
+                <select id="vBlock"><option value="8">8 tokens</option><option value="16" selected>16 tokens</option><option value="32">32 tokens</option></select></div>
+              <div class="field"><label><span>runtime reserve / activations</span><b id="vReserveLbl">2.0 GiB</b></label>
+                <input type="range" id="vReserve" min="0.5" max="8" step="0.1" value="2.0"></div>
+              <div class="field"><label><span>--gpu-memory-utilization</span><b id="vUtilLbl">0.90</b></label>
+                <input type="range" id="vUtil" min="0.5" max="0.98" step="0.01" value="0.9"></div>
+            </div>
+            <div>
+              <div class="vbar-wrap">
+                <div class="vbar-title"><span>VRAM mỗi GPU · <b id="vGpuLbl">24</b> GiB</span><span class="vstatus ok" id="vStatus">✓ vừa</span></div>
+                <div class="vbar" id="vBar"></div>
+                <div class="vlegend">
+                  <span><i style="background:#f59324"></i> weights</span>
+                  <span><i style="background:#5fb83a"></i> KV cache cần</span>
+                  <span><i class="vseg kvover" style="width:12px"></i> KV tràn</span>
+                  <span><i style="background:#3a2e20"></i> overhead</span>
+                  <span><i style="background:#62c8ff;width:3px;height:14px"></i> mức util</span>
+                </div>
+                <div class="vnums">
+                  <div class="vnum"><div class="l">Weights / GPU</div><div class="v" id="nWeights" style="color:var(--amber)">–</div></div>
+                  <div class="vnum"><div class="l">KV cần worst-case</div><div class="v" id="nKv" style="color:var(--lime)">–</div></div>
+                  <div class="vnum"><div class="l">Tổng dùng / GPU</div><div class="v" id="nTotal">–</div></div>
+                  <div class="vnum"><div class="l">KV budget / GPU</div><div class="v" id="nKvAvail" style="color:var(--sky)">–</div></div>
+                  <div class="vnum"><div class="l">KV / token / GPU</div><div class="v" id="nKvTok" style="color:var(--violet)">–</div></div>
+                  <div class="vnum"><div class="l">Token capacity</div><div class="v" id="nTokCap" style="color:var(--green)">–</div></div>
+                </div>
+                <div class="vsugg" id="vSugg"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout warn"><strong>Khi OOM, thử theo thứ tự:</strong> giảm <code>max-model-len</code> → giảm <code>max-num-seqs</code> → giảm <code>max-num-batched-tokens</code> → nếu nghẽn KV thì thử <code>--kv-cache-dtype fp8</code> → nếu weights quá lớn thì dùng quantized model/model nhỏ hơn → tăng <code>tensor-parallel-size</code> (nếu có nhiều GPU).</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="s12">
+      <div class="sec-head"><span class="idx">12</span><h3>Batching, throughput &amp; latency</h3></div>
+      <p class="sec-intro"><strong>Throughput</strong> = tổng token/request xử lý mỗi giây. <strong>Latency</strong> = thời gian một request nhận kết quả. vLLM dùng <strong>continuous batching</strong>: nhiều request được batch <em>động</em> trong lúc serving — slot trống được lấp ngay thay vì chờ cả batch xong.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">≣</span><span class="t">Static vs Continuous batching</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+            <button class="btn sm primary" id="batchRun">▶ Chạy mô phỏng</button>
+            <label class="toggle"><input type="checkbox" id="batchMode" checked><span class="sw"></span> Continuous batching <span id="batchModeLbl" style="color:var(--amber)">(bật)</span></label>
+            <span style="font-size:12.5px;color:var(--txt-dim)">4 slot GPU · 8 request độ dài khác nhau</span>
+          </div>
+          <div class="batch-grid" id="batchGrid"></div>
+          <div class="gauge">
+            <div class="gstat"><div class="l">GPU utilization</div><div class="v" id="bUtil" style="color:var(--lime)">–</div></div>
+            <div class="gstat"><div class="l">Số iteration</div><div class="v" id="bIter">–</div></div>
+            <div class="gstat"><div class="l">Slot lãng phí</div><div class="v" id="bWaste" style="color:var(--rose)">–</div></div>
+          </div>
+          <p style="margin-bottom:0;font-size:13.5px">Bật <b style="color:var(--amber)">continuous</b> → slot trống được lấp ngay → ít iteration hơn, utilization cao hơn. Tắt (static) → phải chờ cả batch xong → nhiều ô idle (lãng phí).</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Tune batching khi:</strong> nhiều user concurrent · nhiều agent cùng gọi · throughput thấp · GPU utilization thấp · request bị queue lâu. Các flag liên quan: <code>--max-num-seqs</code>, <code>--max-num-batched-tokens</code>, <code>--max-model-len</code>, <code>--gpu-memory-utilization</code>.</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="s13">
+      <div class="sec-head"><span class="idx">13</span><h3>Parallelism &amp; multi-GPU</h3></div>
+      <div class="grid3">
+        <div class="card"><h5 style="color:var(--lime)">Single GPU</h5>
+          <p style="margin-top:0">Model fit 1 GPU → đơn giản nhất.</p>
+          <div class="code"><pre class="lang-bash">--tensor-parallel-size 1</pre></div></div>
+        <div class="card"><h5 style="color:var(--amber)">Tensor Parallel</h5>
+          <p style="margin-top:0">Chia <em>weights</em> trên nhiều GPU. Mỗi GPU còn nhiều chỗ hơn cho KV cache. Có overhead giao tiếp, cần interconnect tốt.</p>
+          <div class="code"><pre class="lang-bash">--tensor-parallel-size 2</pre></div></div>
+        <div class="card"><h5 style="color:var(--magenta)">Pipeline Parallel</h5>
+          <p style="margin-top:0">Chia model theo <em>layer</em>. Model rất lớn / phân phối layer. Có thể tăng latency.</p>
+          <div class="code"><pre class="lang-bash">--pipeline-parallel-size 2</pre></div></div>
+      </div>
+      <div class="callout"><strong>Khi nào dùng multi-GPU?</strong> Model không fit 1 GPU · cần context/concurrency lớn hơn · cần throughput lớn hơn. Nếu model fit tốt 1 GPU và workload nhỏ → single GPU đơn giản hơn.</div>
+    </section>
+
+    <!-- 14 -->
+    <section id="s14">
+      <div class="sec-head"><span class="idx">14</span><h3>Quantization</h3></div>
+      <p class="sec-intro">Giảm VRAM bằng precision thấp hơn. Các kiểu thường gặp: <strong>AWQ, GPTQ, FP8, bitsandbytes</strong>.</p>
+      <div class="code"><pre class="lang-bash">vllm serve TheBloke/Mistral-7B-Instruct-v0.2-AWQ \
+  --quantization awq</pre></div>
+      <div class="grid3">
+        <div class="card"><h5 style="color:var(--rose)">Thiếu VRAM</h5><p style="margin:0">→ quantization rất hữu ích, giảm mạnh weights.</p></div>
+        <div class="card"><h5 style="color:var(--green)">Cần chất lượng tối đa</h5><p style="margin:0">→ BF16 / FP16 thường tốt hơn.</p></div>
+        <div class="card"><h5 style="color:var(--amber)">Cần throughput cao</h5><p style="margin:0">→ benchmark thực tế, tùy GPU.</p></div>
+      </div>
+      <div class="callout warn">Không phải model nào cũng hỗ trợ mọi kiểu quantization · cần đúng format model · quantization có thể ảnh hưởng chất lượng · một số kiểu tối ưu hơn trên GPU nhất định.</div>
+    </section>
+
+    <!-- 15 -->
+    <section id="s15">
+      <div class="sec-head"><span class="idx">15</span><h3>Structured Outputs / Guided Decoding</h3></div>
+      <p class="sec-intro">Ép model sinh đúng <strong>format</strong>: JSON schema, regex, grammar, choices. Cực hợp cho routing / extraction / validation / tool arguments của agent.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">{}</span><span class="t">Guided JSON · có vs không</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <p style="margin-top:0">Prompt: <em>"Extract name and email from: John, john@example.com"</em></p>
+          <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px">
+            <button class="btn sm" id="gjOff">Gửi KHÔNG guided</button>
+            <button class="btn sm primary" id="gjOn">Gửi VỚI guided_json</button>
+          </div>
+          <div class="statebox" id="gjOut" style="min-height:90px">Bấm một nút để xem kết quả.</div>
+        </div>
+      </div>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">guided.py</span></div><pre class="lang-python">response = client.chat.completions.create(
+    model="local-qwen",
+    messages=[{"role": "user",
+               "content": "Extract name and email from: John, john@example.com"}],
+    extra_body={"guided_json": {
+        "type": "object",
+        "properties": {"name": {"type": "string"},
+                       "email": {"type": "string"}},
+        "required": ["name", "email"],
+    }},
+)</pre></div>
+      <div class="callout warn">Cú pháp <code>extra_body</code> có thể đổi theo version vLLM — luôn kiểm tra docs/version đang dùng.</div>
+    </section>
+
+    <!-- 16 -->
+    <section id="s16">
+      <div class="sec-head"><span class="idx">16</span><h3>LoRA serving</h3></div>
+      <p class="sec-intro">Phục vụ LoRA adapter trên một base model load một lần — domain adaptation nhẹ, nhiều adapter cho nhiều domain.</p>
+      <div class="code"><pre class="lang-bash">vllm serve meta-llama/Llama-2-7b-hf \
+  --enable-lora \
+  --lora-modules my_lora=/path/to/lora</pre></div>
+      <div class="grid2">
+        <div class="card good"><h5>✓ Dùng LoRA khi</h5><ul><li>muốn domain adaptation nhẹ</li><li>không muốn load full fine-tuned model riêng</li><li>có nhiều adapter cho nhiều domain</li></ul></div>
+        <div class="card bad"><h5>⚠ Lưu ý</h5><ul><li>cần kiểm tra model/adapter tương thích</li><li>LoRA cũng tốn thêm memory</li><li>cần test latency/quality</li></ul></div>
+      </div>
+    </section>
+
+    <!-- 17 -->
+    <section id="s17">
+      <div class="sec-head"><span class="idx">17</span><h3>Multimodal model</h3></div>
+      <p class="sec-intro">vLLM hỗ trợ multimodal tùy model/version — VLM có thể nhận text, image, và video/audio tùy model.</p>
+      <div class="callout warn"><strong>Khi chạy multimodal:</strong> memory thường cao hơn · preprocessor/chat template quan trọng · cần kiểm soát max context và media tokens · throughput thấp hơn text-only.</div>
+      <p>Server log có thể có: <code>Multi-modal warmup completed</code>, <code>Detected chat template content format</code> — nghĩa là model/server đã chuẩn bị phần multimodal.</p>
+    </section>
+
+    <!-- 18 -->
+    <section id="s18">
+      <div class="sec-head"><span class="idx">18</span><h3>Streaming</h3></div>
+      <p class="sec-intro">vLLM hỗ trợ streaming qua OpenAI-compatible API — trả token dần thay vì chờ cả câu.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">≋</span><span class="t">Token streaming demo</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+            <button class="btn sm primary" id="strRun">▶ stream=True</button>
+            <label class="toggle"><input type="checkbox" id="strFast"><span class="sw"></span> nhanh</label>
+          </div>
+          <div class="stream-out" id="strOut"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div><h4 style="margin-top:0">OpenAI client</h4>
+          <div class="code"><pre class="lang-python">stream = client.chat.completions.create(
+    model="local-qwen",
+    messages=[{"role": "user", "content": "Viết từng ý về vLLM."}],
+    stream=True,
+)
+for chunk in stream:
+    delta = chunk.choices[0].delta.content
+    if delta:
+        print(delta, end="", flush=True)</pre></div></div>
+        <div><h4 style="margin-top:0">LangChain</h4>
+          <div class="code"><pre class="lang-python">async for chunk in llm.astream([
+    {"role": "user", "content": "Giải thích vLLM."}
+]):
+    print(chunk.content or "", end="", flush=True)</pre></div>
+          <p style="margin-bottom:0">Hữu ích cho: chat UI · agent debug · long answer · trải nghiệm người dùng.</p></div>
+      </div>
+    </section>
+
+    <!-- 19 -->
+    <section id="s19">
+      <div class="sec-head"><span class="idx">19</span><h3>Tích hợp LangChain / LangGraph</h3></div>
+      <p class="sec-intro">Nhiều node/agent dùng chung <em>một</em> <code>llm</code> instance trỏ về cùng vLLM server.</p>
+      <div class="code"><pre class="lang-python">llm = ChatOpenAI(model="local-qwen", base_url="http://localhost:8000/v1",
+                 api_key="EMPTY", temperature=0.1, max_tokens=1024)
+
+chain = prompt | llm | parser              # trong chain
+
+agent = create_agent(model=llm, tools=tools,
+                     system_prompt="You are a helpful assistant.")</pre></div>
+      <div class="flowpipe" style="margin:18px 0">
+        <span class="n">Supervisor</span><span class="n">RAG</span><span class="n">Writer</span><span class="n">Validator</span>
+        <span class="ar">→</span><span class="n hot">cùng vLLM server</span>
+      </div>
+      <div class="callout"><strong>Quan trọng:</strong> model weights chỉ load một lần trong vLLM server · mỗi node gửi request riêng · request song song dùng KV cache riêng · concurrency cao cần tune <code>max_num_seqs</code> / <code>max_model_len</code>.</div>
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--amber)">Prototype</h5><p style="margin:0">1 vLLM server · 1 model · nhiều agent prompt khác nhau dùng chung.</p></div>
+        <div class="card"><h5 style="color:var(--magenta)">Production</h5><ul><li>model lớn cho reasoning/writing</li><li>model nhỏ cho routing/extraction</li><li>embedding · reranker · VLM/OCR riêng</li></ul></div>
+      </div>
+    </section>
+
+    <!-- 20 -->
+    <section id="s20">
+      <div class="sec-head"><span class="idx">20</span><h3>Production checklist</h3></div>
+      <p class="sec-intro">Tích các mục bạn đã làm — thanh tiến độ cập nhật theo.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">✓</span><span class="t">Checklist lên production</span><span class="tag" id="ckPct">0%</span></div>
+        <div class="lab-body">
+          <div class="ckbar"><i id="ckFill"></i></div>
+          <div class="ckgrid" id="ckGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21 -->
+    <section id="s21">
+      <div class="sec-head"><span class="idx">21</span><h3>Troubleshooting</h3></div>
+      <p class="sec-intro">Chọn lỗi bạn gặp để xem nguyên nhân &amp; cách xử lý.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">!</span><span class="t">Lỗi thường gặp → cách sửa</span><span class="tag">tương tác</span></div>
+        <div class="lab-body" id="tsList"></div>
+      </div>
+    </section>
+
+    <!-- 22 -->
+    <section id="s22">
+      <div class="sec-head"><span class="idx">22</span><h3>Command builder</h3></div>
+      <p class="sec-intro">Ráp lệnh <code>vllm serve</code> và client tương ứng. Chỉnh bên trái, copy bên phải.</p>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">$</span><span class="t">vllm serve builder</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div class="vram-grid">
+            <div>
+              <div class="field"><label>Model</label><input type="text" id="cbModel" value="Qwen/Qwen2.5-7B-Instruct"></div>
+              <div class="field"><label>--served-model-name</label><input type="text" id="cbName" value="local-qwen"></div>
+              <div class="field"><label><span>--port</span></label><input type="text" id="cbPort" value="8000"></div>
+              <div class="field"><label>--dtype</label><select id="cbDtype"><option>auto</option><option>bfloat16</option><option>float16</option></select></div>
+              <div class="field"><label><span>--max-model-len</span><b id="cbLenLbl">8192</b></label><input type="range" id="cbLen" min="1024" max="32768" step="1024" value="8192"></div>
+              <div class="field"><label><span>--tensor-parallel-size</span><b id="cbTpLbl">1</b></label><input type="range" id="cbTp" min="1" max="8" step="1" value="1"></div>
+              <div class="field"><label><span>--max-num-seqs</span><b id="cbSeqLbl">16</b></label><input type="range" id="cbSeq" min="1" max="256" step="1" value="16"></div>
+              <div class="field"><label><span>--gpu-memory-utilization</span><b id="cbUtilLbl">0.90</b></label><input type="range" id="cbUtil" min="0.5" max="0.98" step="0.01" value="0.9"></div>
+              <div class="field"><label class="toggle"><input type="checkbox" id="cbQuant"><span class="sw"></span> bật quantization (awq)</label></div>
+            </div>
+            <div>
+              <div class="code" style="margin:0"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">serve.sh</span><button class="copy" id="cbCopyServe">copy</button></div><pre class="lang-bash" id="cbServe"></pre></div>
+              <div style="font-family:var(--mono);font-size:11px;color:var(--txt-dim);margin:14px 0 6px;letter-spacing:.08em">CLIENT TƯƠNG ỨNG</div>
+              <div class="code" style="margin:0"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">client.py</span><button class="copy" id="cbCopyClient">copy</button></div><pre class="lang-python" id="cbClient"></pre></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 23 -->
+    <section id="s23">
+      <div class="sec-head"><span class="idx">23</span><h3>Tóm tắt tư duy thiết kế</h3></div>
+      <div class="hero-formula" style="margin-top:6px">
+        vLLM <span class="plus">=</span> <b>serving runtime</b> <span class="plus">+</span> <b>OpenAI API</b> <span class="plus">+</span> <b>efficient batching</b> <span class="plus">+</span> <b>KV cache management</b>
+      </div>
+
+      <h4>10 câu hỏi khi chạy LLM local</h4>
+      <div class="lab">
+        <div class="lab-head"><span class="ico">?</span><span class="t">Checklist tư duy</span><span class="tag">tương tác</span></div>
+        <div class="lab-body" id="designQ"></div>
+      </div>
+
+      <h4>Nguyên tắc thực tế</h4>
+      <ol class="principles">
+        <li><span><strong>Prototype:</strong> chạy một vLLM server, một model, nhiều agent dùng chung.</span></li>
+        <li><span>Không để mỗi agent load model riêng.</span></li>
+        <li><span>Dùng <code>/v1/models</code> để kiểm tra model id.</span></li>
+        <li><span>Tune <code>max_model_len</code> trước khi tune thứ khác.</span></li>
+        <li><span>Context dài + concurrency cao = KV cache tăng mạnh.</span></li>
+        <li><span>Nếu OOM do KV, giảm <code>max_model_len</code> / <code>max_num_seqs</code> trước; nếu vẫn cần context dài, cân nhắc <code>--kv-cache-dtype fp8</code>.</span></li>
+        <li><span>Model lớn không fit 1 GPU → dùng <code>tensor_parallel_size</code>.</span></li>
+        <li><span>Output cần JSON → dùng structured outputs / guided decoding.</span></li>
+        <li><span>Production phải có health check, metrics, timeout, retry, fallback.</span></li>
+        <li><span>Không expose server public không auth.</span></li>
+      </ol>
+
+      <div class="endcard">
+        <p>vLLM là <b>cầu nối biến LLM local thành một server inference hiệu quả</b> — gọi được bởi LangChain, LangGraph, app backend hay bất kỳ client OpenAI-compatible nào.</p>
+      </div>
+    </section>
+
+    <!-- 24 -->
+    <section id="s24">
+      <div class="sec-head"><span class="idx">24</span><h3>Nguồn tham khảo chính</h3></div>
+      <div class="refs">
+        <a href="https://docs.vllm.ai/" target="_blank" rel="noopener">vLLM Docs — docs.vllm.ai</a>
+        <a href="https://docs.vllm.ai/en/stable/getting_started/quickstart/" target="_blank" rel="noopener">Quickstart</a>
+        <a href="https://docs.vllm.ai/en/stable/getting_started/installation/" target="_blank" rel="noopener">Installation</a>
+        <a href="https://docs.vllm.ai/en/stable/serving/openai_compatible_server/" target="_blank" rel="noopener">OpenAI-Compatible Server</a>
+        <a href="https://docs.vllm.ai/en/stable/serving/online_serving/" target="_blank" rel="noopener">Online Serving</a>
+        <a href="https://docs.vllm.ai/en/stable/configuration/engine_args/" target="_blank" rel="noopener">Engine Arguments</a>
+        <a href="https://docs.vllm.ai/en/stable/configuration/optimization/" target="_blank" rel="noopener">Optimization and Tuning</a>
+        <a href="https://docs.vllm.ai/en/stable/serving/parallelism_scaling/" target="_blank" rel="noopener">Parallelism and Scaling</a>
+        <a href="https://docs.vllm.ai/en/stable/features/structured_outputs/" target="_blank" rel="noopener">Structured Outputs</a>
+        <a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">vLLM GitHub</a>
+      </div>
+      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--amber)">vllm_local_llm_summary.md</span> · serving runtime + OpenAI API + efficient batching + KV cache management · cập nhật 2026-06-03</div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ===== syntax highlighter: python + bash ===== */
+(function(){
+  const PYKW=['def','class','return','if','elif','else','while','for','in','import','from','as','try','except','finally','with','async','await','and','or','not','is','None','True','False','lambda','yield','print'];
+  const PYBI=['LLM','SamplingParams','OpenAI','ChatOpenAI','create_agent'];
+  const CMDS=['vllm','curl','pip','uv','python','python3'];
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function hlPy(raw){
+    const re=/(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|f?"(?:\\.|[^"\\])*"|f?'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)|([A-Za-z_]\w*)/g;
+    let out='',last=0,m;
+    while((m=re.exec(raw))){
+      out+=esc(raw.slice(last,m.index));
+      if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+      else if(m[2])out+='<span class="tok-str">'+esc(m[2])+'</span>';
+      else if(m[3])out+='<span class="tok-num">'+esc(m[3])+'</span>';
+      else if(m[4]){const w=m[4];
+        if(PYKW.includes(w))out+='<span class="tok-kw">'+w+'</span>';
+        else if(PYBI.includes(w))out+='<span class="tok-bi">'+w+'</span>';
+        else if(raw[re.lastIndex]==='(')out+='<span class="tok-fn">'+w+'</span>';
+        else out+=esc(w);}
+      last=re.lastIndex;
+    }
+    return out+esc(raw.slice(last));
+  }
+  function hlBash(raw){
+    const re=/(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\B--?[A-Za-z][\w-]*)|(\b\d+\.?\d*\b)|([A-Za-z_][\w.\/-]*)/g;
+    let out='',last=0,m,firstWord=true;
+    while((m=re.exec(raw))){
+      const pre=raw.slice(last,m.index);out+=esc(pre);
+      if(/\n/.test(pre))firstWord=true;
+      if(m[1]){out+='<span class="tok-com">'+esc(m[1])+'</span>';}
+      else if(m[2]){out+='<span class="tok-str">'+esc(m[2])+'</span>';}
+      else if(m[3]){out+='<span class="tok-flag">'+esc(m[3])+'</span>';}
+      else if(m[4]){out+='<span class="tok-num">'+esc(m[4])+'</span>';}
+      else if(m[5]){const w=m[5];
+        if(firstWord&&CMDS.includes(w)){out+='<span class="tok-cmd">'+esc(w)+'</span>';}
+        else out+=esc(w);
+        firstWord=false;}
+      last=re.lastIndex;
+    }
+    return out+esc(raw.slice(last));
+  }
+  window.__hl=function(pre){
+    const raw=pre.textContent;
+    if(pre.classList.contains('lang-python'))pre.innerHTML=hlPy(raw);
+    else if(pre.classList.contains('lang-bash'))pre.innerHTML=hlBash(raw);
+  };
+  document.querySelectorAll('pre.lang-python,pre.lang-bash').forEach(p=>{
+    window.__hl(p);
+    const block=p.closest('.code');
+    if(block&&block.querySelector('.bar')&&!block.querySelector('.copy')){
+      const btn=document.createElement('button');btn.className='copy';btn.textContent='copy';
+      block.querySelector('.bar').appendChild(btn);
+      btn.onclick=()=>{navigator.clipboard.writeText(p.textContent);btn.textContent='✓ copied';setTimeout(()=>btn.textContent='copy',1400);};
+    }
+  });
+})();
+
+/* ===== nav ===== */
+const menuBtn=document.getElementById('menuBtn'),sidebar=document.getElementById('sidebar');
+menuBtn.onclick=()=>sidebar.classList.toggle('open');
+const navLinks=[...document.querySelectorAll('#nav a')];
+navLinks.forEach(a=>a.addEventListener('click',()=>sidebar.classList.remove('open')));
+const secs=navLinks.map(a=>document.querySelector(a.getAttribute('href')));
+const navSpy=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){const id='#'+e.target.id;navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id));}});
+},{rootMargin:'-25% 0px -65% 0px'});
+secs.forEach(s=>s&&navSpy.observe(s));
+
+/* ===== 3. stack layers ===== */
+const STACK=[
+  {c:'#62c8ff',t:'Application layer',i:['LangChain','LangGraph','FastAPI','Chat UI','Agent system']},
+  {c:'#ffb454',t:'Serving layer',i:['vLLM OpenAI-compatible server']},
+  {c:'#ff6ba8',t:'Model / GPU layer',i:['model weights','tokenizer / chat template','KV cache','CUDA kernels','GPU memory']},
+];
+const sl=document.getElementById('stackLayers');
+STACK.forEach(L=>{
+  const el=document.createElement('div');
+  el.style.cssText=`border:1px solid var(--line);border-left:4px solid ${L.c};border-radius:11px;background:var(--ink-2);overflow:hidden`;
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer">
+    <span style="font-family:var(--disp);font-weight:600;font-size:15px;color:${L.c}">${L.t}</span>
+    <span class="cr" style="margin-left:auto;color:var(--txt-dim);transition:.2s">▾</span></div>
+    <div class="bd" style="max-height:0;overflow:hidden;transition:.3s"><div style="display:flex;flex-wrap:wrap;gap:7px;padding:0 16px 14px">${L.i.map(x=>`<span style="font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);border-radius:7px;padding:5px 10px;color:var(--txt-mid)">${x}</span>`).join('')}</div></div>`;
+  const hd=el.firstElementChild,bd=el.querySelector('.bd'),cr=el.querySelector('.cr');
+  hd.onclick=()=>{const o=bd.style.maxHeight&&bd.style.maxHeight!=='0px';bd.style.maxHeight=o?'0':bd.scrollHeight+'px';cr.style.transform=o?'none':'rotate(180deg)';};
+  sl.appendChild(el);
+});
+sl.firstElementChild.querySelector('div').click();
+
+/* ===== 7. endpoint explorer ===== */
+const EPS=[
+  {p:'/v1/models',m:'GET',d:'list models',req:'curl http://localhost:8000/v1/models',
+   res:'{\n  "object": "list",\n  "data": [\n    { "id": "local-qwen", "object": "model", "owned_by": "vllm" }\n  ]\n}'},
+  {p:'/health',m:'GET',d:'health check',req:'curl http://localhost:8000/health',res:'200 OK   (server sẵn sàng)'},
+  {p:'/v1/chat/completions',m:'POST',d:'chat',req:'curl http://localhost:8000/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -d \'{\n    "model": "local-qwen",\n    "messages": [{"role":"user","content":"Xin chào"}],\n    "temperature": 0.1,\n    "max_tokens": 256\n  }\'',
+   res:'{\n  "choices": [\n    { "message": { "role": "assistant",\n        "content": "Chào bạn! ..." } }\n  ],\n  "usage": { "total_tokens": 42 }\n}'},
+  {p:'/v1/completions',m:'POST',d:'text completion',req:'curl http://localhost:8000/v1/completions \\\n  -d \'{"model":"local-qwen","prompt":"vLLM là"}\'',res:'{ "choices": [ { "text": " một runtime..." } ] }'},
+  {p:'/metrics',m:'GET',d:'Prometheus',req:'curl http://localhost:8000/metrics',res:'# HELP vllm:num_requests_running\nvllm:num_requests_running 3.0\nvllm:gpu_cache_usage_perc 0.42\n...'},
+  {p:'/tokenize',m:'POST',d:'đếm token',req:'curl http://localhost:8000/tokenize \\\n  -d \'{"model":"local-qwen","prompt":"Xin chào"}\'',res:'{ "tokens": [...], "count": 3 }'},
+];
+const epList=document.getElementById('epList'),epReq=document.getElementById('epReq'),epRes=document.getElementById('epRes'),epLbl=document.getElementById('epLbl');
+EPS.forEach((e,i)=>{
+  const el=document.createElement('div');el.className='ep'+(i===0?' active':'');
+  el.innerHTML=`<span class="m ${e.m.toLowerCase()}">${e.m}</span>${e.p}<span class="desc">${e.d}</span>`;
+  el.onclick=()=>{document.querySelectorAll('.ep').forEach(x=>x.classList.remove('active'));el.classList.add('active');showEp(e);};
+  epList.appendChild(el);
+});
+function showEp(e){epLbl.textContent=e.m+' '+e.p;epReq.textContent=e.req;window.__hl(epReq);epRes.textContent=e.res;}
+showEp(EPS[0]);
+document.getElementById('epCopy').onclick=()=>{navigator.clipboard.writeText(epReq.textContent);};
+
+/* ===== 11. VRAM calculator ===== */
+const MODELS={
+  'Qwen2.5-7B-Instruct':{params:7.6,layers:28,kvHeads:4,headDim:128},
+  'Qwen2.5-14B-Instruct':{params:14.7,layers:48,kvHeads:8,headDim:128},
+  'Qwen2.5-32B-Instruct':{params:32.5,layers:64,kvHeads:8,headDim:128},
+  'Mistral-7B-Instruct':{params:7.2,layers:32,kvHeads:8,headDim:128,note:'Mistral có sliding-window attention ở một số cấu hình; calculator này dùng upper bound full-context.'},
+  'Llama-3-8B-Instruct':{params:8.0,layers:32,kvHeads:8,headDim:128},
+};
+const vModel=document.getElementById('vModel');
+Object.keys(MODELS).forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;vModel.appendChild(o);});
+const V={model:vModel,dtype:document.getElementById('vDtype'),kvDtype:document.getElementById('vKvDtype'),gpu:document.getElementById('vGpu'),tp:document.getElementById('vTp'),
+  len:document.getElementById('vLen'),seq:document.getElementById('vSeq'),block:document.getElementById('vBlock'),reserve:document.getElementById('vReserve'),util:document.getElementById('vUtil')};
+const GIB=1024**3;
+function fmtGiB(x){return (Math.max(0,x)).toFixed(1)+' GiB';}
+function fmtTokenBytes(bytes){
+  if(bytes>=1024*1024)return (bytes/(1024*1024)).toFixed(2)+' MiB';
+  return (bytes/1024).toFixed(1)+' KiB';
+}
+function calcVram(){
+  const M=MODELS[V.model.value],weightBytes=+V.dtype.value,kvBytes=+V.kvDtype.value,gpu=+V.gpu.value,tp=+V.tp.value,
+        len=+V.len.value,seq=+V.seq.value,block=+V.block.value,reserve=+V.reserve.value,util=+V.util.value;
+  document.getElementById('vLenLbl').textContent=len.toLocaleString();
+  document.getElementById('vSeqLbl').textContent=seq;
+  document.getElementById('vReserveLbl').textContent=reserve.toFixed(1)+' GiB';
+  document.getElementById('vUtilLbl').textContent=util.toFixed(2);
+  document.getElementById('vGpuLbl').textContent=gpu;
+  const weights=(M.params*1e9*weightBytes/GIB)/tp;      // GiB per GPU, approximate for quantized formats
+  const overhead=reserve;                               // GiB per GPU
+  const kvBytesPerToken=(2*M.layers*M.kvHeads*M.headDim*kvBytes)/tp;
+  const roundedLen=Math.ceil(len/block)*block;
+  const tokensNeed=seq*roundedLen;
+  const kvNeed=tokensNeed*kvBytesPerToken/GIB;          // GiB per GPU
+  const cap=gpu*util;
+  const kvAvail=Math.max(0,cap-weights-overhead);
+  const total=weights+overhead+kvNeed;
+  const tokenCapacity=kvBytesPerToken>0?Math.max(0,Math.floor((kvAvail*GIB/kvBytesPerToken)/block)*block):0;
+  const maxSeq=Math.max(0,Math.floor(tokenCapacity/roundedLen));
+  const maxLen=Math.max(0,Math.floor((tokenCapacity/Math.max(1,seq))/block)*block);
+  const blockWaste=tokensNeed-(seq*len);
+  // bar (scale to gpu)
+  const bar=document.getElementById('vBar');bar.innerHTML='';
+  function seg(cls,gb,label){const d=document.createElement('div');d.className='vseg '+cls;d.style.width=Math.max(0,Math.min(100,gb/gpu*100))+'%';if(gb/gpu>0.07)d.textContent=label;bar.appendChild(d);return d;}
+  seg('weights',weights,weights.toFixed(1));
+  const kvFit=Math.min(kvNeed,Math.max(0,cap-weights-overhead));
+  const kvOver=Math.max(0,kvNeed-kvFit);
+  seg('kv',kvFit,kvFit>0.5?kvFit.toFixed(1):'');
+  if(kvOver>0)seg('kvover',kvOver,kvOver>0.5?'+'+kvOver.toFixed(1):'');
+  seg('over',overhead,'');
+  // cap line
+  const capLine=document.createElement('div');capLine.className='vcap';capLine.style.left=(util*100)+'%';bar.appendChild(capLine);
+  // numbers
+  document.getElementById('nWeights').textContent=fmtGiB(weights);
+  document.getElementById('nKv').textContent=fmtGiB(kvNeed);
+  document.getElementById('nTotal').textContent=fmtGiB(total);
+  document.getElementById('nKvAvail').textContent=fmtGiB(kvAvail);
+  document.getElementById('nKvTok').textContent=fmtTokenBytes(kvBytesPerToken);
+  document.getElementById('nTokCap').textContent=tokenCapacity.toLocaleString();
+  // status + suggestions
+  const st=document.getElementById('vStatus'),sg=document.getElementById('vSugg');
+  const canLoad=(weights+overhead)<cap;
+  if(!canLoad){
+    st.className='vstatus oom';st.textContent='✗ không load nổi model';
+    sg.innerHTML=`Riêng <b>weights + reserve</b> đã dùng <b>${fmtGiB(weights+overhead)}</b>, vượt mức util <b>${fmtGiB(cap)}</b>. Hãy: dùng <b>quantized weights</b>, tăng <b>tensor-parallel-size</b>, giảm reserve nếu đang đặt quá cao, hoặc dùng <b>GPU lớn hơn</b>.`;
+  }else if(tokensNeed>tokenCapacity){
+    st.className='vstatus oom';st.textContent='✗ OOM với concurrency/context này';
+    sg.innerHTML=`KV cần <b>${tokensNeed.toLocaleString()}</b> block-rounded tokens (<b>${fmtGiB(kvNeed)}</b>) nhưng KV budget chỉ chứa khoảng <b>${tokenCapacity.toLocaleString()}</b> tokens (<b>${fmtGiB(kvAvail)}</b>). Thử: <b>max-num-seqs ≈ ${maxSeq}</b> ở context này, hoặc <b>max-model-len ≈ ${maxLen.toLocaleString()}</b> với ${seq} seq, hoặc dùng <b>--kv-cache-dtype fp8</b> / tăng <b>tensor-parallel-size</b>.`;
+  }else{
+    st.className='vstatus ok';st.textContent='✓ vừa';
+    const head=kvAvail-kvNeed;
+    const note=M.note?`<br><span style="color:var(--txt-dim)">${M.note}</span>`:'';
+    sg.innerHTML=`Vừa GPU. KV/token/GPU = <b>${fmtTokenBytes(kvBytesPerToken)}</b>; còn <b>${fmtGiB(head)}</b> KV budget. Có thể phục vụ tới khoảng <b>${maxSeq}</b> seq ở context này, hoặc <b>${maxLen.toLocaleString()}</b> tokens/seq nếu giữ ${seq} seq. Block rounding thêm <b>${blockWaste.toLocaleString()}</b> token slot.${note}`;
+  }
+}
+Object.values(V).forEach(el=>el.addEventListener('input',calcVram));
+calcVram();
+
+/* ===== 12. batching visualizer ===== */
+const REQS=[{id:1,len:3},{id:2,len:7},{id:3,len:2},{id:4,len:5},{id:5,len:4},{id:6,len:6},{id:7,len:3},{id:8,len:8}];
+const SLOTS=4;
+const RCOL=['#ffb454','#62c8ff','#a8e35b','#ff6ba8','#bd9cff','#ff8a3c','#5fe08a','#ff5f8f'];
+function schedContinuous(reqs){
+  const slots=Array(SLOTS).fill(null),q=reqs.map(r=>({...r,rem:r.len}));let qi=0,grid=[],t=0;
+  while(t<60){
+    for(let s=0;s<SLOTS;s++)if(!slots[s]&&qi<q.length)slots[s]=q[qi++];
+    const col=slots.map(x=>x?x.id:null);
+    if(col.every(x=>x===null)&&qi>=q.length)break;
+    grid.push(col);
+    for(let s=0;s<SLOTS;s++)if(slots[s]){slots[s].rem--;if(slots[s].rem<=0)slots[s]=null;}
+    t++;
+  }
+  return grid;
+}
+function schedStatic(reqs){
+  let grid=[],i=0;
+  while(i<reqs.length){
+    const batch=reqs.slice(i,i+SLOTS);i+=SLOTS;
+    const mx=Math.max(...batch.map(r=>r.len));
+    for(let t=0;t<mx;t++){const col=Array(SLOTS).fill(null);batch.forEach((r,s)=>{if(t<r.len)col[s]=r.id;});grid.push(col);}
+  }
+  return grid;
+}
+const batchGrid=document.getElementById('batchGrid'),batchMode=document.getElementById('batchMode');
+batchMode.onchange=()=>{document.getElementById('batchModeLbl').textContent=batchMode.checked?'(bật)':'(tắt → static)';};
+let batchTimer=null;
+function runBatch(){
+  if(batchTimer)clearInterval(batchTimer);
+  const grid=batchMode.checked?schedContinuous(REQS):schedStatic(REQS);
+  const cols=grid.length,filled=grid.flat().filter(x=>x).length,total=cols*SLOTS;
+  batchGrid.innerHTML='';
+  const rows=[];
+  for(let s=0;s<SLOTS;s++){
+    const lbl=document.createElement('div');lbl.className='slotlbl';lbl.textContent='slot '+s;
+    const row=document.createElement('div');row.className='brow';
+    const cells=[];
+    for(let t=0;t<cols;t++){const c=document.createElement('div');c.className='cell';row.appendChild(c);cells.push(c);}
+    batchGrid.appendChild(lbl);batchGrid.appendChild(row);rows.push(cells);
+  }
+  document.getElementById('bIter').textContent=cols;
+  document.getElementById('bUtil').textContent=Math.round(filled/total*100)+'%';
+  document.getElementById('bWaste').textContent=(total-filled)+' ô';
+  let t=0;
+  batchTimer=setInterval(()=>{
+    if(t>=cols){clearInterval(batchTimer);return;}
+    for(let s=0;s<SLOTS;s++){const id=grid[t][s];if(id){rows[s][t].style.background=RCOL[id-1];rows[s][t].style.borderColor=RCOL[id-1];rows[s][t].title='request '+id;}}
+    t++;
+  },120);
+}
+document.getElementById('batchRun').onclick=runBatch;
+runBatch();
+
+/* ===== 15. guided json demo ===== */
+const gjOut=document.getElementById('gjOut');
+document.getElementById('gjOff').onclick=()=>{
+  gjOut.classList.remove('flash');void gjOut.offsetWidth;gjOut.classList.add('flash');
+  gjOut.innerHTML='<span style="color:var(--rose)">// không guided — model trả tự do, khó parse</span>\n\nDựa trên thông tin bạn cung cấp, tên là John và\nemail là john@example.com. Bạn cần gì thêm không?';
+};
+document.getElementById('gjOn').onclick=()=>{
+  gjOut.classList.remove('flash');void gjOut.offsetWidth;gjOut.classList.add('flash');
+  gjOut.innerHTML='<span style="color:var(--green)">// guided_json — đúng schema, parse được ngay</span>\n\n{\n  "name": "John",\n  "email": "john@example.com"\n}';
+};
+
+/* ===== 18. streaming demo ===== */
+const STR_TOKENS=['vLLM',' là',' một',' runtime',' phục',' vụ',' LLM',' với',' continuous',' batching',',',' quản',' lý',' KV',' cache',' hiệu',' quả',' và',' cung',' cấp',' OpenAI',' API','.'];
+const strOut=document.getElementById('strOut');let strTimer=null;
+document.getElementById('strRun').onclick=()=>{
+  if(strTimer)clearInterval(strTimer);
+  strOut.innerHTML='';let i=0;const fast=document.getElementById('strFast').checked;
+  strTimer=setInterval(()=>{
+    if(i>=STR_TOKENS.length){clearInterval(strTimer);strOut.querySelector('.cur')&&strOut.querySelector('.cur').remove();return;}
+    strOut.innerHTML=strOut.innerHTML.replace('<span class="cur"></span>','')+STR_TOKENS[i]+'<span class="cur"></span>';
+    i++;
+  },fast?40:130);
+};
+
+/* ===== 20. production checklist ===== */
+const CK={
+  'Server':['systemd / docker','restart policy','health check /health','metrics /metrics','log rotation','firewall / network security'],
+  'Model':['đúng chat template','đúng model id','đúng dtype','kiểm tra context length','kiểm tra license'],
+  'Memory':['gpu_memory_utilization phù hợp','max_model_len phù hợp','max_num_seqs phù hợp','kv_cache_dtype phù hợp','monitor OOM'],
+  'Performance':['benchmark throughput','benchmark latency','test concurrent users','tune batching','test streaming'],
+  'App integration':['timeout client','retry client','fallback nếu vLLM down','queue khi quá tải','request logging'],
+  'Safety':['không expose public không auth','reverse proxy / auth','giới hạn max_tokens','giới hạn request size','kiểm soát tool side effects'],
+};
+const ckGrid=document.getElementById('ckGrid');let ckTotal=0;
+Object.entries(CK).forEach(([g,items])=>{
+  const box=document.createElement('div');box.className='ckgroup';
+  box.innerHTML=`<h5>${g}</h5>`+items.map(it=>{ckTotal++;return `<label class="ckitem"><input type="checkbox" class="ck"><span class="box">✓</span><span class="lbl">${it}</span></label>`;}).join('');
+  ckGrid.appendChild(box);
+});
+function ckUpdate(){
+  const done=document.querySelectorAll('.ck:checked').length;
+  const pct=Math.round(done/ckTotal*100);
+  document.getElementById('ckFill').style.width=pct+'%';
+  document.getElementById('ckPct').textContent=pct+'%';
+}
+document.querySelectorAll('.ck').forEach(c=>c.addEventListener('change',ckUpdate));
+
+/* ===== 21. troubleshooting ===== */
+const TS=[
+  {e:'Connection refused / APIConnectionError',causes:['vLLM server chưa chạy','sai port','sai host','firewall','notebook chạy máy khác server'],
+   fix:'Kiểm tra <code>curl http://localhost:8000/v1/models</code>. Nếu server ở máy khác, dùng <code>base_url="http://&lt;SERVER_IP&gt;:8000/v1"</code>.'},
+  {e:'The model `local-qwen` does not exist',causes:['client gọi sai model id','chưa set --served-model-name'],
+   fix:'Chạy <code>curl /v1/models</code> lấy đúng <code>id</code> rồi sửa client; hoặc lúc serve thêm <code>--served-model-name local-qwen</code>.'},
+  {e:'CUDA out of memory (OOM)',causes:['context quá dài','concurrency quá cao','KV cache dtype quá nặng','model quá lớn cho GPU'],
+   fix:'Giảm <code>max_model_len</code> → giảm <code>max_num_seqs</code> → giảm <code>max_num_batched_tokens</code> → nếu nghẽn KV thì thử <code>--kv-cache-dtype fp8</code> → nếu nghẽn weights thì dùng quantized / model nhỏ hơn → tăng <code>tensor_parallel_size</code>. Dùng máy tính VRAM ở mục 11 để dò.'},
+  {e:'Output có "Thinking Process"',causes:['model reasoning trả cả phần phân tích'],
+   fix:'Ép ở prompt: <em>"Do not include analysis. Do not include thinking process. Return only final answer."</em> hoặc dùng config tắt thinking nếu model hỗ trợ.'},
+  {e:'JSON không đúng schema',causes:['model trả JSON sai/thiếu field'],
+   fix:'Dùng <code>structured outputs / guided decoding</code> (mục 15), prompt strict JSON, parser retry, và Pydantic validation.'},
+  {e:'Token stream bị xen kẽ',causes:['nhiều request stream song song trong multi-agent'],
+   fix:'Stream theo panel riêng từng node ở frontend · chỉ stream Writer Agent · tạm chạy tuần tự khi debug · log kèm <code>request_id / node_name</code>.'},
+];
+const tsList=document.getElementById('tsList');
+TS.forEach(t=>{
+  const el=document.createElement('div');el.className='ts-item';
+  el.innerHTML=`<div class="ts-q"><span class="ec">ERROR</span><span>${t.e}</span><span class="caret">▸</span></div>
+    <div class="ts-a"><div class="inner">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--txt-dim);margin:2px 0 6px;letter-spacing:.06em">NGUYÊN NHÂN</div>
+      <ul style="margin:0 0 12px">${t.causes.map(c=>`<li>${c}</li>`).join('')}</ul>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--green);margin:0 0 6px;letter-spacing:.06em">CÁCH XỬ LÝ</div>
+      <p style="margin:0">${t.fix}</p></div></div>`;
+  const q=el.querySelector('.ts-q'),a=el.querySelector('.ts-a'),cr=el.querySelector('.caret');
+  q.onclick=()=>{const o=a.style.maxHeight&&a.style.maxHeight!=='0px';document.querySelectorAll('.ts-a').forEach(x=>{x.style.maxHeight='0';});document.querySelectorAll('.caret').forEach(x=>{x.style.transform='none';x.style.color='var(--txt-dim)';});if(!o){a.style.maxHeight=a.scrollHeight+'px';cr.style.transform='rotate(90deg)';cr.style.color='var(--amber)';}};
+  tsList.appendChild(el);
+});
+
+/* ===== 22. command builder ===== */
+const CB={model:'cbModel',name:'cbName',port:'cbPort',dtype:'cbDtype',len:'cbLen',tp:'cbTp',seq:'cbSeq',util:'cbUtil',quant:'cbQuant'};
+const cbEls={};Object.entries(CB).forEach(([k,id])=>cbEls[k]=document.getElementById(id));
+function cbBuild(){
+  document.getElementById('cbLenLbl').textContent=(+cbEls.len.value).toLocaleString();
+  document.getElementById('cbTpLbl').textContent=cbEls.tp.value;
+  document.getElementById('cbSeqLbl').textContent=cbEls.seq.value;
+  document.getElementById('cbUtilLbl').textContent=(+cbEls.util.value).toFixed(2);
+  let parts=[`vllm serve ${cbEls.model.value}`,
+    `--host 0.0.0.0`,`--port ${cbEls.port.value}`,
+    `--served-model-name ${cbEls.name.value}`,`--dtype ${cbEls.dtype.value}`,
+    `--max-model-len ${cbEls.len.value}`,`--max-num-seqs ${cbEls.seq.value}`,
+    `--gpu-memory-utilization ${(+cbEls.util.value).toFixed(2)}`];
+  if(+cbEls.tp.value>1)parts.push(`--tensor-parallel-size ${cbEls.tp.value}`);
+  if(cbEls.quant.checked)parts.push(`--quantization awq`);
+  const serve=parts.map((p,i)=>i===0?p+' \\':'  '+p+(i<parts.length-1?' \\':'')).join('\n');
+  const sv=document.getElementById('cbServe');sv.textContent=serve;window.__hl(sv);
+  const cl=document.getElementById('cbClient');
+  cl.textContent=`from openai import OpenAI\n\nclient = OpenAI(\n    base_url="http://localhost:${cbEls.port.value}/v1",\n    api_key="EMPTY",\n)\n\nr = client.chat.completions.create(\n    model="${cbEls.name.value}",\n    messages=[{"role": "user", "content": "Xin chào"}],\n)\nprint(r.choices[0].message.content)`;
+  window.__hl(cl);
+}
+Object.values(cbEls).forEach(el=>el.addEventListener('input',cbBuild));
+cbBuild();
+document.getElementById('cbCopyServe').onclick=()=>{navigator.clipboard.writeText(document.getElementById('cbServe').textContent);};
+document.getElementById('cbCopyClient').onclick=()=>{navigator.clipboard.writeText(document.getElementById('cbClient').textContent);};
+
+/* ===== 23. design questions ===== */
+const DQ=[
+  ['Model có fit VRAM không?','Quyết định chọn model / quantization / số GPU.'],
+  ['Context length cần bao nhiêu?','max_model_len càng lớn KV cache càng tốn.'],
+  ['Concurrent requests bao nhiêu?','Ảnh hưởng trực tiếp max_num_seqs và KV cache.'],
+  ['KV cache cần bao nhiêu?','= block-rounded concurrency × context × 2 × layers × KV heads × head_dim × KV dtype.'],
+  ['Single GPU hay multi-GPU?','Model lớn / cần throughput cao → tensor parallel.'],
+  ['Có cần quantization không?','Thiếu VRAM thì có; cần chất lượng tối đa thì không.'],
+  ['Có cần streaming không?','Chat UI / long answer → bật stream.'],
+  ['Có cần structured outputs không?','Agent/router/validator cần JSON → guided decoding.'],
+  ['Client gọi OpenAI API hay offline?','Server cho nhiều client; offline cho batch/benchmark.'],
+  ['Production có health check/restart/metrics?','Bắt buộc trước khi lên production.'],
+];
+const dq=document.getElementById('designQ');
+DQ.forEach((q,i)=>{
+  const it=document.createElement('div');
+  it.style.cssText='border:1px solid var(--line);border-radius:10px;margin-bottom:7px;overflow:hidden;background:var(--ink-2)';
+  it.innerHTML=`<button style="all:unset;display:flex;gap:11px;align-items:center;width:100%;padding:10px 14px;cursor:pointer;font-size:14px;color:var(--txt)">
+    <span style="font-family:var(--mono);color:var(--amber);font-size:12px;width:20px">${String(i+1).padStart(2,'0')}</span>
+    <span style="flex:1">${q[0]}</span><span class="cr" style="color:var(--txt-dim);transition:.2s">▸</span></button>
+    <div class="an" style="max-height:0;overflow:hidden;transition:.25s;color:var(--txt-mid);font-size:13.5px"><div style="padding:0 14px 11px 45px">${q[1]}</div></div>`;
+  const b=it.querySelector('button'),a=it.querySelector('.an'),cr=it.querySelector('.cr');
+  b.onclick=()=>{const o=a.style.maxHeight&&a.style.maxHeight!=='0px';a.style.maxHeight=o?'0':a.scrollHeight+'px';cr.style.transform=o?'none':'rotate(90deg)';cr.style.color=o?'var(--txt-dim)':'var(--amber)';};
+  dq.appendChild(it);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangGraph · Học tương tác</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#080b11;
+  --ink-2:#0c111a;
+  --panel:#0f1620;
+  --panel-2:#131c28;
+  --line:#1e2b3a;
+  --line-2:#28394d;
+  --txt:#e7eef6;
+  --txt-mid:#9fb1c4;
+  --txt-dim:#647d96;
+  --teal:#27e0c4;
+  --teal-deep:#0fb4a0;
+  --cyan:#46c8ff;
+  --amber:#ffc24b;
+  --rose:#ff6b7d;
+  --violet:#9d8cff;
+  --green:#5fe0a0;
+  --glow-teal:0 0 0 1px rgba(39,224,196,.45), 0 0 22px -2px rgba(39,224,196,.55);
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --disp:'Bricolage Grotesque',sans-serif;
+  --body:'Be Vietnam Pro',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(39,224,196,.07), transparent 60%),
+    radial-gradient(900px 600px at -10% 20%, rgba(70,200,255,.06), transparent 55%),
+    var(--ink);
+  color:var(--txt);
+  font-family:var(--body);
+  font-size:15.5px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.025;
+  background-image:linear-gradient(var(--txt) 1px,transparent 1px),linear-gradient(90deg,var(--txt) 1px,transparent 1px);
+  background-size:46px 46px;
+}
+a{color:var(--teal);text-decoration:none}
+
+/* ---------- Layout ---------- */
+.shell{display:grid;grid-template-columns:268px 1fr;max-width:1500px;margin:0 auto;position:relative;z-index:1}
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 18px 60px;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(12,17,26,.6),rgba(8,11,17,.3));
+  backdrop-filter:blur(6px);
+}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:6px}
+.brand .glyph{width:34px;height:34px;flex:none}
+.brand h1{font-family:var(--disp);font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand h1 span{color:var(--teal)}
+.brand .sub{font-size:11px;color:var(--txt-dim);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.nav{margin-top:24px;display:flex;flex-direction:column;gap:1px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:9px;
+  color:var(--txt-mid);font-size:13.5px;font-weight:500;transition:.18s;line-height:1.3;
+}
+.nav a .num{font-family:var(--mono);font-size:11px;color:var(--txt-dim);width:20px;flex:none;text-align:right}
+.nav a:hover{background:var(--panel);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(39,224,196,.16),transparent);color:var(--txt);box-shadow:inset 2px 0 0 var(--teal)}
+.nav a.active .num{color:var(--teal)}
+
+.main{padding:0 clamp(20px,4vw,64px) 120px;min-width:0}
+
+/* ---------- Hero ---------- */
+.hero{padding:72px 0 40px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);border:1px solid var(--line-2);background:rgba(39,224,196,.05);padding:6px 12px;border-radius:100px;margin-bottom:24px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h2{font-family:var(--disp);font-size:clamp(38px,6vw,68px);font-weight:800;line-height:.98;letter-spacing:-.03em;margin-bottom:22px}
+.hero h2 em{font-style:normal;color:transparent;background:linear-gradient(120deg,var(--teal),var(--cyan));-webkit-background-clip:text;background-clip:text}
+.hero p.lead{font-size:18px;color:var(--txt-mid);max-width:680px;line-height:1.65}
+.hero-formula{margin-top:34px;font-family:var(--mono);font-size:14px;color:var(--txt-mid);border:1px solid var(--line);border-radius:14px;padding:18px 22px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center}
+.hero-formula b{color:var(--teal)}
+.hero-formula .plus{color:var(--txt-dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--line-2);color:var(--txt-mid);background:var(--ink-2);transition:.2s}
+.chip:hover{border-color:var(--teal);color:var(--teal);transform:translateY(-2px)}
+
+/* ---------- Sections ---------- */
+section{padding:54px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:16px;margin-bottom:8px}
+.sec-head .idx{font-family:var(--mono);font-size:13px;color:var(--teal);font-weight:700;letter-spacing:.05em}
+.sec-head h3{font-family:var(--disp);font-size:clamp(26px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.sec-intro{color:var(--txt-mid);font-size:16.5px;max-width:760px;margin-bottom:8px}
+h4{font-family:var(--disp);font-size:20px;font-weight:700;margin:34px 0 12px;letter-spacing:-.01em;color:var(--txt)}
+p{margin:12px 0;color:var(--txt-mid)}
+p strong,li strong{color:var(--txt);font-weight:600}
+.main ul{margin:14px 0 14px 4px;list-style:none;display:flex;flex-direction:column;gap:7px}
+.main ul li{padding-left:24px;position:relative;color:var(--txt-mid)}
+.main ul li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--teal);transform:rotate(45deg);opacity:.8}
+
+/* ---------- Code ---------- */
+.code{position:relative;margin:16px 0;border:1px solid var(--line);border-radius:13px;background:#070a0f;overflow:hidden}
+.code .bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--ink-2)}
+.code .bar .d{width:11px;height:11px;border-radius:50%}
+.code .bar .d.r{background:#ff5f56}.code .bar .d.y{background:#ffbd2e}.code .bar .d.g{background:#27c93f}
+.code .bar .lbl{margin-left:8px;font-family:var(--mono);font-size:11px;color:var(--txt-dim);letter-spacing:.04em}
+.code .bar .copy{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--txt-mid);border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;transition:.18s}
+.code .bar .copy:hover{color:var(--teal);border-color:var(--teal)}
+.code pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+.code pre.txt{color:var(--txt-mid)}
+.tok-kw{color:var(--violet)}.tok-str{color:var(--amber)}.tok-com{color:var(--txt-dim);font-style:italic}
+.tok-fn{color:var(--cyan)}.tok-num{color:var(--green)}.tok-bi{color:var(--teal)}.tok-dec{color:var(--rose)}
+
+/* ---------- Cards / callouts ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel)}
+.card.good{border-color:rgba(95,224,160,.3);background:linear-gradient(180deg,rgba(95,224,160,.06),transparent)}
+.card.bad{border-color:rgba(255,107,125,.3);background:linear-gradient(180deg,rgba(255,107,125,.06),transparent)}
+.card h5{font-family:var(--disp);font-size:15px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.card.good h5{color:var(--green)}.card.bad h5{color:var(--rose)}
+.callout{border-left:3px solid var(--teal);background:rgba(39,224,196,.05);padding:14px 18px;border-radius:0 12px 12px 0;margin:18px 0;color:var(--txt-mid);font-size:14.5px}
+.callout strong{color:var(--teal)}
+.callout.warn{border-color:var(--amber);background:rgba(255,194,75,.06)}
+.callout.warn strong{color:var(--amber)}
+
+/* ---------- Interactive shell ---------- */
+.lab{border:1px solid var(--line-2);border-radius:18px;background:linear-gradient(180deg,var(--panel),var(--ink-2));margin:24px 0;overflow:hidden;box-shadow:0 20px 60px -30px rgba(0,0,0,.8)}
+.lab-head{display:flex;align-items:center;gap:11px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(39,224,196,.04)}
+.lab-head .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:rgba(39,224,196,.14);color:var(--teal);font-size:14px}
+.lab-head .t{font-family:var(--disp);font-weight:700;font-size:15px}
+.lab-head .tag{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);border:1px solid var(--line-2);padding:4px 9px;border-radius:6px}
+.lab-body{padding:20px}
+.btn{font-family:var(--body);font-weight:600;font-size:13.5px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);border-radius:9px;padding:9px 15px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
+.btn.primary{background:linear-gradient(120deg,var(--teal-deep),var(--teal));color:#04201c;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1);color:#04201c}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px}
+.toggle{display:inline-flex;align-items:center;gap:9px;font-size:13px;color:var(--txt-mid);cursor:pointer;user-select:none}
+.toggle input{display:none}
+.toggle .sw{width:38px;height:21px;border-radius:100px;background:var(--line-2);position:relative;transition:.2s;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--txt-dim);transition:.2s}
+.toggle input:checked + .sw{background:var(--teal-deep)}
+.toggle input:checked + .sw::after{transform:translateX(17px);background:#04201c}
+
+/* mono kbd */
+kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--teal)}
+
+/* ---------- Reducer demo ---------- */
+.reducer-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.statebox{font-family:var(--mono);font-size:12.5px;background:#070a0f;border:1px solid var(--line);border-radius:11px;padding:14px;min-height:120px;white-space:pre-wrap;color:var(--txt-mid);transition:.2s}
+.flash{animation:flash 1s}
+@keyframes flash{0%{background:rgba(39,224,196,.18)}100%{background:#070a0f}}
+
+/* ---------- Router demo ---------- */
+.router-branches{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.branch{flex:1;min-width:140px;border:1px solid var(--line);border-radius:11px;padding:13px 15px;background:var(--panel);transition:.25s;text-align:center}
+.branch .nm{font-family:var(--mono);font-size:12px;color:var(--txt-dim)}
+.branch .lbl{font-weight:600;margin-top:3px;font-size:14px}
+.branch.hit{border-color:var(--teal);background:rgba(39,224,196,.1);box-shadow:var(--glow-teal);transform:translateY(-3px)}
+.branch.hit .nm{color:var(--teal)}
+
+/* ---------- Stream demo ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--mono);font-size:12px;padding:7px 13px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--txt-mid);cursor:pointer;transition:.16s}
+.tab.active{background:var(--teal-deep);color:#04201c;border-color:transparent;font-weight:700}
+.stream-out{font-family:var(--mono);font-size:12.5px;background:#070a0f;border:1px solid var(--line);border-radius:11px;padding:16px;min-height:150px;color:var(--txt-mid);overflow-x:auto}
+.stream-out .ev{padding:5px 0;border-bottom:1px dashed var(--line);opacity:0;transform:translateX(-8px);animation:slidein .4s forwards}
+@keyframes slidein{to{opacity:1;transform:none}}
+.stream-out .ev .k{color:var(--cyan)}
+
+/* ---------- Simulator ---------- */
+.sim-wrap{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1.05fr);gap:18px}
+.sim-controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--ink-2);margin-bottom:16px}
+.sim-controls .sep{width:1px;height:24px;background:var(--line-2);margin:0 3px}
+.sim-stage{border:1px solid var(--line);border-radius:14px;background:radial-gradient(600px 400px at 50% 0%,rgba(39,224,196,.05),transparent),#070a0f;padding:6px}
+.sim-panels{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--txt-dim)}
+.panel .ph .badge{margin-left:auto;font-size:11px;color:var(--teal);background:rgba(39,224,196,.12);padding:2px 8px;border-radius:6px;letter-spacing:0;text-transform:none}
+.panel .pb{padding:14px;font-family:var(--mono);font-size:12px;max-height:230px;overflow-y:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:start}
+.kv .key{color:var(--cyan)}
+.kv .val{color:var(--txt-mid);word-break:break-word}
+.kv .val.changed{color:var(--teal);background:rgba(39,224,196,.1);border-radius:4px;padding:0 4px;animation:flash 1.1s}
+.cp-item{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:8px;cursor:pointer;transition:.16s;background:var(--ink-2)}
+.cp-item:hover{border-color:var(--teal-deep)}
+.cp-item.current{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.cp-item .top{display:flex;justify-content:space-between;align-items:center}
+.cp-item .nm{color:var(--amber)}
+.cp-item .nx{font-size:10.5px;color:var(--txt-dim)}
+.cp-item .actions{margin-top:7px;display:none;gap:6px}
+.cp-item.current .actions{display:flex}
+.log .pb{font-size:11.5px}
+.log .line{padding:3px 0;border-bottom:1px dashed var(--line);opacity:0;animation:slidein .35s forwards}
+.log .line .node{color:var(--teal)}
+.log .line.cp .node{color:var(--amber)}
+.log .line.err .node{color:var(--rose)}
+
+/* interrupt overlay */
+.interrupt{border:1px solid var(--amber);background:linear-gradient(180deg,rgba(255,194,75,.1),transparent);border-radius:13px;padding:16px;margin-top:4px;display:none}
+.interrupt.show{display:block;animation:slidein .4s}
+.interrupt h6{font-family:var(--disp);color:var(--amber);font-size:15px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.interrupt .q{color:var(--txt-mid);font-size:13.5px;margin-bottom:6px}
+.interrupt .draft{font-family:var(--mono);font-size:12px;background:#070a0f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--txt-mid);margin-bottom:12px}
+.interrupt .row{display:flex;gap:9px;flex-wrap:wrap}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--txt-dim)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+/* ---------- Summary table ---------- */
+.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line)}
+.tbl th{background:var(--ink-2);font-family:var(--disp);font-size:13px;color:var(--teal);text-transform:uppercase;letter-spacing:.06em}
+.tbl td:first-child{font-family:var(--mono);font-size:13px;color:var(--cyan);white-space:nowrap}
+.tbl tr:hover td{background:rgba(39,224,196,.03)}
+.tbl tr:last-child td{border-bottom:none}
+
+.principles{counter-reset:p;display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.principles li{list-style:none;counter-increment:p;display:flex;gap:14px;align-items:baseline;padding-left:0}
+.principles li::before{content:counter(p);font-family:var(--mono);font-weight:700;color:var(--teal);background:rgba(39,224,196,.1);border:1px solid var(--line-2);width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex:none;position:static;transform:none}
+.principles li span{color:var(--txt-mid);padding-top:3px}
+
+.endcard{border:1px solid var(--teal-deep);border-radius:16px;padding:28px;margin-top:30px;background:linear-gradient(120deg,rgba(39,224,196,.08),rgba(70,200,255,.04));text-align:center}
+.endcard p{font-family:var(--disp);font-size:19px;color:var(--txt);max-width:640px;margin:0 auto;line-height:1.5}
+.endcard p b{color:var(--teal)}
+
+.footer{text-align:center;padding:50px 0 0;color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)}
+
+/* ---------- Nested subgraph depth buttons ---------- */
+.active-depth{border-color:var(--teal)!important;color:var(--teal)!important;background:rgba(39,224,196,.08)!important}
+
+/* mobile */
+.menu-btn{display:none}
+@media(max-width:980px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:fixed;z-index:40;width:280px;left:-300px;transition:.3s;box-shadow:0 0 60px rgba(0,0,0,.6)}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-grid;place-items:center;position:fixed;top:16px;left:16px;z-index:50;width:46px;height:46px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--teal);cursor:pointer}
+  .main{padding-top:30px}
+  .grid2,.reducer-grid,.sim-wrap{grid-template-columns:1fr}
+  .hero{padding-top:80px}
+}
+@media(max-width:560px){
+  body{font-size:15px}
+  .sec-head{flex-direction:column;gap:2px}
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:10px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="menu">☰</button>
+
+<div class="shell">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="7" r="5" fill="#27e0c4"/>
+        <circle cx="8" cy="24" r="5" fill="#46c8ff"/>
+        <circle cx="32" cy="24" r="5" fill="#46c8ff"/>
+        <circle cx="20" cy="34" r="4" fill="#ffc24b"/>
+        <path d="M20 12 L8 20 M20 12 L32 20 M9 28 L19 32 M31 28 L21 32" stroke="#2c4256" stroke-width="2"/>
+      </svg>
+      <div>
+        <h1>Lang<span>Graph</span></h1>
+        <div class="sub">Học tương tác</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#s1"><span class="num">01</span> LangGraph là gì?</a>
+      <a href="#s2"><span class="num">02</span> Thinking in LangGraph</a>
+      <a href="#s3"><span class="num">03</span> State</a>
+      <a href="#s4"><span class="num">04</span> Node</a>
+      <a href="#s5"><span class="num">05</span> Edge &amp; Conditional</a>
+      <a href="#s6"><span class="num">06</span> Reducer</a>
+      <a href="#s7"><span class="num">07</span> Workflow &amp; Agent</a>
+      <a href="#s8"><span class="num">08</span> Checkpoint</a>
+      <a href="#s9"><span class="num">09</span> Fault Tolerance</a>
+      <a href="#s10"><span class="num">10</span> Streaming</a>
+      <a href="#s11"><span class="num">11</span> Interrupts</a>
+      <a href="#s12"><span class="num">12</span> Time Travel</a>
+      <a href="#s13"><span class="num">13</span> Memory</a>
+      <a href="#s14"><span class="num">14</span> Subgraph</a>
+      <a href="#s14b"><span class="num">14b</span> Nested Subgraph</a>
+      <a href="#sim"><span class="num">▶</span> Mô phỏng Runtime</a>
+      <a href="#s15"><span class="num">15</span> Code mẫu</a>
+      <a href="#s16"><span class="num">16</span> Tóm tắt tư duy</a>
+    </nav>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- HERO -->
+    <div class="hero">
+      <span class="eyebrow"><span class="dot"></span> Từ cơ bản đến Subgraph</span>
+      <h2>Tư duy bài toán<br>như một <em>graph có trạng thái</em>.</h2>
+      <p class="lead">LangGraph không chỉ chạy một chuỗi bước. Nó quản lý <strong>state</strong>, điều hướng, checkpoint, resume, streaming và can thiệp của con người — biến workflow phức tạp thành một runtime quan sát được, dừng được, sửa được và chạy lại được.</p>
+      <div class="hero-formula">
+        LangGraph <span class="plus">=</span> <b>State</b> <span class="plus">+</span> <b>Nodes</b> <span class="plus">+</span> <b>Edges</b> <span class="plus">+</span> <b>Reducers</b> <span class="plus">+</span> <b>Checkpoints</b> <span class="plus">+</span> <b>Streaming</b> <span class="plus">+</span> <b>Control</b>
+      </div>
+      <div class="chips">
+        <span class="chip">nhiều bước xử lý</span><span class="chip">nhiều nhánh</span><span class="chip">nhiều agent / tool</span>
+        <span class="chip">retry</span><span class="chip">checkpoint</span><span class="chip">resume khi lỗi</span>
+        <span class="chip">human-in-the-loop</span><span class="chip">streaming</span><span class="chip">memory</span><span class="chip">subgraph</span>
+      </div>
+    </div>
+
+    <!-- ===== 1 ===== -->
+    <section id="s1">
+      <div class="sec-head"><span class="idx">01</span><h3>LangGraph là gì?</h3></div>
+      <p class="sec-intro">LangGraph là framework để xây dựng <strong>workflow / agent có trạng thái</strong>. Phù hợp khi bài toán có nhiều bước, nhiều nhánh điều hướng, cần retry, checkpoint, resume, human-in-the-loop hoặc cần module hóa.</p>
+
+      <div class="grid2">
+        <div class="card bad">
+          <h5>✕ Workflow tuyến tính thông thường</h5>
+          <div class="code"><pre class="lang-python">result1 = step1(input)
+result2 = step2(result1)
+result3 = step3(result2)</pre></div>
+          <p style="margin-bottom:0">Một đường thẳng. Khó rẽ nhánh, khó retry riêng, khó lưu lại, khó dừng giữa chừng.</p>
+        </div>
+        <div class="card good">
+          <h5>✓ Tư duy dạng graph</h5>
+          <div class="code"><pre class="txt">START
+ ↓
+classify
+ ↓
+route ──┬── path_a
+        ├── path_b
+        └── path_c
+ ↓
+validate → END</pre></div>
+          <p style="margin-bottom:0">Mỗi bước là một <em>node</em>, mỗi mũi tên là một <em>edge</em>, có thể rẽ nhánh và quay vòng.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Điểm cốt lõi:</strong> LangGraph quản lý state, điều hướng, checkpoint, resume, streaming và can thiệp của con người — chứ không chỉ gọi tuần tự một chuỗi hàm.</div>
+    </section>
+
+    <!-- ===== 2 ===== -->
+    <section id="s2">
+      <div class="sec-head"><span class="idx">02</span><h3>Thinking in LangGraph</h3></div>
+      <p class="sec-intro">Đừng bắt đầu bằng câu hỏi <em>"tôi cần bao nhiêu agent?"</em>. Hãy bắt đầu bằng việc mô tả workflow và thiết kế state. Bấm vào từng câu hỏi để xem vì sao nó quan trọng.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">?</span><span class="t">10 câu hỏi thiết kế</span><span class="tag">checklist</span></div>
+        <div class="lab-body" id="designQ"></div>
+      </div>
+
+      <h4>Runtime của LangGraph, hình dung bằng pseudo-code</h4>
+      <div class="code"><pre class="lang-python">state = initial_state
+current_node = START
+
+while current_node != END:
+    next_node = choose_next_node(current_node, state)   # edge / conditional edge
+    update = run_node(next_node, state)                 # node trả partial update
+    state = merge(state, update)                        # reducer gộp update
+    save_checkpoint_if_enabled(state)                   # persistence
+    current_node = next_node</pre></div>
+
+      <div class="callout"><strong>Tư duy cốt lõi:</strong> State là trung tâm · Node là hành động · Edge là luật điều hướng · Reducer là luật gộp update · Checkpoint là điểm lưu · Subgraph là module hóa.</div>
+    </section>
+
+    <!-- ===== 3 ===== -->
+    <section id="s3">
+      <div class="sec-head"><span class="idx">03</span><h3>State</h3></div>
+      <p class="sec-intro"><code>State</code> là dữ liệu chung của graph. Mỗi node <strong>đọc</strong> state hiện tại và trả về <strong>phần update</strong>; LangGraph merge update đó vào state.</p>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">state.py</span></div><pre class="lang-python">from typing import TypedDict, List, Dict, Any
+
+class AgentState(TypedDict):
+    user_query: str
+    intent: str
+    retrieved_docs: List[Dict[str, Any]]
+    draft_answer: str
+    validation_result: Dict[str, Any]
+    final_answer: str</pre></div>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">⊕</span><span class="t">Merge update vào state</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <p style="margin-top:0">Một node trả về partial update — bấm để xem state được merge thế nào.</p>
+          <div class="reducer-grid">
+            <div>
+              <div style="font-family:var(--mono);font-size:11.5px;color:var(--txt-dim);margin-bottom:6px;letter-spacing:.08em">NODE TRẢ VỀ</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <button class="btn sm" data-merge='{"intent":"explanation"}'>return {"intent": "explanation"}</button>
+                <button class="btn sm" data-merge='{"draft_answer":"Dựa trên tài liệu..."}'>return {"draft_answer": "..."}</button>
+                <button class="btn sm" data-merge='{"final_answer":"Câu trả lời cuối cùng."}'>return {"final_answer": "..."}</button>
+                <button class="btn ghost sm" id="stateReset">↺ Reset state</button>
+              </div>
+            </div>
+            <div>
+              <div style="font-family:var(--mono);font-size:11.5px;color:var(--txt-dim);margin-bottom:6px;letter-spacing:.08em">STATE HIỆN TẠI</div>
+              <div class="statebox" id="mergeState"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h4>Nguyên tắc thiết kế State</h4>
+      <div class="grid2">
+        <div class="card good"><h5>✓ Nên lưu</h5><ul>
+          <li>input chính, kết quả trung gian</li>
+          <li>output của node / agent</li>
+          <li>lỗi recoverable, trạng thái retry / fallback</li>
+          <li>kết quả validation, final answer</li>
+        </ul></div>
+        <div class="card bad"><h5>✕ Tránh</h5>
+          <p style="margin-top:0">Nhét mọi thứ vào một field <code>messages</code> dạng chuỗi log khi workflow cần dữ liệu <strong>có cấu trúc</strong>:</p>
+          <div class="code"><pre class="lang-python">{"messages": ["retriever tìm...",
+              "writer viết...",
+              "validator nói..."]}</pre></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 4 ===== -->
+    <section id="s4">
+      <div class="sec-head"><span class="idx">04</span><h3>Node</h3></div>
+      <p class="sec-intro">Node là một <strong>bước xử lý</strong>: function Python, LLM call, tool call, agent, router, validator, hoặc cả một subgraph. Dạng cơ bản: đọc state → xử lý → trả partial update.</p>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">classify_node.py</span></div><pre class="lang-python">def classify_node(state: AgentState):
+    query = state["user_query"].lower()
+    if "luật" in query:
+        intent = "legal_question"
+    else:
+        intent = "general_question"
+    return {"intent": intent}   # partial update</pre></div>
+
+      <h4>Node nên nhỏ hay lớn?</h4>
+      <div class="grid2">
+        <div class="card bad"><h5>✕ Một node khổng lồ</h5>
+          <div class="code"><pre class="txt">retrieve + write + validate + final</pre></div>
+          <p style="margin-bottom:0">Khó debug, khó checkpoint, khó retry riêng, khó stream.</p>
+        </div>
+        <div class="card good"><h5>✓ Tách theo ranh giới logic</h5>
+          <div class="code"><pre class="txt">retrieve_node → draft_node
+→ validator_node → final_node</pre></div>
+          <p style="margin-bottom:0">Dễ debug, checkpoint, retry, stream, human review, thay thế.</p>
+        </div>
+      </div>
+      <div class="callout warn"><strong>Nhưng đừng tách quá vụn:</strong> nếu một bước chỉ là một dòng code đơn giản, không cần biến nó thành cả một graph phức tạp.</div>
+    </section>
+
+    <!-- ===== 5 ===== -->
+    <section id="s5">
+      <div class="sec-head"><span class="idx">05</span><h3>Edge &amp; Conditional Edge</h3></div>
+      <p class="sec-intro">Edge thường nối node này sang node khác. <strong>Conditional edge</strong> rẽ nhánh dựa trên state — và cũng là cách tạo <strong>vòng lặp</strong>.</p>
+
+      <div class="grid2">
+        <div>
+          <h4 style="margin-top:0">Edge thường</h4>
+          <div class="code"><pre class="lang-python">builder.add_edge(START, "classify")
+builder.add_edge("classify", "retrieve")
+builder.add_edge("retrieve", "answer")
+builder.add_edge("answer", END)</pre></div>
+        </div>
+        <div>
+          <h4 style="margin-top:0">Conditional edge</h4>
+          <div class="code"><pre class="lang-python">def route_by_intent(state):
+    if state["intent"] == "legal_question":
+        return "legal_node"
+    if state["intent"] == "coding_question":
+        return "coding_node"
+    return "general_node"</pre></div>
+        </div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">⑂</span><span class="t">Router: thử rẽ nhánh theo intent</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <p style="margin-top:0">Nhập một câu hỏi, xem <code>route_by_intent</code> chọn nhánh nào.</p>
+          <div style="display:flex;gap:9px;flex-wrap:wrap">
+            <button class="btn sm" data-q="Điều 168 bộ luật hình sự quy định gì?">⚖️ "Điều 168 bộ luật..."</button>
+            <button class="btn sm" data-q="Viết hàm Python sắp xếp danh sách">💻 "Viết hàm Python..."</button>
+            <button class="btn sm" data-q="Hôm nay thời tiết thế nào?">💬 "Thời tiết hôm nay?"</button>
+          </div>
+          <div class="router-branches" id="routerBranches">
+            <div class="branch" data-b="legal_node"><div class="nm">"luật" / "điều"</div><div class="lbl">legal_node</div></div>
+            <div class="branch" data-b="coding_node"><div class="nm">"python" / "code"</div><div class="lbl">coding_node</div></div>
+            <div class="branch" data-b="general_node"><div class="nm">mặc định</div><div class="lbl">general_node</div></div>
+          </div>
+        </div>
+      </div>
+
+      <h4>Loop &amp; giới hạn</h4>
+      <p>Validator có thể quay lại node sửa câu trả lời. Luôn cần giới hạn, nếu không graph lặp vô hạn:</p>
+      <div class="code"><pre class="lang-python">def route_after_validation(state):
+    if state["validation_result"]["valid"]:
+        return "final"
+    if state["retry_count"] >= 2:      # giới hạn — bắt buộc
+        return "final"
+    return "revise_answer"</pre></div>
+    </section>
+
+    <!-- ===== 6 ===== -->
+    <section id="s6">
+      <div class="sec-head"><span class="idx">06</span><h3>Reducer</h3></div>
+      <p class="sec-intro">Reducer là luật LangGraph dùng để <strong>gộp update</strong> khi nhiều node cùng ghi một field. Mặc định một field bị <strong>ghi đè</strong>; với <code>Annotated[list, operator.add]</code> thì update được <strong>append</strong>.</p>
+
+      <div class="code"><pre class="lang-python">from typing import Annotated, TypedDict, List, Dict, Any
+import operator
+
+class AgentState(TypedDict):
+    agent_trace: Annotated[List[Dict[str, Any]], operator.add]   # append
+    final_answer: str                                            # override</pre></div>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">Σ</span><span class="t">Append vs Override</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:14px">
+            <label class="toggle"><input type="checkbox" id="reducerOn" checked><span class="sw"></span> Dùng reducer <code>operator.add</code> cho <b>agent_trace</b></label>
+          </div>
+          <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px">
+            <button class="btn sm" data-trace="A">Node A trả {"node":"A"}</button>
+            <button class="btn sm" data-trace="B">Node B trả {"node":"B"}</button>
+            <button class="btn sm" data-trace="C">Node C trả {"node":"C"}</button>
+            <button class="btn ghost sm" id="traceReset">↺ Reset</button>
+          </div>
+          <div class="statebox" id="traceState"></div>
+          <p style="margin-bottom:0;font-size:13.5px">Bật reducer → các update <span style="color:var(--green)">cộng dồn</span>. Tắt → mỗi update <span style="color:var(--rose)">ghi đè</span> cái trước.</p>
+        </div>
+      </div>
+      <div class="callout"><strong>Khi nào cần reducer?</strong> Khi nhiều node cùng ghi một field, khi có nhánh song song, hoặc khi muốn append messages / logs / evidence / errors. Field như <code>final_answer</code> thì nên để ghi đè.</div>
+    </section>
+
+    <!-- ===== 7 ===== -->
+    <section id="s7">
+      <div class="sec-head"><span class="idx">07</span><h3>Workflow &amp; Agent</h3></div>
+      <p class="sec-intro"><strong>Workflow</strong> là luồng xử lý tổng thể (bước nào trước/sau, song song, lặp lại, khi nào dừng). <strong>Agent</strong> là một node hoặc subgraph có vai trò cụ thể. Không phải node nào cũng là agent.</p>
+
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--teal)">Là agent</h5><ul>
+          <li>Supervisor Agent → chọn route</li>
+          <li>Retriever Agent → tìm thông tin</li>
+          <li>Writer Agent → viết câu trả lời</li>
+          <li>Validator Agent → kiểm chứng</li>
+        </ul></div>
+        <div class="card"><h5 style="color:var(--txt-mid)">Chỉ là node thường</h5><ul>
+          <li><code>merge_evidence_node</code> — gộp dữ liệu</li>
+          <li><code>format_final_node</code> — định dạng output</li>
+          <li>các bước deterministic không cần reasoning</li>
+        </ul></div>
+      </div>
+
+      <div class="callout"><strong>Agent giao tiếp với nhau qua State:</strong> Retriever ghi <code>retrieved_docs</code> → Writer đọc <code>retrieved_docs</code>, ghi <code>draft_answer</code> → Validator đọc <code>draft_answer</code>, ghi <code>validation_result</code>. Đừng để agent "chat tự do" với nhau nếu cần production ổn định.</div>
+    </section>
+
+    <!-- ===== 8 ===== -->
+    <section id="s8">
+      <div class="sec-head"><span class="idx">08</span><h3>Checkpoint &amp; Persistence</h3></div>
+      <p class="sec-intro"><strong>Checkpoint</strong> là bản snapshot của state tại một thời điểm. <strong>Persistence</strong> là khả năng lưu checkpoint để resume khi lỗi, giữ memory theo thread, debug history, time travel và human-in-the-loop.</p>
+
+      <div class="code"><pre class="lang-python">from langgraph.checkpoint.memory import InMemorySaver
+
+checkpointer = InMemorySaver()
+graph = builder.compile(checkpointer=checkpointer)
+
+config = {"configurable": {"thread_id": "demo-thread-001"}}
+result = await graph.ainvoke(initial_state, config=config)</pre></div>
+
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--cyan)">thread_id</h5>
+          <p style="margin-top:0">ID của một phiên chạy / conversation. Mỗi thread có <strong>checkpoint history riêng</strong>.</p>
+          <div class="code"><pre class="lang-python">"chat-001"
+"case-abc"
+"workflow-run-001"</pre></div>
+        </div>
+        <div class="card"><h5 style="color:var(--amber)">Xem lịch sử</h5>
+          <div class="code"><pre class="lang-python">snapshot = await graph.aget_state(config)
+print(snapshot.values)
+
+async for s in graph.aget_state_history(config):
+    print(s.next, s.values.keys())</pre></div>
+        </div>
+      </div>
+      <div class="callout"><strong>Thử ngay:</strong> phần <a href="#sim">Mô phỏng Runtime</a> bên dưới hiển thị checkpoint sinh ra sau mỗi node, và cho phép quay lại từng checkpoint (time travel).</div>
+    </section>
+
+    <!-- ===== 9 ===== -->
+    <section id="s9">
+      <div class="sec-head"><span class="idx">09</span><h3>Fault Tolerance</h3></div>
+      <p class="sec-intro">Khả năng <strong>chịu lỗi và phục hồi</strong>. Trong LangGraph thường gồm 4 lớp:</p>
+
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--teal)">① Checkpoint</h5><p style="margin:0">Node lỗi → không mất tiến trình. Có thể resume từ trạng thái đã chạy xong các node trước.</p></div>
+        <div class="card"><h5 style="color:var(--cyan)">② Retry</h5><p style="margin:0">Cho lỗi tạm thời: model timeout, API reset, tool bận, DB tạm lỗi.</p></div>
+        <div class="card"><h5 style="color:var(--amber)">③ Fallback</h5><p style="margin:0">Khi retry vẫn fail: LLM validator lỗi → rule-based; search lỗi → cached results.</p></div>
+        <div class="card"><h5 style="color:var(--violet)">④ Idempotency</h5><p style="margin:0">Chạy lại nhiều lần không gây hậu quả sai — đặc biệt với side effect.</p></div>
+      </div>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">retry_policy.py</span></div><pre class="lang-python">from langgraph.types import RetryPolicy
+
+builder.add_node(
+    "draft",
+    draft_node,
+    retry_policy=RetryPolicy(
+        max_attempts=3,
+        initial_interval=1.0,
+        backoff_factor=2.0,
+        max_interval=10.0,
+    )
+)</pre></div>
+
+      <div class="grid2">
+        <div class="card good"><h5>✓ An toàn khi chạy lại</h5><ul><li>search</li><li>read database</li><li>rerank</li><li>generate draft</li></ul></div>
+        <div class="card bad"><h5>✕ Nguy hiểm khi chạy lại</h5><ul><li>send email</li><li>delete file</li><li>insert database</li><li>charge payment</li></ul></div>
+      </div>
+      <div class="callout warn"><strong>Với node có side effect</strong> cần: <code>run_id</code> / <code>request_id</code>, kiểm tra đã thực hiện chưa, ghi đè thay vì tạo mới, hoặc <em>human approval</em> trước khi chạy.</div>
+    </section>
+
+    <!-- ===== 10 ===== -->
+    <section id="s10">
+      <div class="sec-head"><span class="idx">10</span><h3>Streaming</h3></div>
+      <p class="sec-intro">Streaming giúp <strong>quan sát graph đang chạy theo thời gian thực</strong> thay vì chờ kết quả cuối. Chọn một <code>stream_mode</code> để xem nó phát ra gì.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">≋</span><span class="t">Stream mode explorer</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div class="tabs" id="streamTabs">
+            <button class="tab active" data-m="updates">updates</button>
+            <button class="tab" data-m="values">values</button>
+            <button class="tab" data-m="messages">messages</button>
+            <button class="tab" data-m="custom">custom</button>
+            <button class="tab" data-m="debug">debug</button>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+            <button class="btn sm primary" id="streamRun">▶ astream(...)</button>
+            <span id="streamDesc" style="font-size:13px;color:var(--txt-dim)"></span>
+          </div>
+          <div class="stream-out" id="streamOut"></div>
+        </div>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th>Mode</th><th>Dùng khi</th></tr></thead>
+        <tbody>
+          <tr><td>updates</td><td>debug phần update sau mỗi node</td></tr>
+          <tr><td>values</td><td>học state thay đổi thế nào sau mỗi bước</td></tr>
+          <tr><td>messages</td><td>UI chat — stream token từ LLM</td></tr>
+          <tr><td>custom</td><td>progress của tool / OCR / search (node tự phát event)</td></tr>
+          <tr><td>debug</td><td>debug sâu, nhiều thông tin</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ===== 11 ===== -->
+    <section id="s11">
+      <div class="sec-head"><span class="idx">11</span><h3>Interrupts / Human-in-the-loop</h3></div>
+      <p class="sec-intro"><strong>Interrupt</strong> là cơ chế <em>dừng graph có chủ đích</em> để chờ input bên ngoài: graph chạy đến một node → pause → người dùng phản hồi → resume. Cần checkpointer và <code>thread_id</code>.</p>
+
+      <div class="grid2">
+        <div>
+          <h4 style="margin-top:0">Dừng để chờ con người</h4>
+          <div class="code"><pre class="lang-python">from langgraph.types import interrupt
+
+def human_review_node(state):
+    resp = interrupt({
+        "type": "review_required",
+        "draft_answer": state["draft_answer"],
+        "question": "Bạn có duyệt không?",
+    })
+    return {
+        "human_review": resp,
+        "draft_answer": resp.get(
+            "edited_answer",
+            state["draft_answer"]),
+    }</pre></div>
+        </div>
+        <div>
+          <h4 style="margin-top:0">Resume sau interrupt</h4>
+          <div class="code"><pre class="lang-python">from langgraph.types import Command
+
+result = await graph.ainvoke(
+    Command(resume={
+        "approved": True,
+        "comment": "OK",
+    }),
+    config=config,
+)</pre></div>
+        </div>
+      </div>
+      <div class="callout"><strong>Nên interrupt trước:</strong> gửi email · ghi database · chạy SQL nguy hiểm · xóa file · xuất báo cáo chính thức · trả lời pháp lý quan trọng · tool có side effect. <em>Đừng interrupt mọi bước</em> — workflow sẽ chậm và khó dùng.</div>
+      <div class="callout warn">Bật công tắc <strong>Human-in-the-loop</strong> trong phần <a href="#sim">Mô phỏng Runtime</a> để thấy graph dừng lại tại node review và chờ bạn duyệt / sửa / từ chối.</div>
+    </section>
+
+    <!-- ===== 12 ===== -->
+    <section id="s12">
+      <div class="sec-head"><span class="idx">12</span><h3>Time Travel</h3></div>
+      <p class="sec-intro">Khả năng quay lại checkpoint cũ — hai thao tác chính:</p>
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--cyan)">Replay</h5>
+          <p style="margin-top:0">Chạy lại từ một checkpoint cũ. Node <em>trước</em> checkpoint không chạy lại; node <em>sau</em> chạy lại.</p>
+          <div class="code"><pre class="lang-python">target = history[3]
+replayed = await graph.ainvoke(
+    None, config=target.config)</pre></div>
+        </div>
+        <div class="card"><h5 style="color:var(--amber)">Fork</h5>
+          <p style="margin-top:0">Sửa state ở checkpoint cũ rồi chạy nhánh mới.</p>
+          <div class="code"><pre class="lang-python">fork = await graph.aupdate_state(
+    target.config,
+    {"retrieved_docs": corrected_docs})
+out = await graph.ainvoke(None, config=fork)</pre></div>
+        </div>
+      </div>
+      <div class="callout"><strong>Dùng để:</strong> debug vì sao answer sai · sửa evidence rồi chạy lại writer · thử route khác · so sánh nhiều output từ cùng checkpoint · khỏi chạy lại bước tốn thời gian.</div>
+      <div class="callout warn"><strong>Lưu ý side effect:</strong> replay/fork có thể chạy lại node gửi email / ghi DB → trùng. Vì vậy node side effect phải <em>idempotent</em> hoặc cần interrupt trước.</div>
+    </section>
+
+    <!-- ===== 13 ===== -->
+    <section id="s13">
+      <div class="sec-head"><span class="idx">13</span><h3>Memory</h3></div>
+      <p class="sec-intro">Khả năng nhớ ngữ cảnh. LangGraph có hai loại chính.</p>
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--teal)">Short-term memory</h5>
+          <p style="margin-top:0">Trong <strong>một thread</strong> / conversation. Thường nằm trong state, persist bằng checkpoint. Cùng <code>thread_id</code> thì giữ được context.</p>
+          <div class="code"><pre class="lang-python">class AgentState(TypedDict):
+    messages: Annotated[list, operator.add]
+    user_query: str
+    final_answer: str</pre></div>
+        </div>
+        <div class="card"><h5 style="color:var(--violet)">Long-term memory</h5>
+          <p style="margin-top:0">Xuyên <strong>nhiều thread / session</strong>. Lưu trong store / database: preference, style trả lời, project context, cấu hình.</p>
+          <div class="code"><pre class="lang-python">from langgraph.store.memory import InMemoryStore
+store = InMemoryStore()
+ns = ("user_memory", "user_001")
+store.put(ns, "answer_style",
+          {"format": "concise", "language": "vi"})</pre></div>
+        </div>
+      </div>
+      <div class="callout"><strong>Persistence ≠ Memory.</strong> Persistence là <em>hạ tầng</em> lưu checkpoint/state. Memory là <em>chức năng</em> xây trên hạ tầng đó để nhớ thông tin.</div>
+      <div class="grid2">
+        <div class="card good"><h5>✓ Nên lưu long-term</h5><ul><li>preference rõ ràng</li><li>cấu hình lâu dài</li><li>thông tin có ích xuyên nhiều phiên</li></ul></div>
+        <div class="card bad"><h5>✕ Không nên lưu</h5><ul><li>toàn bộ trace dài / tài liệu</li><li>thông tin ngắn hạn</li><li>dữ liệu nhạy cảm không cần thiết</li><li>thông tin dễ lỗi thời</li></ul></div>
+      </div>
+    </section>
+
+    <!-- ===== 14 ===== -->
+    <section id="s14">
+      <div class="sec-head"><span class="idx">14</span><h3>Subgraph</h3></div>
+      <p class="sec-intro">Subgraph là <strong>graph con nằm trong graph cha</strong> — dùng để module hóa workflow lớn, giữ main graph gọn, mỗi module có state riêng, dễ test / debug / tái sử dụng.</p>
+
+      <div class="grid2">
+        <div class="card bad"><h5>✕ Main graph quá dài</h5>
+          <div class="code"><pre class="txt">START → classify → rewrite →
+search1 → search2 → merge →
+rerank → pack → write →
+validate → review → final</pre></div>
+        </div>
+        <div class="card good"><h5>✓ Tách subgraph</h5>
+          <div class="code"><pre class="txt">START → classify →
+  [Retrieval Subgraph] →
+Writer → Validator → END</pre></div>
+        </div>
+      </div>
+
+      <h4>Hai cách dùng subgraph</h4>
+      <div class="grid2">
+        <div class="card"><h5 style="color:var(--cyan)">① Add như một node</h5>
+          <p style="margin-top:0">Khi parent &amp; subgraph <strong>chung state keys</strong>.</p>
+          <div class="code"><pre class="lang-python">builder.add_node("retrieval",
+                 retrieval_subgraph)</pre></div>
+        </div>
+        <div class="card"><h5 style="color:var(--amber)">② Gọi trong wrapper node</h5>
+          <p style="margin-top:0">Khi parent &amp; subgraph có <strong>schema khác nhau</strong> — sạch hơn cho hệ lớn.</p>
+          <div class="code"><pre class="lang-python">async def retrieval_node(state):
+    sub_in = {"query": state["user_query"],
+              "raw_results": []}
+    out = await retrieval_subgraph.ainvoke(sub_in)
+    return {"retrieved_docs":
+            out["reranked_results"]}</pre></div>
+        </div>
+      </div>
+      <div class="callout"><strong>Subgraph ≠ Agent.</strong> Agent là <em>vai trò xử lý</em>; subgraph là <em>workflow con</em>. Một agent có thể là 1 node đơn giản, hoặc một subgraph (rewrite → search → rerank → pack). Đừng dùng subgraph cho logic quá nhỏ (parse_json, merge 2 list, format string).</div>
+    </section>
+
+    <!-- ===== 14b ===== -->
+    <section id="s14b">
+      <div class="sec-head"><span class="idx">14b</span><h3>Nested Subgraph · Trực quan hóa</h3></div>
+      <p class="sec-intro">Subgraph có thể <strong>lồng nhiều tầng</strong>: main graph gọi subgraph A, subgraph A gọi subgraph B bên trong. Mỗi tầng có state riêng và checkpoint riêng. Bấm vào từng node để xem chi tiết, dùng các nút để điều khiển.</p>
+
+      <!-- NESTED SUBGRAPH EXPLORER -->
+      <div class="lab">
+        <div class="lab-head">
+          <span class="ico">⊞</span>
+          <span class="t">Nested Subgraph Explorer</span>
+          <span class="tag">tương tác</span>
+        </div>
+        <div class="lab-body" style="padding:16px">
+
+          <!-- Depth selector + controls -->
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px">
+            <span style="font-size:13px;color:var(--txt-mid)">Chọn mức sâu:</span>
+            <button class="btn sm active-depth" id="depth1Btn" data-depth="1">1 tầng</button>
+            <button class="btn sm" id="depth2Btn" data-depth="2">2 tầng</button>
+            <button class="btn sm" id="depth3Btn" data-depth="3">3 tầng</button>
+            <div style="width:1px;height:24px;background:var(--line-2);margin:0 4px"></div>
+            <button class="btn sm ghost" id="nestedReset">↺ Reset</button>
+            <button class="btn sm primary" id="nestedAnimate">▶ Chạy luồng</button>
+          </div>
+
+          <!-- Two-column: SVG + detail panel -->
+          <div style="display:grid;grid-template-columns:1fr minmax(220px,340px);gap:16px;align-items:start">
+
+            <!-- SVG canvas -->
+            <div style="border:1px solid var(--line);border-radius:12px;background:radial-gradient(600px 400px at 50% 0%,rgba(39,224,196,.04),transparent),#070a0f;padding:8px;min-height:320px">
+              <svg id="nestedSvg" viewBox="0 0 420 520" style="width:100%;height:auto;display:block">
+                <defs>
+                  <marker id="nArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#3a5066"/>
+                  </marker>
+                  <marker id="nArrowActive" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#27e0c4"/>
+                  </marker>
+                  <marker id="nArrowSub" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#46c8ff"/>
+                  </marker>
+                  <marker id="nArrowDeep" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#9d8cff"/>
+                  </marker>
+                </defs>
+                <g id="nestedGroups"></g>
+                <g id="nestedEdges"></g>
+                <g id="nestedNodes"></g>
+              </svg>
+            </div>
+
+            <!-- Detail panel -->
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <!-- Node info -->
+              <div id="nestedDetail" style="border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:14px;min-height:120px">
+                <div style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt-dim);margin-bottom:10px">Node · Chi tiết</div>
+                <div id="nestedDetailContent" style="font-family:var(--mono);font-size:12.5px;color:var(--txt-dim);line-height:1.7">
+                  ← Bấm vào một node<br>để xem chi tiết
+                </div>
+              </div>
+
+              <!-- State scope -->
+              <div style="border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:14px">
+                <div style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt-dim);margin-bottom:10px">State Scope</div>
+                <div id="nestedStateScope" style="font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--txt-mid)">
+                  <span style="color:var(--teal)">MainState</span><br>
+                  &nbsp;user_query<br>
+                  &nbsp;final_answer<br>
+                  &nbsp;retrieved_docs
+                </div>
+              </div>
+
+              <!-- Execution log -->
+              <div style="border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden">
+                <div style="font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt-dim);padding:10px 14px;border-bottom:1px solid var(--line)">
+                  Execution Log
+                </div>
+                <div id="nestedLog" style="padding:10px 12px;font-family:var(--mono);font-size:11.5px;max-height:160px;overflow-y:auto;color:var(--txt-dim)">
+                  chờ chạy…
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend" style="margin-top:14px">
+            <span><i style="background:rgba(39,224,196,.15);border:1px solid rgba(39,224,196,.4)"></i> Main Graph</span>
+            <span><i style="background:rgba(70,200,255,.12);border:1px solid rgba(70,200,255,.4)"></i> Subgraph cấp 1</span>
+            <span><i style="background:rgba(157,140,255,.1);border:1px solid rgba(157,140,255,.4)"></i> Subgraph cấp 2</span>
+            <span><i style="background:rgba(255,194,75,.1);border:1px solid rgba(255,194,75,.4)"></i> Subgraph cấp 3</span>
+            <span><i style="background:#27e0c4"></i> đang chạy</span>
+            <span><i style="background:#5fe0a0"></i> đã xong</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code example for nested subgraph -->
+      <h4>Code: Subgraph lồng nhau 2 tầng</h4>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">nested_subgraph.py</span><button class="copy" onclick="navigator.clipboard.writeText(this.closest('.code').querySelector('pre').textContent)">copy</button></div>
+<pre class="lang-python"><span class="tok-com"># ── Tầng 2: Retrieval subgraph ──────────────────────────</span>
+<span class="tok-kw">class</span> <span class="tok-fn">RetrievalState</span>(TypedDict):
+    query: str
+    raw_results: List[Dict]
+    reranked_results: List[Dict]        <span class="tok-com"># output của subgraph này</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">search_node</span>(state: RetrievalState):
+    raw = search_engine.query(state[<span class="tok-str">"query"</span>])
+    <span class="tok-kw">return</span> {<span class="tok-str">"raw_results"</span>: raw}
+
+<span class="tok-kw">def</span> <span class="tok-fn">rerank_node</span>(state: RetrievalState):
+    ranked = reranker.rerank(state[<span class="tok-str">"raw_results"</span>])
+    <span class="tok-kw">return</span> {<span class="tok-str">"reranked_results"</span>: ranked}
+
+retrieval_builder = StateGraph(RetrievalState)
+retrieval_builder.add_node(<span class="tok-str">"search"</span>, search_node)
+retrieval_builder.add_node(<span class="tok-str">"rerank"</span>, rerank_node)
+retrieval_builder.add_edge(START, <span class="tok-str">"search"</span>)
+retrieval_builder.add_edge(<span class="tok-str">"search"</span>, <span class="tok-str">"rerank"</span>)
+retrieval_builder.add_edge(<span class="tok-str">"rerank"</span>, END)
+retrieval_subgraph = retrieval_builder.compile()
+
+<span class="tok-com"># ── Tầng 1: Research subgraph (dùng retrieval bên trong) ─</span>
+<span class="tok-kw">class</span> <span class="tok-fn">ResearchState</span>(TypedDict):
+    user_query: str
+    retrieved_docs: List[Dict]          <span class="tok-com"># key chung với MainState</span>
+
+<span class="tok-kw">async def</span> <span class="tok-fn">retrieval_node</span>(state: ResearchState):
+    <span class="tok-com"># Wrapper: map schema, gọi retrieval subgraph</span>
+    sub_in = {<span class="tok-str">"query"</span>: state[<span class="tok-str">"user_query"</span>], <span class="tok-str">"raw_results"</span>: []}
+    out = <span class="tok-kw">await</span> retrieval_subgraph.ainvoke(sub_in)
+    <span class="tok-kw">return</span> {<span class="tok-str">"retrieved_docs"</span>: out[<span class="tok-str">"reranked_results"</span>]}
+
+research_builder = StateGraph(ResearchState)
+research_builder.add_node(<span class="tok-str">"retrieval"</span>, retrieval_node)   <span class="tok-com"># node gọi subgraph</span>
+research_builder.add_node(<span class="tok-str">"pack"</span>, pack_node)
+research_builder.add_edge(START, <span class="tok-str">"retrieval"</span>)
+research_builder.add_edge(<span class="tok-str">"retrieval"</span>, <span class="tok-str">"pack"</span>)
+research_builder.add_edge(<span class="tok-str">"pack"</span>, END)
+research_subgraph = research_builder.compile()
+
+<span class="tok-com"># ── Main graph (cấp cao nhất) ────────────────────────────</span>
+<span class="tok-kw">class</span> <span class="tok-fn">MainState</span>(TypedDict):
+    user_query: str
+    retrieved_docs: List[Dict]          <span class="tok-com"># key chung với ResearchState</span>
+    draft_answer: str
+    final_answer: str
+
+main_builder = StateGraph(MainState)
+main_builder.add_node(<span class="tok-str">"classify"</span>, classify_node)
+main_builder.add_node(<span class="tok-str">"research"</span>, research_subgraph)  <span class="tok-com"># subgraph chia sẻ key</span>
+main_builder.add_node(<span class="tok-str">"writer"</span>, writer_node)
+main_builder.add_edge(START, <span class="tok-str">"classify"</span>)
+main_builder.add_edge(<span class="tok-str">"classify"</span>, <span class="tok-str">"research"</span>)
+main_builder.add_edge(<span class="tok-str">"research"</span>, <span class="tok-str">"writer"</span>)
+main_builder.add_edge(<span class="tok-str">"writer"</span>, END)
+graph = main_builder.compile(checkpointer=checkpointer)</pre></div>
+
+      <!-- Key concepts grid -->
+      <div class="grid2" style="margin-top:24px">
+        <div class="card"><h5 style="color:var(--teal)">Chia sẻ State Key</h5>
+          <p style="margin-top:0">Khi parent &amp; subgraph <strong>có key chung</strong> trong TypedDict, dùng <code>add_node(name, subgraph)</code> trực tiếp. LangGraph tự map qua các key khớp tên.</p>
+          <div class="code"><pre class="lang-python">main_builder.add_node(
+    "research",
+    research_subgraph  <span class="tok-com"># share key</span>
+)</pre></div>
+        </div>
+        <div class="card"><h5 style="color:var(--amber)">Schema khác nhau</h5>
+          <p style="margin-top:0">Khi schema <strong>không khớp</strong>, dùng wrapper node để <strong>map thủ công</strong> input → output. Sạch hơn cho hệ thống lớn, nhiều team.</p>
+          <div class="code"><pre class="lang-python">async def research_node(state):
+    sub_in = {"query": state["user_query"]}
+    out = await sub.ainvoke(sub_in)
+    return {"docs": out["results"]}</pre></div>
+        </div>
+        <div class="card good"><h5>✓ Nên dùng nested subgraph khi</h5>
+          <ul>
+            <li>Có cụm bước lớn, lặp lại ở nhiều workflow</li>
+            <li>Mỗi team sở hữu một module độc lập</li>
+            <li>Cần test / debug từng tầng riêng biệt</li>
+            <li>Main graph cần gọn để dễ đọc</li>
+          </ul>
+        </div>
+        <div class="card bad"><h5>✕ Tránh lồng quá sâu khi</h5>
+          <ul>
+            <li>Logic đơn giản, 1–2 bước nhỏ</li>
+            <li>Chỉ dùng một lần trong toàn bộ hệ thống</li>
+            <li>State mapping phức tạp làm code khó đọc</li>
+            <li>Debug stream sẽ rất nhiều tầng khó theo dõi</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout"><strong>Checkpoint trong nested subgraph:</strong> Mỗi tầng subgraph có <strong>checkpoint riêng</strong>. Khi stream với <code>subgraphs=True</code>, event sẽ đi kèm namespace như <code>("research", "retrieval")</code> để biết event đến từ tầng nào. Rất hữu ích khi debug hệ thống nhiều tầng.</div>
+    </section>
+
+    <!-- ===== SIMULATOR ===== -->
+    <section id="sim">
+      <div class="sec-head"><span class="idx">▶</span><h3>Mô phỏng Runtime</h3></div>
+      <p class="sec-intro">Tất cả các khái niệm trên — <strong>State · Node · Edge · Reducer · Checkpoint · Streaming · Interrupt · Time Travel</strong> — gặp nhau ở đây. Chạy từng bước (hoặc auto) qua workflow <code>classify → retrieve → draft → (review) → validate → [revise loop] → final → END</code> và quan sát mọi thứ thay đổi.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">▶</span><span class="t">LangGraph Runtime · graph.astream(...)</span><span class="tag" id="simStatus">idle</span></div>
+        <div class="lab-body">
+          <div class="sim-controls">
+            <button class="btn sm primary" id="simStep">⏭ Step</button>
+            <button class="btn sm" id="simPlay">▶ Auto</button>
+            <button class="btn sm ghost" id="simReset">↺ Reset</button>
+            <div class="sep"></div>
+            <label class="toggle"><input type="checkbox" id="simHITL"><span class="sw"></span> Human-in-the-loop</label>
+            <label class="toggle"><input type="checkbox" id="simInvalid"><span class="sw"></span> Validate thất bại (loop)</label>
+          </div>
+
+          <div class="sim-wrap">
+            <!-- GRAPH STAGE -->
+            <div>
+              <div class="sim-stage">
+                <svg id="graphSvg" viewBox="0 0 380 540" style="width:100%;height:auto;display:block">
+                  <defs>
+                    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+                      <path d="M0,0 L7,3 L0,6 Z" fill="#3a5066"/>
+                    </marker>
+                    <marker id="arrowActive" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+                      <path d="M0,0 L7,3 L0,6 Z" fill="#27e0c4"/>
+                    </marker>
+                  </defs>
+                  <g id="edges"></g>
+                  <g id="nodes"></g>
+                </svg>
+              </div>
+              <div class="legend">
+                <span><i style="background:#27e0c4"></i> đang chạy</span>
+                <span><i style="background:#2a3a4d"></i> chưa chạy</span>
+                <span><i style="background:#1c3d36;border:1px solid #27e0c4"></i> đã xong</span>
+                <span><i style="background:#ffc24b"></i> interrupt</span>
+              </div>
+            </div>
+
+            <!-- PANELS -->
+            <div class="sim-panels">
+              <div class="panel">
+                <div class="ph">State <span class="badge" id="cpBadge">checkpoint 0</span></div>
+                <div class="pb"><div class="kv" id="stateKV"></div></div>
+              </div>
+
+              <div class="interrupt" id="interruptBox">
+                <h6>⏸ Interrupt · review_required</h6>
+                <div class="q">Bạn có duyệt câu trả lời nháp này không?</div>
+                <div class="draft" id="interruptDraft"></div>
+                <div class="row">
+                  <button class="btn sm primary" data-resume="approve">✓ Duyệt</button>
+                  <button class="btn sm" data-resume="edit">✎ Sửa &amp; duyệt</button>
+                  <button class="btn sm ghost" data-resume="reject">↩ Yêu cầu sửa lại</button>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="ph">Checkpoints <span class="badge" id="cpCount">0</span></div>
+                <div class="pb" id="cpList" style="font-family:var(--body)"></div>
+              </div>
+
+              <div class="panel log">
+                <div class="ph">Stream · <span style="color:var(--teal)">updates</span></div>
+                <div class="pb" id="streamLog"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 15 ===== -->
+    <section id="s15">
+      <div class="sec-head"><span class="idx">15</span><h3>Code mẫu tổng hợp</h3></div>
+      <p class="sec-intro">Code tối giản minh họa tất cả thành phần chính — chính là workflow đang chạy trong phần mô phỏng phía trên.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">graph.py</span></div><pre class="lang-python">import operator
+from typing import TypedDict, Annotated, List, Dict, Any
+
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import RetryPolicy
+
+
+class AgentState(TypedDict):
+    user_query: str
+    intent: str
+    retrieved_docs: List[Dict[str, Any]]
+    draft_answer: str
+    validation_result: Dict[str, Any]
+    final_answer: str
+    retry_count: int
+    errors: Annotated[List[Dict[str, Any]], operator.add]
+    agent_trace: Annotated[List[Dict[str, Any]], operator.add]
+
+
+def classify_node(state: AgentState):
+    query = state["user_query"].lower()
+    if "luật" in query or "điều" in query:
+        intent = "legal_question"
+    else:
+        intent = "general_question"
+    return {"intent": intent,
+            "agent_trace": [{"node": "classify", "intent": intent}]}
+
+
+def retrieve_node(state: AgentState):
+    docs = [{"source": "demo",
+             "content": "Đây là tài liệu demo liên quan đến câu hỏi."}]
+    return {"retrieved_docs": docs,
+            "agent_trace": [{"node": "retrieve", "num_docs": len(docs)}]}
+
+
+def draft_node(state: AgentState):
+    if not state["retrieved_docs"]:
+        return {"draft_answer": "Không tìm thấy tài liệu phù hợp."}
+    answer = f"Dựa trên tài liệu: {state['retrieved_docs'][0]['content']}"
+    return {"draft_answer": answer,
+            "agent_trace": [{"node": "draft", "status": "done"}]}
+
+
+def validate_node(state: AgentState):
+    valid = bool(state["draft_answer"]) and "tài liệu" in state["draft_answer"]
+    return {"validation_result": {"valid": valid,
+                                  "reason": "Có căn cứ" if valid else "Thiếu căn cứ"},
+            "agent_trace": [{"node": "validate", "valid": valid}]}
+
+
+def revise_node(state: AgentState):
+    return {"draft_answer": state["draft_answer"] + "\nBản sửa: bổ sung căn cứ rõ hơn.",
+            "retry_count": state["retry_count"] + 1,
+            "agent_trace": [{"node": "revise", "retry_count": state["retry_count"] + 1}]}
+
+
+def final_node(state: AgentState):
+    if state["validation_result"].get("valid"):
+        final_answer = state["draft_answer"]
+    else:
+        final_answer = "Không đủ căn cứ để trả lời chắc chắn."
+    return {"final_answer": final_answer,
+            "agent_trace": [{"node": "final", "status": "done"}]}
+
+
+def route_after_validate(state: AgentState):
+    if state["validation_result"].get("valid"):
+        return "final"
+    if state["retry_count"] >= 2:
+        return "final"
+    return "revise"
+
+
+def build_graph(checkpointer=None):
+    builder = StateGraph(AgentState)
+    builder.add_node("classify", classify_node)
+    builder.add_node("retrieve", retrieve_node,
+                     retry_policy=RetryPolicy(max_attempts=3))
+    builder.add_node("draft", draft_node)
+    builder.add_node("validate", validate_node)
+    builder.add_node("revise", revise_node)
+    builder.add_node("final", final_node)
+
+    builder.add_edge(START, "classify")
+    builder.add_edge("classify", "retrieve")
+    builder.add_edge("retrieve", "draft")
+    builder.add_edge("draft", "validate")
+    builder.add_conditional_edges("validate", route_after_validate,
+                                  {"final": "final", "revise": "revise"})
+    builder.add_edge("revise", "validate")
+    builder.add_edge("final", END)
+    return builder.compile(checkpointer=checkpointer)
+
+
+checkpointer = InMemorySaver()
+graph = build_graph(checkpointer=checkpointer)
+
+config = {"configurable": {"thread_id": "demo-langgraph-001"}}
+
+initial_state: AgentState = {
+    "user_query": "Theo Luật Viễn thông, doanh nghiệp viễn thông có nghĩa vụ kết nối mạng như thế nào?",
+    "intent": "",
+    "retrieved_docs": [],
+    "draft_answer": "",
+    "validation_result": {},
+    "final_answer": "",
+    "retry_count": 0,
+    "errors": [],
+    "agent_trace": [],
+}
+
+async for event in graph.astream(initial_state, config=config,
+                                   stream_mode="updates"):
+     print(event)</pre></div>
+    </section>
+
+    <!-- ===== 16 ===== -->
+    <section id="s16">
+      <div class="sec-head"><span class="idx">16</span><h3>Tóm tắt tư duy thiết kế</h3></div>
+      <div class="hero-formula" style="margin-top:8px">
+        LangGraph <span class="plus">=</span> <b>State</b> <span class="plus">+</span> <b>Nodes</b> <span class="plus">+</span> <b>Edges</b> <span class="plus">+</span> <b>Reducers</b> <span class="plus">+</span> <b>Checkpoints</b> <span class="plus">+</span> <b>Streaming</b> <span class="plus">+</span> <b>Control</b>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th>Thành phần</th><th>Vai trò</th></tr></thead>
+        <tbody>
+          <tr><td>State</td><td>Lưu dữ liệu workflow</td></tr>
+          <tr><td>Node</td><td>Xử lý một bước</td></tr>
+          <tr><td>Edge</td><td>Điều hướng bước tiếp theo</td></tr>
+          <tr><td>Conditional Edge</td><td>Rẽ nhánh / loop</td></tr>
+          <tr><td>Reducer</td><td>Gộp update từ nhiều node</td></tr>
+          <tr><td>Checkpoint</td><td>Lưu snapshot state</td></tr>
+          <tr><td>Persistence</td><td>Lưu checkpoint theo thread</td></tr>
+          <tr><td>Fault tolerance</td><td>Retry / fallback / resume</td></tr>
+          <tr><td>Streaming</td><td>Quan sát graph đang chạy</td></tr>
+          <tr><td>Interrupt</td><td>Dừng graph để human can thiệp</td></tr>
+          <tr><td>Time travel</td><td>Replay / fork từ checkpoint cũ</td></tr>
+          <tr><td>Memory</td><td>Nhớ ngữ cảnh ngắn / dài hạn</td></tr>
+          <tr><td>Subgraph</td><td>Module hóa graph lớn</td></tr>
+        </tbody>
+      </table>
+
+      <h4>10 nguyên tắc thực tế</h4>
+      <ol class="principles">
+        <li><span>Thiết kế <strong>state trước</strong>.</span></li>
+        <li><span>Tách node theo ranh giới <strong>logic và checkpoint</strong>.</span></li>
+        <li><span>Không biến mọi thứ thành agent.</span></li>
+        <li><span>Bước <strong>deterministic</strong> thì dùng function / tool.</span></li>
+        <li><span>Bước <strong>reasoning / generation</strong> thì dùng LLM node / agent.</span></li>
+        <li><span>Với loop phải có <strong>giới hạn retry</strong>.</span></li>
+        <li><span>Với side effect phải <strong>idempotent</strong>.</span></li>
+        <li><span>Với workflow lớn thì dùng <strong>subgraph</strong>.</span></li>
+        <li><span>Với human decision thì dùng <strong>interrupt</strong>.</span></li>
+        <li><span>Với debug / production thì bật <strong>persistence + streaming</strong>.</span></li>
+      </ol>
+
+      <div class="endcard">
+        <p>LangGraph không phải chỉ là framework gọi agent. Nó là <b>runtime điều phối workflow có trạng thái</b> — có khả năng lưu, quan sát, dừng, sửa, chạy lại và module hóa.</p>
+      </div>
+
+      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--teal)">langgraph_core_summary.md</span> · State · Nodes · Edges · Reducers · Checkpoints · Streaming · Control</div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   0. Python syntax highlighter (lightweight, self-contained)
+============================================================ */
+(function highlight(){
+  const KW = ['def','class','return','if','elif','else','while','for','in','import','from','as','try','except','finally','with','async','await','and','or','not','is','None','True','False','lambda','yield','raise','pass','break','continue','global'];
+  const BI = ['TypedDict','Annotated','List','Dict','Any','str','int','bool','float','list','dict','print','len','bool','StateGraph','START','END','InMemorySaver','RetryPolicy','operator','interrupt','Command','InMemoryStore'];
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  document.querySelectorAll('pre.lang-python').forEach(pre=>{
+    let raw=pre.textContent; let out=''; let i=0;
+    const tokens=[];
+    // protect strings, comments via tokenization
+    const re=/(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|f"(?:\\.|[^"\\])*"|f'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)|(@\w+)|([A-Za-z_]\w*)/g;
+    let last=0,m;
+    while((m=re.exec(raw))){
+      out+=esc(raw.slice(last,m.index));
+      if(m[1]) out+='<span class="tok-com">'+esc(m[1])+'</span>';
+      else if(m[2]) out+='<span class="tok-str">'+esc(m[2])+'</span>';
+      else if(m[3]) out+='<span class="tok-num">'+esc(m[3])+'</span>';
+      else if(m[4]) out+='<span class="tok-dec">'+esc(m[4])+'</span>';
+      else if(m[5]){
+        const w=m[5];
+        if(KW.includes(w)) out+='<span class="tok-kw">'+w+'</span>';
+        else if(BI.includes(w)) out+='<span class="tok-bi">'+w+'</span>';
+        else if(raw[re.lastIndex]==='(') out+='<span class="tok-fn">'+w+'</span>';
+        else out+=esc(w);
+      }
+      last=re.lastIndex;
+    }
+    out+=esc(raw.slice(last));
+    pre.innerHTML=out;
+    // add copy button if inside a code block with a bar
+    const block=pre.closest('.code');
+    if(block && block.querySelector('.bar') && !block.querySelector('.copy')){
+      const btn=document.createElement('button');btn.className='copy';btn.textContent='copy';
+      block.querySelector('.bar').appendChild(btn);
+      btn.onclick=()=>{navigator.clipboard.writeText(raw);btn.textContent='✓ copied';setTimeout(()=>btn.textContent='copy',1400);};
+    }
+  });
+})();
+
+/* ============================================================
+   1. Sidebar / nav
+============================================================ */
+const menuBtn=document.getElementById('menuBtn'), sidebar=document.getElementById('sidebar');
+menuBtn.onclick=()=>sidebar.classList.toggle('open');
+const navLinks=[...document.querySelectorAll('#nav a')];
+navLinks.forEach(a=>a.addEventListener('click',()=>sidebar.classList.remove('open')));
+const sections=navLinks.map(a=>document.querySelector(a.getAttribute('href')));
+const spy=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      const id='#'+e.target.id;
+      navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')===id));
+    }
+  });
+},{rootMargin:'-30% 0px -60% 0px'});
+sections.forEach(s=>s&&spy.observe(s));
+
+/* ============================================================
+   2. Section 02 — design questions accordion
+============================================================ */
+const QUESTIONS=[
+  ["Workflow gồm những bước nào?","Xác định bộ khung node trước khi nghĩ tới agent."],
+  ["State cần lưu những gì?","State là trung tâm — quyết định mọi node đọc/ghi gì."],
+  ["Node nào đọc phần nào của state?","Tránh node phụ thuộc ngầm vào dữ liệu chưa có."],
+  ["Node nào cập nhật phần nào của state?","Giúp phát hiện field cần reducer (nhiều node cùng ghi)."],
+  ["Node nào chạy tuần tự?","Định nghĩa edge thường giữa các bước phụ thuộc nhau."],
+  ["Node nào chạy song song?","Nhánh song song thường cần reducer để gộp kết quả."],
+  ["Node nào cần retry?","Bước gọi model/API/tool dễ lỗi tạm thời → RetryPolicy."],
+  ["Node nào cần checkpoint?","Bước tốn thời gian hoặc dễ lỗi → muốn resume được."],
+  ["Node nào cần human kiểm tra?","Side effect quan trọng → interrupt trước khi chạy."],
+  ["Phần nào nên tách thành subgraph?","Cụm bước lớn, có state riêng, cần tái sử dụng."],
+];
+const dq=document.getElementById('designQ');
+QUESTIONS.forEach((q,i)=>{
+  const item=document.createElement('div');
+  item.style.cssText='border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden;background:var(--ink-2)';
+  item.innerHTML=`<button style="all:unset;display:flex;gap:11px;align-items:center;width:100%;padding:11px 14px;cursor:pointer;font-size:14px;color:var(--txt)">
+      <span style="font-family:var(--mono);color:var(--teal);font-size:12px;width:20px">${String(i+1).padStart(2,'0')}</span>
+      <span style="flex:1">${q[0]}</span><span class="caret" style="color:var(--txt-dim);transition:.2s">▸</span></button>
+    <div class="ans" style="max-height:0;overflow:hidden;transition:.25s;color:var(--txt-mid);font-size:13.5px"><div style="padding:0 14px 12px 45px">${q[1]}</div></div>`;
+  const btn=item.querySelector('button'),ans=item.querySelector('.ans'),caret=item.querySelector('.caret');
+  btn.onclick=()=>{const open=ans.style.maxHeight&&ans.style.maxHeight!=='0px';ans.style.maxHeight=open?'0':ans.scrollHeight+'px';caret.style.transform=open?'none':'rotate(90deg)';caret.style.color=open?'var(--txt-dim)':'var(--teal)';};
+  dq.appendChild(item);
+});
+
+/* ============================================================
+   3. Section 03 — merge state demo
+============================================================ */
+const BASE_STATE={user_query:"Giải thích LangGraph",intent:"",retrieved_docs:[],draft_answer:"",validation_result:{},final_answer:""};
+let mergeState=structuredClone(BASE_STATE);
+const mergeBox=document.getElementById('mergeState');
+function renderMerge(changed){
+  mergeBox.innerHTML=JSON.stringify(mergeState,null,2);
+  if(changed){mergeBox.classList.remove('flash');void mergeBox.offsetWidth;mergeBox.classList.add('flash');}
+}
+renderMerge();
+document.querySelectorAll('[data-merge]').forEach(b=>b.onclick=()=>{Object.assign(mergeState,JSON.parse(b.dataset.merge));renderMerge(true);});
+document.getElementById('stateReset').onclick=()=>{mergeState=structuredClone(BASE_STATE);renderMerge(true);};
+
+/* ============================================================
+   4. Section 05 — router demo
+============================================================ */
+function route(q){q=q.toLowerCase();if(q.includes('luật')||q.includes('điều'))return'legal_node';if(q.includes('python')||q.includes('code')||q.includes('hàm'))return'coding_node';return'general_node';}
+const branches=document.getElementById('routerBranches');
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
+  const hit=route(b.dataset.q);
+  branches.querySelectorAll('.branch').forEach(x=>x.classList.toggle('hit',x.dataset.b===hit));
+});
+
+/* ============================================================
+   5. Section 06 — reducer demo
+============================================================ */
+const reducerOn=document.getElementById('reducerOn'),traceBox=document.getElementById('traceState');
+let trace=[];
+function renderTrace(flash){
+  traceBox.innerHTML='agent_trace = '+JSON.stringify(trace,null,2);
+  if(flash){traceBox.classList.remove('flash');void traceBox.offsetWidth;traceBox.classList.add('flash');}
+}
+renderTrace();
+document.querySelectorAll('[data-trace]').forEach(b=>b.onclick=()=>{
+  const upd=[{node:b.dataset.trace,status:"done"}];
+  trace=reducerOn.checked?trace.concat(upd):upd;   // operator.add vs override
+  renderTrace(true);
+});
+document.getElementById('traceReset').onclick=()=>{trace=[];renderTrace(true);};
+
+/* ============================================================
+   6. Section 10 — stream mode explorer
+============================================================ */
+const STREAM={
+  updates:{desc:"phần update sau mỗi node",ev:[
+    '{ "classify": { "intent": "general_question" } }',
+    '{ "retrieve": { "retrieved_docs": [ {...} ] } }',
+    '{ "draft": { "draft_answer": "Dựa trên tài liệu..." } }',
+    '{ "validate": { "validation_result": { "valid": true } } }',
+    '{ "final": { "final_answer": "Dựa trên tài liệu..." } }']},
+  values:{desc:"toàn bộ state sau mỗi bước",ev:[
+    '{ intent: "general_question", retrieved_docs: [], ... }',
+    '{ intent: "general_question", retrieved_docs: [{...}], ... }',
+    '{ ..., draft_answer: "Dựa trên tài liệu...", ... }',
+    '{ ..., validation_result: { valid: true }, ... }',
+    '{ ..., final_answer: "Dựa trên tài liệu..." }']},
+  messages:{desc:"token / message từ LLM",ev:[
+    'Dựa','Dựa trên','Dựa trên tài','Dựa trên tài liệu','Dựa trên tài liệu demo...']},
+  custom:{desc:"event node tự phát qua get_stream_writer()",ev:[
+    '{ "stage": "search", "status": "running" }',
+    '{ "stage": "search", "status": "done", "hits": 12 }',
+    '{ "stage": "rerank", "status": "running" }',
+    '{ "stage": "rerank", "status": "done" }']},
+  debug:{desc:"thông tin debug chi tiết",ev:[
+    '{ type: "task", node: "classify", triggers: [...] }',
+    '{ type: "task_result", node: "classify", result: {...} }',
+    '{ type: "checkpoint", step: 1, next: ["retrieve"] }',
+    '{ type: "task", node: "retrieve", ... }']},
+};
+let streamMode='updates';
+const streamOut=document.getElementById('streamOut'),streamDesc=document.getElementById('streamDesc');
+document.querySelectorAll('#streamTabs .tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('#streamTabs .tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');streamMode=t.dataset.m;streamOut.innerHTML='';
+  streamDesc.textContent='stream_mode="'+streamMode+'" → '+STREAM[streamMode].desc;
+});
+streamDesc.textContent='stream_mode="updates" → '+STREAM.updates.desc;
+document.getElementById('streamRun').onclick=()=>{
+  streamOut.innerHTML='';const m=STREAM[streamMode];
+  m.ev.forEach((e,i)=>{
+    setTimeout(()=>{
+      const d=document.createElement('div');d.className='ev';
+      d.innerHTML=(streamMode==='messages')?'<span class="k">message.content →</span> '+e:e;
+      streamOut.appendChild(d);streamOut.scrollTop=streamOut.scrollHeight;
+    },i*420);
+  });
+};
+
+/* ============================================================
+   7. SIMULATOR — the centerpiece
+============================================================ */
+const SIM={
+  // node layout in viewBox 380x540
+  layout:{
+    START:{x:190,y:30,w:90,type:'pill',label:'START'},
+    classify:{x:190,y:96,w:120,label:'classify'},
+    retrieve:{x:190,y:158,w:120,label:'retrieve'},
+    draft:{x:190,y:220,w:120,label:'draft'},
+    review:{x:190,y:282,w:130,label:'review · HITL'},
+    validate:{x:190,y:348,w:120,type:'diamond',label:'validate'},
+    revise:{x:320,y:348,w:90,label:'revise'},
+    final:{x:190,y:432,w:120,label:'final'},
+    END:{x:190,y:498,w:90,type:'pill',label:'END'},
+  },
+  edges:[
+    ['START','classify'],['classify','retrieve'],['retrieve','draft'],
+    ['draft','review'],['review','validate'],
+    ['validate','final','valid'],['validate','revise','invalid'],
+    ['revise','validate'],['final','END']
+  ],
+};
+const svgNodes=document.getElementById('nodes'),svgEdges=document.getElementById('edges');
+const NODE_H=34;
+
+function nodeRect(n){const L=SIM.layout[n];return {x:L.x-L.w/2,y:L.y-NODE_H/2,w:L.w,h:NODE_H,cx:L.x,cy:L.y};}
+
+// draw edges
+function drawEdges(){
+  svgEdges.innerHTML='';
+  SIM.edges.forEach(([a,b,cond])=>{
+    const A=nodeRect(a),B=nodeRect(b);let d;
+    if(a==='validate'&&b==='revise'){d=`M${A.x+A.w} ${A.cy} H${B.x}`;}
+    else if(a==='revise'&&b==='validate'){d=`M${nodeRect('revise').cx} ${nodeRect('revise').y+NODE_H/2} C${nodeRect('revise').cx} ${nodeRect('revise').cy+55} ${nodeRect('validate').cx+55} ${nodeRect('validate').cy+34} ${nodeRect('validate').cx+18} ${nodeRect('validate').cy+18}`;}
+    else if(a==='validate'&&b==='final'){d=`M${A.cx} ${A.cy+24} L${B.cx} ${B.y}`;}
+    else{d=`M${A.cx} ${A.y+A.h} L${B.cx} ${B.y}`;}
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',d);p.setAttribute('fill','none');
+    p.setAttribute('stroke','#2a3a4d');p.setAttribute('stroke-width','2');
+    p.setAttribute('marker-end','url(#arrow)');
+    p.dataset.from=a;p.dataset.to=b;if(cond)p.dataset.cond=cond;
+    p.setAttribute('class','edge');
+    svgEdges.appendChild(p);
+    if(cond){
+      const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+      const mx=(A.cx+B.cx)/2,my=(a==='validate'&&b==='revise')?A.cy-7:(A.cy+B.cy)/2;
+      t.setAttribute('x',cond==='invalid'?A.cx+48:B.cx+8);
+      t.setAttribute('y',cond==='invalid'?A.cy-7:(A.y+A.h+B.y)/2+4);
+      t.setAttribute('fill','#647d96');t.setAttribute('font-size','9');t.setAttribute('font-family','JetBrains Mono');
+      t.textContent=cond;svgEdges.appendChild(t);
+    }
+  });
+}
+function drawNodes(){
+  svgNodes.innerHTML='';
+  Object.keys(SIM.layout).forEach(n=>{
+    const L=SIM.layout[n],r=nodeRect(n);
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.dataset.node=n;
+    const shape=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    shape.setAttribute('x',r.x);shape.setAttribute('y',r.y);
+    shape.setAttribute('width',r.w);shape.setAttribute('height',r.h);
+    shape.setAttribute('rx',L.type==='pill'?NODE_H/2:9);
+    shape.setAttribute('class','nshape');
+    shape.setAttribute('fill','#101926');shape.setAttribute('stroke','#2a3a4d');shape.setAttribute('stroke-width','1.5');
+    if(L.type==='diamond'){shape.setAttribute('transform',`rotate(0 ${r.cx} ${r.cy})`);} // keep rect but style
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',r.cx);txt.setAttribute('y',r.cy+4);txt.setAttribute('text-anchor','middle');
+    txt.setAttribute('fill','#9fb1c4');txt.setAttribute('font-size','12');txt.setAttribute('font-family','JetBrains Mono');txt.setAttribute('font-weight','500');
+    txt.textContent=L.label;
+    g.appendChild(shape);g.appendChild(txt);svgNodes.appendChild(g);
+  });
+}
+drawEdges();drawNodes();
+
+// node visual state
+function setNodeState(n,st){
+  const g=svgNodes.querySelector(`g[data-node="${n}"]`);if(!g)return;
+  const s=g.querySelector('.nshape'),t=g.querySelector('text');
+  if(st==='active'){s.setAttribute('fill','#0d2e29');s.setAttribute('stroke','#27e0c4');s.setAttribute('stroke-width','2.5');s.style.filter='drop-shadow(0 0 8px rgba(39,224,196,.7))';t.setAttribute('fill','#27e0c4');t.setAttribute('font-weight','700');}
+  else if(st==='done'){s.setAttribute('fill','#0f201c');s.setAttribute('stroke','#1d6b5e');s.setAttribute('stroke-width','1.5');s.style.filter='none';t.setAttribute('fill','#5fe0a0');t.setAttribute('font-weight','500');}
+  else if(st==='interrupt'){s.setAttribute('fill','#2e2510');s.setAttribute('stroke','#ffc24b');s.setAttribute('stroke-width','2.5');s.style.filter='drop-shadow(0 0 8px rgba(255,194,75,.6))';t.setAttribute('fill','#ffc24b');t.setAttribute('font-weight','700');}
+  else if(st==='dim'){s.setAttribute('fill','#0c1119');s.setAttribute('stroke','#1a2533');s.setAttribute('stroke-width','1.5');s.style.filter='none';t.setAttribute('fill','#3d4d5e');t.setAttribute('font-weight','500');s.setAttribute('stroke-dasharray','4 3');}
+  else{s.setAttribute('fill','#101926');s.setAttribute('stroke','#2a3a4d');s.setAttribute('stroke-width','1.5');s.style.filter='none';t.setAttribute('fill','#9fb1c4');t.setAttribute('font-weight','500');s.removeAttribute('stroke-dasharray');}
+}
+function setEdgeActive(a,b,on){
+  const p=svgEdges.querySelector(`path[data-from="${a}"][data-to="${b}"]`);if(!p)return;
+  p.setAttribute('stroke',on?'#27e0c4':'#2a3a4d');p.setAttribute('stroke-width',on?'2.5':'2');
+  p.setAttribute('marker-end',on?'url(#arrowActive)':'url(#arrow)');
+}
+
+/* ---- simulation engine ---- */
+let S, current, finished, cps, traceLog, paused, hitlResolved, autoTimer;
+function initSim(){
+  S={user_query:"Giải thích LangGraph là gì?",intent:"",retrieved_docs:[],draft_answer:"",
+     validation_result:{},final_answer:"",retry_count:0,errors:[],agent_trace:[]};
+  current='START';finished=false;cps=[];traceLog=[];paused=false;hitlResolved=false;
+  Object.keys(SIM.layout).forEach(n=>setNodeState(n,'idle'));
+  SIM.edges.forEach(([a,b])=>setEdgeActive(a,b,false));
+  setNodeState('START','active');
+  refreshHITLVisual();
+  document.getElementById('interruptBox').classList.remove('show');
+  document.getElementById('streamLog').innerHTML='';
+  document.getElementById('cpList').innerHTML='<span style="color:var(--txt-dim);font-size:12.5px;font-family:var(--mono)">chưa có checkpoint</span>';
+  document.getElementById('cpCount').textContent='0';
+  document.getElementById('cpBadge').textContent='checkpoint 0';
+  setStatus('idle');
+  pushCheckpoint('__start__',['classify'],false);  // checkpoint 0
+  renderState({});
+}
+function refreshHITLVisual(){
+  const on=document.getElementById('simHITL').checked;
+  // when off, review node passes through (dim); keep topology
+  if(current!=='review') setNodeState('review', on?'idle':'dim');
+}
+function setStatus(s){const el=document.getElementById('simStatus');el.textContent=s;
+  el.style.color=s==='running'?'#27e0c4':s==='paused'?'#ffc24b':s==='done'?'#5fe0a0':'#27e0c4';}
+
+// reducer-aware merge
+function merge(upd){
+  for(const k in upd){
+    if(k==='agent_trace'||k==='errors') S[k]=S[k].concat(upd[k]);   // operator.add
+    else S[k]=upd[k];                                               // override
+  }
+}
+
+// node functions (mirror of the Python code)
+function runNode(n){
+  if(n==='classify'){const q=S.user_query.toLowerCase();const intent=(q.includes('luật')||q.includes('điều'))?'legal_question':'general_question';return {intent,agent_trace:[{node:'classify',intent}]};}
+  if(n==='retrieve'){const docs=[{source:'demo',content:'Đây là tài liệu demo liên quan đến câu hỏi.'}];return {retrieved_docs:docs,agent_trace:[{node:'retrieve',num_docs:docs.length}]};}
+  if(n==='draft'){if(!S.retrieved_docs.length)return {draft_answer:'Không tìm thấy tài liệu phù hợp.'};const a='Dựa trên tài liệu: '+S.retrieved_docs[0].content;return {draft_answer:a,agent_trace:[{node:'draft',status:'done'}]};}
+  if(n==='review'){return {agent_trace:[{node:'review',status:'approved'}]};} // resolved by HITL handler
+  if(n==='validate'){const forceInvalid=document.getElementById('simInvalid').checked;let valid=!!S.draft_answer && S.draft_answer.includes('tài liệu');if(forceInvalid && S.retry_count<2) valid=false;return {validation_result:{valid,reason:valid?'Có căn cứ':'Thiếu căn cứ'},agent_trace:[{node:'validate',valid}]};}
+  if(n==='revise'){return {draft_answer:S.draft_answer+' [Bản sửa: bổ sung căn cứ]',retry_count:S.retry_count+1,agent_trace:[{node:'revise',retry_count:S.retry_count+1}]};}
+  if(n==='final'){const fa=S.validation_result.valid?S.draft_answer:'Không đủ căn cứ để trả lời chắc chắn.';return {final_answer:fa,agent_trace:[{node:'final',status:'done'}]};}
+  return {};
+}
+function nextNode(n){
+  if(n==='START')return 'classify';
+  if(n==='classify')return 'retrieve';
+  if(n==='retrieve')return 'draft';
+  if(n==='draft')return 'review';
+  if(n==='review')return 'validate';
+  if(n==='validate'){if(S.validation_result.valid)return 'final';if(S.retry_count>=2)return 'final';return 'revise';}
+  if(n==='revise')return 'validate';
+  if(n==='final')return 'END';
+  return 'END';
+}
+
+function pushCheckpoint(node,next,flash){
+  const snap={id:cps.length,node,next:[...next],values:structuredClone(S)};
+  cps.push(snap);
+  renderCheckpoints();
+  document.getElementById('cpCount').textContent=cps.length;
+  document.getElementById('cpBadge').textContent='checkpoint '+(cps.length-1);
+  logLine('cp',node==='__start__'?'__start__':node,'→ checkpoint #'+(cps.length-1)+' lưu (next: '+(next.join(',')||'END')+')');
+}
+function renderCheckpoints(){
+  const list=document.getElementById('cpList');list.innerHTML='';
+  cps.forEach((cp,i)=>{
+    const el=document.createElement('div');el.className='cp-item'+(i===cps.length-1?' current':'');
+    el.innerHTML=`<div class="top"><span class="nm">#${cp.id} · ${cp.node==='__start__'?'START':cp.node}</span><span class="nx">next: ${cp.next.join(',')||'END'}</span></div>
+      <div class="actions"><button class="btn sm ghost" data-replay="${i}">↻ Replay từ đây</button></div>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('[data-replay]').forEach(b=>b.onclick=()=>timeTravel(+b.dataset.replay));
+}
+
+let lastChanged=[];
+function renderState(upd){
+  const kv=document.getElementById('stateKV');kv.innerHTML='';
+  const changed=Object.keys(upd||{});
+  const order=['user_query','intent','retrieved_docs','draft_answer','validation_result','final_answer','retry_count','agent_trace'];
+  order.forEach(k=>{
+    let v=S[k];
+    if(Array.isArray(v)) v=k==='agent_trace'?('['+v.length+' bước]'):(k==='retrieved_docs'?('['+v.length+' doc]'):JSON.stringify(v));
+    else if(typeof v==='object') v=JSON.stringify(v);
+    else if(typeof v==='string'&&v.length>46) v=v.slice(0,46)+'…';
+    else if(v==='') v='""';
+    const key=document.createElement('div');key.className='key';key.textContent=k+':';
+    const val=document.createElement('div');val.className='val'+(changed.includes(k)?' changed':'');val.textContent=v;
+    kv.appendChild(key);kv.appendChild(val);
+  });
+}
+function logLine(cls,node,msg){
+  const log=document.getElementById('streamLog');
+  const d=document.createElement('div');d.className='line '+(cls||'');
+  d.innerHTML=`<span class="node">${node}</span> ${msg}`;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+
+/* one step of the runtime loop */
+function step(){
+  if(finished||paused)return;
+  if(current==='END'){finished=true;setStatus('done');stopAuto();return;}
+
+  // START is a marker, not an executing node
+  if(current==='START'){
+    setNodeState('START','done');
+    const nx='classify';
+    setEdgeActive('START',nx,true);
+    setTimeout(()=>setEdgeActive('START',nx,false),520);
+    current=nx;setNodeState(current,'active');
+    logLine('','START','→ bắt đầu graph (checkpoint #0)');
+    setStatus(autoTimer?'running':'idle');
+    return;
+  }
+
+  // interrupt handling for review when HITL on
+  if(current==='review' && document.getElementById('simHITL').checked && !hitlResolved){
+    paused=true;setStatus('paused');
+    setNodeState('review','interrupt');
+    const box=document.getElementById('interruptBox');
+    document.getElementById('interruptDraft').textContent='draft_answer: "'+S.draft_answer+'"';
+    box.classList.add('show');
+    logLine('','review','⏸ interrupt() — graph PAUSE, chờ con người');
+    stopAuto();
+    return;
+  }
+
+  // run current node
+  const upd=runNode(current);
+  merge(upd);
+  setNodeState(current, current==='START'?'done':'active');
+  if(current!=='START'){
+    // stream "updates" event
+    const shown={};Object.keys(upd).forEach(k=>{if(k!=='agent_trace'&&k!=='errors')shown[k]=Array.isArray(S[k])?'[...]':S[k];});
+    logLine('',current,'→ '+JSON.stringify({[current]:shown}).slice(0,120));
+  }
+  renderState(upd);
+  hitlResolved=false;
+
+  // compute next + edge
+  const nx=nextNode(current);
+  setEdgeActive(current,nx,true);
+  // checkpoint after node
+  pushCheckpoint(current, nx==='END'?[]:[nx], true);
+
+  // mark done, advance
+  const prev=current;
+  setTimeout(()=>{ if(prev!=='START') setNodeState(prev,'done'); setEdgeActive(prev,nx,false); refreshHITLVisual(); },520);
+  current=nx;
+  if(current==='END'){setNodeState('END','active');finished=true;setStatus('done');stopAuto();setTimeout(()=>setNodeState('END','done'),520);logLine('cp','END','✓ graph kết thúc · final_answer sẵn sàng');}
+  else{setNodeState(current,'active');setStatus(autoTimer?'running':'idle');}
+}
+
+/* HITL resume */
+document.querySelectorAll('[data-resume]').forEach(b=>b.onclick=()=>{
+  const a=b.dataset.resume;
+  document.getElementById('interruptBox').classList.remove('show');
+  if(a==='edit'){S.draft_answer=S.draft_answer+' [đã chỉnh bởi người duyệt]';}
+  if(a==='reject'){
+    // route back to revise via state
+    merge({agent_trace:[{node:'review',decision:'reject'}]});
+    logLine('','review','↩ reject — quay lại revise');
+    setNodeState('review','done');setEdgeActive('review','validate',false);
+    // jump to revise
+    current='revise';setNodeState('revise','active');setStatus('idle');paused=false;hitlResolved=false;
+    renderState({});return;
+  }
+  merge({human_review:{approved:true,decision:a},agent_trace:[{node:'review',decision:a}]});
+  logLine('','review','▶ Command(resume=...) — graph RESUME ('+a+')');
+  setNodeState('review','done');hitlResolved=true;paused=false;setStatus('idle');
+  renderState({});
+  step(); // continue to validate
+});
+
+/* time travel */
+function timeTravel(i){
+  stopAuto();
+  const cp=cps[i];
+  S=structuredClone(cp.values);
+  current=cp.next[0]||'END';
+  finished=(current==='END');paused=false;hitlResolved=false;
+  // truncate later checkpoints (fork semantics for the demo)
+  cps=cps.slice(0,i+1);
+  // reset visuals up to this point
+  Object.keys(SIM.layout).forEach(n=>setNodeState(n,'idle'));
+  SIM.edges.forEach(([a,b])=>setEdgeActive(a,b,false));
+  refreshHITLVisual();
+  if(!finished)setNodeState(current,'active');else setNodeState('END','done');
+  renderCheckpoints();
+  document.getElementById('cpCount').textContent=cps.length;
+  document.getElementById('cpBadge').textContent='checkpoint '+i+' (replay)';
+  renderState({});
+  document.getElementById('interruptBox').classList.remove('show');
+  logLine('cp','time-travel','↻ replay từ checkpoint #'+i+' — node sau sẽ chạy lại');
+  setStatus('idle');
+}
+
+/* controls */
+function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;document.getElementById('simPlay').textContent='▶ Auto';}}
+document.getElementById('simStep').onclick=()=>{if(!paused)step();};
+document.getElementById('simPlay').onclick=()=>{
+  if(autoTimer){stopAuto();setStatus('idle');return;}
+  if(finished)initSim();
+  document.getElementById('simPlay').textContent='⏸ Pause';setStatus('running');
+  autoTimer=setInterval(()=>{if(finished||paused){stopAuto();return;}step();},1100);
+};
+document.getElementById('simReset').onclick=()=>{stopAuto();initSim();};
+document.getElementById('simHITL').onchange=refreshHITLVisual;
+
+/* ============================================================
+   NESTED SUBGRAPH EXPLORER — Section 14b
+============================================================ */
+(function(){
+
+/* ---- Data: 3-depth graph topology ---- */
+const GRAPHS = {
+  1: {
+    groups:[
+      {id:'main',label:'Main Graph',x:10,y:10,w:400,h:440,color:'teal'},
+    ],
+    nodes:[
+      {id:'START',   gid:'main', x:210, y:50,  w:80,  pill:true, label:'START'},
+      {id:'classify',gid:'main', x:210, y:115, w:115, label:'classify'},
+      {id:'research',gid:'main', x:210, y:195, w:140, label:'research (sub)', subgraph:true},
+      {id:'writer',  gid:'main', x:210, y:275, w:115, label:'writer'},
+      {id:'final',   gid:'main', x:210, y:355, w:115, label:'final'},
+      {id:'END',     gid:'main', x:210, y:415, w:80,  pill:true, label:'END'},
+    ],
+    edges:[
+      {from:'START',to:'classify'},
+      {from:'classify',to:'research'},
+      {from:'research',to:'writer'},
+      {from:'writer',to:'final'},
+      {from:'final',to:'END'},
+    ],
+    nodeInfo:{
+      START:   {scope:'MainState', desc:'Khởi tạo graph. Nhận user_query từ input.', depth:'Main'},
+      classify:{scope:'MainState', desc:'Phân loại intent từ user_query → ghi trường intent vào state.', depth:'Main'},
+      research:{scope:'MainState → ResearchState', desc:'Subgraph cấp 1: chứa toàn bộ pipeline tìm kiếm. Chia sẻ key retrieved_docs với MainState.', depth:'Main → Sub[1]'},
+      writer:  {scope:'MainState', desc:'Nhận retrieved_docs từ state, gọi LLM để sinh draft_answer.', depth:'Main'},
+      final:   {scope:'MainState', desc:'Định dạng, kiểm tra và ghi final_answer vào state.', depth:'Main'},
+      END:     {scope:'MainState', desc:'Graph kết thúc. final_answer sẵn sàng.', depth:'Main'},
+    },
+    runOrder:['START','classify','research','writer','final','END'],
+  },
+
+  2: {
+    groups:[
+      {id:'main',     label:'Main Graph',       x:10,  y:10,  w:400, h:155, color:'teal'},
+      {id:'research', label:'Research Subgraph (cấp 1)',x:25,y:178,w:370,h:195,color:'cyan'},
+    ],
+    nodes:[
+      {id:'START',     gid:'main',     x:210, y:40,  w:80,  pill:true, label:'START'},
+      {id:'classify',  gid:'main',     x:130, y:100, w:115, label:'classify'},
+      {id:'research_n',gid:'main',     x:290, y:100, w:130, label:'research (sub)', subgraph:true},
+      {id:'END',       gid:'main',     x:210, y:140, w:80,  pill:true, label:'END'},
+      {id:'r_START',   gid:'research', x:210, y:210, w:80,  pill:true, label:'START'},
+      {id:'rewrite',   gid:'research', x:140, y:268, w:110, label:'rewrite'},
+      {id:'retrieval', gid:'research', x:290, y:268, w:130, label:'retrieval (sub)', subgraph:true},
+      {id:'pack',      gid:'research', x:210, y:330, w:110, label:'pack'},
+      {id:'r_END',     gid:'research', x:210, y:350, w:80,  pill:true, label:'END'},
+    ],
+    edges:[
+      {from:'START',to:'classify'},
+      {from:'START',to:'research_n'},
+      {from:'classify',to:'END'},
+      {from:'research_n',to:'END'},
+      {from:'r_START',to:'rewrite'},
+      {from:'r_START',to:'retrieval'},
+      {from:'rewrite',to:'pack'},
+      {from:'retrieval',to:'pack'},
+      {from:'pack',to:'r_END'},
+    ],
+    nodeInfo:{
+      START:     {scope:'MainState',     desc:'Khởi tạo main graph.', depth:'Main'},
+      classify:  {scope:'MainState',     desc:'Classify chạy song song với research subgraph.', depth:'Main'},
+      research_n:{scope:'MainState',     desc:'Node đại diện cho Research Subgraph. LangGraph "nhảy vào" sub khi đến node này.', depth:'Main → Sub[1]'},
+      END:       {scope:'MainState',     desc:'Main graph kết thúc.', depth:'Main'},
+      r_START:   {scope:'ResearchState', desc:'Điểm vào của Research Subgraph (cấp 1).', depth:'Sub[1]'},
+      rewrite:   {scope:'ResearchState', desc:'Query rewrite: cải thiện câu hỏi trước khi tìm kiếm.', depth:'Sub[1]'},
+      retrieval: {scope:'ResearchState', desc:'Node gọi Retrieval Subgraph (cấp 2) bên trong Research.', depth:'Sub[1] → Sub[2]'},
+      pack:      {scope:'ResearchState', desc:'Gói kết quả tìm kiếm, chuẩn hóa format, ghi retrieved_docs.', depth:'Sub[1]'},
+      r_END:     {scope:'ResearchState', desc:'Research subgraph kết thúc, trả retrieved_docs về main graph.', depth:'Sub[1]'},
+    },
+    runOrder:['START','classify','research_n','r_START','rewrite','retrieval','pack','r_END','END'],
+  },
+
+  3: {
+    groups:[
+      {id:'main',      label:'Main Graph',          x:10,  y:8,   w:400, h:140, color:'teal'},
+      {id:'research',  label:'Research Subgraph',   x:22,  y:160, w:376, h:165, color:'cyan'},
+      {id:'retrieval', label:'Retrieval Subgraph',  x:35,  y:336, w:350, h:160, color:'violet'},
+    ],
+    nodes:[
+      {id:'START',       gid:'main',      x:210, y:33,  w:80,  pill:true, label:'START'},
+      {id:'classify',    gid:'main',      x:130, y:90,  w:110, label:'classify'},
+      {id:'research_n',  gid:'main',      x:295, y:90,  w:120, label:'research (sub)', subgraph:true},
+      {id:'END',         gid:'main',      x:210, y:133, w:80,  pill:true, label:'END'},
+      {id:'rs_START',    gid:'research',  x:210, y:186, w:80,  pill:true, label:'START'},
+      {id:'rewrite',     gid:'research',  x:135, y:245, w:110, label:'rewrite'},
+      {id:'retrieval_n', gid:'research',  x:295, y:245, w:120, label:'retrieval (sub)', subgraph:true},
+      {id:'rs_END',      gid:'research',  x:210, y:298, w:80,  pill:true, label:'END'},
+      {id:'rt_START',    gid:'retrieval', x:210, y:360, w:80,  pill:true, label:'START'},
+      {id:'search',      gid:'retrieval', x:135, y:420, w:95,  label:'search'},
+      {id:'rerank',      gid:'retrieval', x:290, y:420, w:95,  label:'rerank'},
+      {id:'rt_END',      gid:'retrieval', x:210, y:474, w:80,  pill:true, label:'END'},
+    ],
+    edges:[
+      {from:'START',to:'classify'},{from:'START',to:'research_n'},
+      {from:'classify',to:'END'},{from:'research_n',to:'END'},
+      {from:'rs_START',to:'rewrite'},{from:'rs_START',to:'retrieval_n'},
+      {from:'rewrite',to:'rs_END'},{from:'retrieval_n',to:'rs_END'},
+      {from:'rt_START',to:'search'},{from:'search',to:'rerank'},{from:'rerank',to:'rt_END'},
+    ],
+    nodeInfo:{
+      START:       {scope:'MainState',       desc:'Main graph bắt đầu. classify & research chạy song song.', depth:'Main'},
+      classify:    {scope:'MainState',       desc:'Classify chạy song song với research subgraph ở main graph.', depth:'Main'},
+      research_n:  {scope:'MainState',       desc:'Research Subgraph (cấp 1), bên trong lại chứa Retrieval Subgraph (cấp 2).', depth:'Main → Sub[1]'},
+      END:         {scope:'MainState',       desc:'Main graph kết thúc.', depth:'Main'},
+      rs_START:    {scope:'ResearchState',   desc:'Điểm vào Research Subgraph. rewrite & retrieval chạy song song.', depth:'Sub[1]'},
+      rewrite:     {scope:'ResearchState',   desc:'Rewrite query. Chạy song song với retrieval_n.', depth:'Sub[1]'},
+      retrieval_n: {scope:'ResearchState',   desc:'Wrapper node gọi Retrieval Subgraph (cấp 2). Map: user_query → query.', depth:'Sub[1] → Sub[2]'},
+      rs_END:      {scope:'ResearchState',   desc:'Research kết thúc, trả retrieved_docs cho main graph.', depth:'Sub[1]'},
+      rt_START:    {scope:'RetrievalState',  desc:'Điểm vào Retrieval Subgraph (cấp 2).', depth:'Sub[2]'},
+      search:      {scope:'RetrievalState',  desc:'Tìm kiếm vector DB / BM25. Trả raw_results vào state.', depth:'Sub[2]'},
+      rerank:      {scope:'RetrievalState',  desc:'Rerank bằng cross-encoder. Trả reranked_results.', depth:'Sub[2]'},
+      rt_END:      {scope:'RetrievalState',  desc:'Retrieval kết thúc. Wrapper node map reranked_results → retrieved_docs của ResearchState.', depth:'Sub[2]'},
+    },
+    runOrder:['START','classify','research_n','rs_START','rewrite','retrieval_n','rt_START','search','rerank','rt_END','rs_END','END'],
+  },
+};
+
+const GROUP_COLORS = {
+  teal:   {stroke:'rgba(39,224,196,.5)',  fill:'rgba(39,224,196,.06)',  label:'#27e0c4'},
+  cyan:   {stroke:'rgba(70,200,255,.5)',  fill:'rgba(70,200,255,.06)',  label:'#46c8ff'},
+  violet: {stroke:'rgba(157,140,255,.5)',fill:'rgba(157,140,255,.07)', label:'#9d8cff'},
+  amber:  {stroke:'rgba(255,194,75,.5)',  fill:'rgba(255,194,75,.06)',  label:'#ffc24b'},
+};
+const SCOPE_COLORS = {
+  'MainState':'#27e0c4','ResearchState':'#46c8ff',
+  'RetrievalState':'#9d8cff','RefinementState':'#ffc24b',
+};
+
+const NS2 = 'http://www.w3.org/2000/svg';
+let currentDepth = 1;
+let runAnim2 = null;
+let selectedNode2 = null;
+let nodeStates2 = {};
+
+function svgEl2(tag, attrs){
+  const el = document.createElementNS(NS2, tag);
+  for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+  return el;
+}
+
+const NODE_H2 = 30;
+
+function drawNested(depth){
+  const g = GRAPHS[depth];
+  if(!g) return;
+  const grpEl  = document.getElementById('nestedGroups');
+  const edgeEl = document.getElementById('nestedEdges');
+  const nodeEl = document.getElementById('nestedNodes');
+  grpEl.innerHTML=''; edgeEl.innerHTML=''; nodeEl.innerHTML='';
+  nodeStates2={};
+
+  // Adjust viewBox based on content
+  const maxY = Math.max(...g.nodes.map(n=>n.y+NODE_H2/2))+20;
+  const svg = document.getElementById('nestedSvg');
+  svg.setAttribute('viewBox',`0 0 420 ${Math.max(maxY,300)}`);
+
+  // Groups
+  (g.groups||[]).forEach(grp=>{
+    const c = GROUP_COLORS[grp.color];
+    const rect = svgEl2('rect',{x:grp.x,y:grp.y,width:grp.w,height:grp.h,rx:14,
+      fill:c.fill, stroke:c.stroke, 'stroke-width':'1.5', 'stroke-dasharray':'5 4'});
+    const lbl = svgEl2('text',{x:grp.x+14, y:grp.y+16, fill:c.label,
+      'font-size':'9.5', 'font-family':'JetBrains Mono', 'font-weight':'700',
+      'letter-spacing':'0.08em', opacity:'0.9'});
+    lbl.textContent = grp.label.toUpperCase();
+    grpEl.appendChild(rect); grpEl.appendChild(lbl);
+  });
+
+  function nodeRect2(n){
+    const h=NODE_H2, w=n.w||100;
+    return {x:n.x-w/2, y:n.y-h/2, w, h, cx:n.x, cy:n.y};
+  }
+
+  function edgeMarker(fromId, active){
+    if(active) return 'url(#nArrowActive)';
+    const fn = g.nodes.find(n=>n.id===fromId);
+    if(!fn) return 'url(#nArrow)';
+    const fg = (g.groups||[]).find(gr=>gr.id===fn.gid);
+    if(!fg) return 'url(#nArrow)';
+    if(fg.color==='cyan') return 'url(#nArrowSub)';
+    if(fg.color==='violet') return 'url(#nArrowDeep)';
+    return 'url(#nArrow)';
+  }
+
+  function edgeStroke(fromId){
+    const fn = g.nodes.find(n=>n.id===fromId);
+    if(!fn) return '#2a3a4d';
+    const fg = (g.groups||[]).find(gr=>gr.id===fn.gid);
+    if(!fg) return '#2a3a4d';
+    return GROUP_COLORS[fg.color]?.stroke||'#2a3a4d';
+  }
+
+  // Edges
+  g.edges.forEach(e=>{
+    const A=g.nodes.find(n=>n.id===e.from), B=g.nodes.find(n=>n.id===e.to);
+    if(!A||!B) return;
+    const rA=nodeRect2(A), rB=nodeRect2(B);
+    let d;
+    if(Math.abs(A.x-B.x)<6){
+      d=`M${rA.cx} ${rA.cy+NODE_H2/2} L${rB.cx} ${rB.cy-NODE_H2/2}`;
+    } else if(A.y===B.y){
+      d=`M${rA.cx+rA.w/2} ${rA.cy} L${rB.cx-rB.w/2} ${rB.cy}`;
+    } else {
+      const midY=(rA.cy+rB.cy)/2;
+      d=`M${rA.cx} ${rA.cy+NODE_H2/2} C${rA.cx} ${midY} ${rB.cx} ${midY} ${rB.cx} ${rB.cy-NODE_H2/2}`;
+    }
+    const path=svgEl2('path',{d,fill:'none',stroke:edgeStroke(e.from),'stroke-width':'1.5',
+      'marker-end':edgeMarker(e.from,false),opacity:'0.55'});
+    path.dataset.from=e.from; path.dataset.to=e.to;
+    path.setAttribute('class','nedge2');
+    edgeEl.appendChild(path);
+  });
+
+  // Nodes
+  g.nodes.forEach(n=>{
+    const r=nodeRect2(n);
+    nodeStates2[n.id]='idle';
+    const grpDef=(g.groups||[]).find(gr=>gr.id===n.gid);
+    const baseC=grpDef?GROUP_COLORS[grpDef.color]:{stroke:'#2a3a4d',fill:'#101926',label:'#9fb1c4'};
+
+    const group=svgEl2('g',{});
+    group.dataset.nid2=n.id;
+    group.style.cursor='pointer';
+
+    const shape=svgEl2('rect',{x:r.x,y:r.y,width:r.w,height:r.h,
+      rx:n.pill?NODE_H2/2:8,fill:'#0d1620',stroke:'#2a3a4d','stroke-width':'1.5'});
+    shape.setAttribute('class','nshape2');
+    group.appendChild(shape);
+
+    if(n.subgraph){
+      const bw=24,bh=9;
+      const badge=svgEl2('rect',{x:r.x+r.w-bw-2,y:r.y-1,width:bw,height:bh,rx:3,
+        fill:baseC.label,opacity:'0.2'});
+      const bTxt=svgEl2('text',{x:r.x+r.w-bw/2-2,y:r.y+7,'text-anchor':'middle',
+        fill:baseC.label,'font-size':'6.5','font-family':'JetBrains Mono','font-weight':'700'});
+      bTxt.textContent='SUB';
+      group.appendChild(badge); group.appendChild(bTxt);
+    }
+
+    const lines=n.label.split('(');
+    const mainLabel=lines[0].trim();
+    const subLabel=lines[1]?(lines[1].replace(')','').trim()):null;
+
+    if(!subLabel){
+      const txt=svgEl2('text',{x:r.cx,y:r.cy+4,'text-anchor':'middle',
+        fill:'#9fb1c4','font-size':'11','font-family':'JetBrains Mono','font-weight':'500'});
+      txt.textContent=n.label;
+      group.appendChild(txt);
+    } else {
+      const t1=svgEl2('text',{x:r.cx,y:r.cy-1,'text-anchor':'middle',
+        fill:'#9fb1c4','font-size':'10.5','font-family':'JetBrains Mono','font-weight':'500'});
+      t1.textContent=mainLabel;
+      const t2=svgEl2('text',{x:r.cx,y:r.cy+11,'text-anchor':'middle',
+        fill:baseC.label,'font-size':'8.5','font-family':'JetBrains Mono','font-weight':'600',opacity:'0.8'});
+      t2.textContent='('+subLabel+')';
+      group.appendChild(t1); group.appendChild(t2);
+    }
+
+    group.addEventListener('click',()=>selectNode2(n.id));
+    nodeEl.appendChild(group);
+  });
+}
+
+function setNestedState2(nid, st){
+  const g2=document.querySelector(`#nestedNodes g[data-nid2="${nid}"]`);
+  if(!g2) return;
+  const s=g2.querySelector('.nshape2');
+  const ts=g2.querySelectorAll('text');
+  nodeStates2[nid]=st;
+  if(st==='active'){
+    s.setAttribute('fill','#0d2e29');s.setAttribute('stroke','#27e0c4');s.setAttribute('stroke-width','2.5');
+    s.style.filter='drop-shadow(0 0 8px rgba(39,224,196,.8))';
+    ts.forEach(t=>t.setAttribute('fill','#27e0c4'));
+  } else if(st==='done'){
+    s.setAttribute('fill','#0f201c');s.setAttribute('stroke','#1d6b5e');s.setAttribute('stroke-width','1.5');
+    s.style.filter='none';
+    ts.forEach(t=>t.setAttribute('fill','#5fe0a0'));
+  } else {
+    s.setAttribute('fill','#0d1620');s.setAttribute('stroke','#2a3a4d');s.setAttribute('stroke-width','1.5');
+    s.style.filter='none';
+    ts.forEach(t=>{if(t.getAttribute('fill')==='#27e0c4'||t.getAttribute('fill')==='#5fe0a0')t.setAttribute('fill','#9fb1c4');});
+  }
+}
+
+function selectNode2(nid){
+  selectedNode2=nid;
+  const g=GRAPHS[currentDepth];
+  const info=g.nodeInfo?.[nid];
+  const nd=g.nodes.find(n=>n.id===nid);
+  const dc=document.getElementById('nestedDetailContent');
+  const sc=document.getElementById('nestedStateScope');
+  if(!info||!nd){dc.innerHTML='<span style="color:var(--txt-dim)">Không có thông tin.</span>';return;}
+
+  const DCOLS={'Main':'var(--teal)','Sub[1]':'var(--cyan)','Sub[2]':'var(--violet)','Sub[3]':'var(--amber)'};
+  const depthStr=info.depth.split(' → ').map(d=>`<span style="color:${DCOLS[d]||'var(--txt-mid)'}">${d}</span>`).join(' → ');
+  const st=nodeStates2[nid]||'idle';
+  const stCol=st==='active'?'#27e0c4':st==='done'?'#5fe0a0':'#647d96';
+  const displayLabel=nd.label.replace('(sub)','').trim();
+  dc.innerHTML=`
+    <div style="margin-bottom:7px"><span style="color:var(--txt-dim)">node: </span><span style="color:var(--amber)">${displayLabel}</span></div>
+    <div style="margin-bottom:7px"><span style="color:var(--txt-dim)">tầng: </span>${depthStr}</div>
+    <div style="margin-bottom:7px"><span style="color:var(--txt-dim)">trạng thái: </span><span style="color:${stCol}">${st}</span></div>
+    <div style="color:var(--txt-mid);font-size:11.5px;font-family:var(--body);line-height:1.6;margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${info.desc}</div>
+  `;
+
+  const scopeKey=info.scope.split(' → ').pop();
+  const SCOPE_LINES={
+    'MainState':['user_query','intent','retrieved_docs','final_answer'],
+    'ResearchState':['user_query','retrieved_docs','pack_result'],
+    'RetrievalState':['query','raw_results','reranked_results'],
+    'RefinementState':['draft','critique','final'],
+  };
+  const lines=SCOPE_LINES[scopeKey]||['(xem code)'];
+  const col=SCOPE_COLORS[scopeKey]||'var(--teal)';
+  sc.innerHTML=`<span style="color:${col}">${scopeKey}</span><br>`+
+    lines.map(l=>`&nbsp;&nbsp;<span style="color:var(--txt-mid)">${l}</span>`).join('<br>');
+}
+
+function logNested2(msg,color){
+  const el=document.getElementById('nestedLog');
+  const d=document.createElement('div');
+  d.style.cssText=`padding:2px 0;border-bottom:1px dashed var(--line);opacity:0;animation:slidein .3s forwards;color:${color||'var(--txt-dim)'};font-size:11px`;
+  d.textContent=msg;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+
+function runAnimation2(){
+  if(runAnim2) clearTimeout(runAnim2);
+  const g=GRAPHS[currentDepth];
+  if(!g) return;
+  const order=g.runOrder;
+  g.nodes.forEach(n=>setNestedState2(n.id,'idle'));
+  document.getElementById('nestedLog').innerHTML='';
+
+  const DCOLS={'Main':'#27e0c4','Sub[1]':'#46c8ff','Sub[2]':'#9d8cff','Sub[3]':'#ffc24b'};
+
+  function runStep(i){
+    if(i>=order.length){
+      const last=order[order.length-1];
+      if(last) setNestedState2(last,'done');
+      logNested2('✓ hoàn thành','#5fe0a0');
+      return;
+    }
+    const nid=order[i];
+    if(i>0) setNestedState2(order[i-1],'done');
+    setNestedState2(nid,'active');
+    const info=g.nodeInfo?.[nid];
+    const depth=info?.depth||'Main';
+    const deepest=depth.split(' → ').pop();
+    const col=DCOLS[deepest]||'var(--txt-dim)';
+    const nd=g.nodes.find(n=>n.id===nid);
+    const displayLabel=nd?.label?.replace('(sub)','').trim()||nid;
+    logNested2(`[${depth}] ${displayLabel}`,col);
+    if(selectedNode2===nid) selectNode2(nid);
+    runAnim2=setTimeout(()=>runStep(i+1),600);
+  }
+  runStep(0);
+}
+
+function setDepth2(d){
+  currentDepth=d;
+  [1,2,3].forEach(i=>{
+    const b=document.getElementById('depth'+i+'Btn');
+    b.style.borderColor=i===d?'var(--teal)':'';
+    b.style.color=i===d?'var(--teal)':'';
+    b.style.background=i===d?'rgba(39,224,196,.08)':'';
+  });
+  drawNested(d);
+  document.getElementById('nestedLog').innerHTML='<span style="color:var(--txt-dim);font-size:11px">chờ chạy…</span>';
+  document.getElementById('nestedDetailContent').innerHTML='← Bấm vào một node<br>để xem chi tiết';
+  document.getElementById('nestedStateScope').innerHTML=
+    '<span style="color:var(--teal)">MainState</span><br>&nbsp;user_query<br>&nbsp;final_answer<br>&nbsp;retrieved_docs';
+}
+
+[1,2,3].forEach(i=>{
+  document.getElementById('depth'+i+'Btn').addEventListener('click',()=>setDepth2(i));
+});
+document.getElementById('nestedReset').addEventListener('click',()=>{
+  if(runAnim2) clearTimeout(runAnim2);
+  setDepth2(currentDepth);
+});
+document.getElementById('nestedAnimate').addEventListener('click',runAnimation2);
+
+setDepth2(1);
+
+})();
+
+initSim();
+</script>
+</body>
+</html>
