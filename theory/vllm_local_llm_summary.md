@@ -540,6 +540,12 @@ KV cache tăng theo:
 number_of_concurrent_requests × context_length × model_size_properties
 ```
 
+```text
+⚠️ Công thức này chỉ đúng với model FULL ATTENTION thuần.
+   Model hybrid (mamba/sliding window + full) có phần bộ nhớ KHÔNG tăng theo
+   context length — xem §11.6.
+```
+
 ## 11.2. KV cache là gì?
 
 KV cache lưu key/value attention của token trước đó để sinh token tiếp theo nhanh hơn.
@@ -593,6 +599,149 @@ Nếu còn dư VRAM:
 - dùng tensor parallel để giải phóng VRAM mỗi GPU cho KV cache
 ```
 
+## 11.6. Model hybrid: công thức KV cache ở trên không còn đúng
+
+> Toàn bộ §11.1–§11.5 mô tả **full attention thuần** — mọi layer đều lưu K/V cho mọi
+> token, nên bộ nhớ tăng tuyến tính theo `context × concurrency`. Nhiều model hiện nay
+> **không** như vậy nữa.
+
+### Model hybrid là gì?
+
+Model hybrid trộn **nhiều loại attention trong cùng một model**. vLLM chia làm 3 nhóm:
+
+| Kiểu trộn | Model ví dụ |
+|---|---|
+| Sliding window + full attention | gpt-oss, Gemma 2/3, Ministral, Cohere |
+| Mamba/SSM + full attention | Jamba, Bamba, MiniMax, Granite 4 Hybrid, Falcon-H1, Qwen3-Next, OLMo Hybrid |
+| Local chunked attention + full | Llama 4 |
+
+### Hệ quả về bộ nhớ
+
+Đây mới là chỗ quan trọng — mỗi loại layer cấp phát khác nhau:
+
+```text
+Full attention layer   → giữ slot cho MỌI token
+                         → tuyến tính theo context length
+
+Sliding window layer   → chỉ giữ sliding_window_size token gần nhất
+                         → HẰNG SỐ, không phụ thuộc context
+
+Mamba / linear layer   → state có kích thước CỐ ĐỊNH cho mỗi sequence
+                         → HẰNG SỐ, không phụ thuộc context
+```
+
+Nên với model hybrid:
+
+```text
+bộ nhớ ≈ (phần tuyến tính, CHỈ các full attention layer)
+       + (phần hằng số, các layer sliding window / mamba)
+```
+
+Ý nghĩa thực tế: một model hybrid có 10 full layer + 20 sliding window layer thì
+context dài **rẻ hơn nhiều** so với model full attention cùng số layer. Đây chính là lý
+do các model context dài gần đây đều đi theo hướng hybrid.
+
+Hai điểm dễ hiểu sai, suy ra thẳng từ công thức trên:
+
+```text
+1. Sliding window KHÔNG tiết kiệm gì cho tới khi context vượt cửa sổ.
+   Khi context ≤ sliding_window_size, layer SW vẫn giữ đủ mọi token
+   → tốn ĐÚNG BẰNG full attention.
+   Benchmark hybrid-SW ở context ngắn rồi kết luận "chẳng tiết kiệm bao nhiêu"
+   là sai phương pháp.
+
+2. Mamba có phần hằng số, nên ở context RẤT ngắn nó tốn HƠN full attention.
+   Điểm hoà vốn = mamba_state_bytes / (2 × kv_heads × head_dim × kv_bytes).
+   Với Qwen2.5-7B + state 128 KiB/layer thì ≈ 64 token — nhỏ tới mức
+   không đáng quan tâm, nhưng nó cho thấy đúng bản chất của hybrid:
+   đánh đổi một CHI PHÍ CỐ ĐỊNH để lấy ĐỘ DỐC THẤP HƠN.
+```
+
+> Bản HTML tương tác có mục **11+ · Full vs Hybrid** vẽ ba đường này theo context
+> (0 → 128k) để thấy trực tiếp chỗ đường SW bẻ gãy tại mốc cửa sổ.
+
+### vLLM xử lý thế nào — Hybrid KV Cache Manager
+
+Vấn đề kỹ thuật: vLLM chỉ có **một memory pool với một page size duy nhất**, trong khi
+các loại layer cần lượng block khác nhau. Cách giải:
+
+```text
+1. Chia layer thành các KV Cache Group
+   - trong một group: cùng loại attention → cùng số block cần cấp
+   - giữa các group: BẮT BUỘC cùng page size
+2. Cấp số block khác nhau cho từng group theo loại attention
+```
+
+Với mamba, state của một layer mamba lớn hơn `kv_hidden_size` của attention rất nhiều,
+nên vLLM phải:
+
+```text
+1. Tăng block_size của attention layer cho tới khi
+   block_size × kv_hidden_size_attn ≥ state_size_mamba
+2. Pad state mamba lên cho khớp page size
+```
+
+```text
+⚠️ Điều này có thể đẩy block_size của attention layer lên >400 token.
+   Nếu thấy block size lạ trong log của model hybrid mamba thì đó là lý do —
+   không phải bug. vLLM ghi nhận đây là điểm còn phải tối ưu.
+```
+
+### Giới hạn hiện tại cần biết
+
+```text
+HybridKVCacheCoordinator chỉ hỗ trợ ĐÚNG 2 loại: full attention + X.
+  - KHÔNG hỗ trợ model không có full attention layer nào (pure mamba/linear)
+  - KHÔNG hỗ trợ model có >2 loại attention
+Rơi vào các trường hợp đó thì phải TẮT prefix caching để dùng
+KVCacheCoordinatorNoPrefixCache.
+```
+
+Prefix caching cũng khác theo loại layer:
+
+```text
+Full attention  → cache hit đòi hỏi TẤT CẢ token còn trong cache
+                  (quét trái → phải, dừng khi miss)
+Sliding window  → cache hit chỉ cần sliding_window_size - 1 token CUỐI
+                  (quét phải → trái, dừng khi khớp)
+```
+
+Với model full + sliding window, vLLM lấy **giao** của hai kết quả đó.
+
+### Các flag liên quan
+
+```bash
+--mamba-block-size N        # block size cho mamba cache, phải là bội số của 8
+--mamba-cache-dtype         # dtype cho cả conv state và ssm state (mặc định auto)
+--mamba-ssm-cache-dtype     # dtype riêng cho ssm state
+--mamba-cache-mode          # none | all | align
+--prefix-match-unit N       # ranh giới token nhỏ nhất mà prefix cache hit có thể rơi vào
+```
+
+`--mamba-cache-mode`:
+
+```text
+none  → khi tắt prefix caching
+all   → cache state mamba ở mọi token vị trí i × block_size (mặc định khi bật
+        prefix caching, với model hỗ trợ)
+align → chỉ cache state của token cuối mỗi scheduler step, và khi token ở vị trí
+        i × block_size
+```
+
+`--prefix-match-unit` hữu ích đúng cho tình huống hybrid: block vật lý của model hybrid
+có thể lên tới cả nghìn token, đặt unit nhỏ hơn (vd 32) cho phép cache hit rơi vào giữa
+block, miễn `block_size` của mọi group chia hết cho nó.
+
+### Điều chỉnh lại tư duy tuning
+
+```text
+Full attention  → giảm max_model_len là đòn bẩy MẠNH NHẤT để cứu OOM.
+Hybrid          → giảm max_model_len giúp ÍT hơn, vì phần mamba/sliding window
+                  không giảm theo context. Đổi lại chạy context dài rẻ hơn nhiều.
+                  Muốn cứu OOM thì giảm max_num_seqs (số sequence đồng thời)
+                  thường hiệu quả hơn, vì state hằng số được cấp THEO SEQUENCE.
+```
+
 ---
 
 # 12. Batching, throughput và latency
@@ -616,6 +765,33 @@ vLLM có scheduler cho phép nhiều request được batch động trong quá t
 - chatbot nhiều user
 - agent nhiều request
 - batch nhiều prompt
+```
+
+## 12.3. Engine V1 và những thứ đã bật sẵn
+
+Engine **V1** là engine mặc định của vLLM hiện nay (đã thay thế V0). Nhiều tối ưu
+trước đây phải bật tay thì nay đã mặc định:
+
+```text
+Automatic prefix caching
+  → nhiều request dùng chung system prompt/few-shot prefix thì KV cache
+    của phần prefix được tái sử dụng, giảm mạnh time-to-first-token.
+  → cực hợp multi-agent: các agent dùng chung một system prompt lớn.
+
+Chunked prefill
+  → prompt dài bị cắt thành chunk, xen kẽ với decode của request khác,
+    nên một request context dài không "chiếm" GPU làm request khác chờ.
+
+Disaggregated prefill/decode
+  → scheduler xếp lịch prefill và decode độc lập nhau.
+```
+
+Ý nghĩa thực tế với hệ multi-agent:
+
+```text
+- Đặt phần cố định (system prompt, tool schema) lên ĐẦU prompt
+  → prefix cache hit cao → rẻ và nhanh hơn nhiều.
+- Phần thay đổi (state, evidence) đặt xuống cuối.
 ```
 
 ## 12.3. Khi nào cần tune batching?
@@ -750,15 +926,16 @@ Khi chọn quantization:
 
 # 15. Structured Outputs / Guided Decoding
 
-vLLM hỗ trợ structured outputs/guided decoding trong OpenAI-compatible server.
+vLLM hỗ trợ structured outputs trong OpenAI-compatible server, backend mặc định là `auto` (tự chọn giữa `xgrammar` / `guidance`).
 
 Structured output giúp ép model sinh theo format:
 
 ```text
-- JSON schema
-- regex
-- grammar
-- choices
+- JSON schema  → structured_outputs.json
+- regex        → structured_outputs.regex
+- grammar EBNF → structured_outputs.grammar
+- choices      → structured_outputs.choice
+- structural_tag
 ```
 
 Dùng khi cần output máy đọc được:
@@ -770,41 +947,104 @@ Dùng khi cần output máy đọc được:
 - tool arguments
 ```
 
-Ví dụ ý tưởng request JSON schema:
+## 15.1. ⚠️ API cũ `guided_*` đã bị xóa
+
+Các field sau **đã bị gỡ khỏi vLLM từ v0.12.0**. Nếu code cũ còn dùng, phải đổi:
+
+| API cũ (đã xóa) | API hiện tại |
+|---|---|
+| `guided_json` | `{"structured_outputs": {"json": ...}}` |
+| `guided_regex` | `{"structured_outputs": {"regex": ...}}` |
+| `guided_choice` | `{"structured_outputs": {"choice": ...}}` |
+| `guided_grammar` | `{"structured_outputs": {"grammar": ...}}` |
+| `guided_whitespace_pattern` | `{"structured_outputs": {"whitespace_pattern": ...}}` |
+| `structural_tag` | `{"structured_outputs": {"structural_tag": ...}}` |
+| `guided_decoding_backend` | bỏ hẳn field này (dùng `--structured-outputs-config.backend` lúc serve) |
+
+Offline inference dùng `StructuredOutputsParams(json=...)` thay vì `guided_json=...`.
+
+## 15.2. JSON schema qua `response_format` (khuyến nghị)
+
+Đây là cách chuẩn OpenAI, portable nhất — đổi từ vLLM sang provider khác không phải sửa code:
 
 ```python
 from openai import OpenAI
+from pydantic import BaseModel
 
 client = OpenAI(
     base_url="http://localhost:8000/v1",
     api_key="EMPTY",
 )
 
+class Contact(BaseModel):
+    name: str
+    email: str
+
 response = client.chat.completions.create(
     model="local-qwen",
     messages=[
         {"role": "user", "content": "Extract name and email from: John, john@example.com"}
     ],
-    extra_body={
-        "guided_json": {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string"},
-                "email": {"type": "string"}
-            },
-            "required": ["name", "email"]
-        }
-    }
+    response_format={
+        "type": "json_schema",
+        "json_schema": {
+            "name": "contact",
+            "schema": Contact.model_json_schema(),
+        },
+    },
 )
 
 print(response.choices[0].message.content)
 ```
 
+## 15.3. Các mode khác qua `extra_body`
+
+`choice` — phân loại, ép output nằm trong tập cho trước:
+
+```python
+completion = client.chat.completions.create(
+    model="local-qwen",
+    messages=[
+        {"role": "user", "content": "Classify this sentiment: vLLM is wonderful!"}
+    ],
+    extra_body={"structured_outputs": {"choice": ["positive", "negative"]}},
+)
+```
+
+`regex`:
+
+```python
+completion = client.chat.completions.create(
+    model="local-qwen",
+    messages=[{"role": "user", "content": "Generate an example email address."}],
+    extra_body={"structured_outputs": {"regex": r"\w+@\w+\.com\n"}, "stop": ["\n"]},
+)
+```
+
+`grammar` — EBNF, dùng khi cần ép cả một ngôn ngữ (ví dụ SQL rút gọn):
+
+```python
+simplified_sql_grammar = """
+    root ::= select_statement
+    select_statement ::= "SELECT " column " from " table " where " condition
+    column ::= "col_1 " | "col_2 "
+    table ::= "table_1 " | "table_2 "
+    condition ::= column "= " number
+    number ::= "1 " | "2 "
+"""
+
+completion = client.chat.completions.create(
+    model="local-qwen",
+    messages=[{"role": "user", "content": "Generate an SQL query..."}],
+    extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}},
+)
+```
+
 Lưu ý:
 
 ```text
-- cú pháp extra_body có thể thay đổi theo version vLLM
-- kiểm tra docs/version đang dùng
+- cú pháp regex phụ thuộc backend (xgrammar/guidance/outlines dùng Rust-style regex)
+- nên mô tả schema trong prompt, không chỉ ép bằng backend → kết quả tốt hơn nhiều
 - structured output tốt cho agent/router/validator
 ```
 
@@ -1001,6 +1241,61 @@ Production có thể tách:
 - VLM/OCR riêng
 ```
 
+## 19.4. Bật tool calling (bắt buộc nếu agent tự gọi tool)
+
+Mặc định vLLM **không** bật auto tool choice. Nếu chỉ `vllm serve` bình thường rồi
+gọi `llm.bind_tools(...)` hay `create_agent(...)`, model sẽ không trả `tool_calls`
+đúng chuẩn OpenAI. Cần 2 cờ khi serve:
+
+```bash
+vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --enable-auto-tool-choice \
+  --tool-call-parser llama3_json \
+  --chat-template examples/tool_chat_template_llama3.1_json.jinja
+```
+
+```text
+--enable-auto-tool-choice  → cho phép tool_choice="auto"
+--tool-call-parser         → parser tách tool call ra khỏi text, PHẢI khớp họ model
+--chat-template            → một số model cần template riêng cho tool
+--tool-parser-plugin       → (tùy chọn) đăng ký parser tự viết
+```
+
+Parser theo họ model (tên truyền vào `--tool-call-parser`):
+
+| Họ model | Parser |
+|---|---|
+| Qwen (Qwen2.5/Qwen3), Hermes/NousResearch | `hermes` |
+| Qwen3-Coder | `qwen3_xml` |
+| Llama 3.1/3.2 | `llama3_json` |
+| Llama 4 | `llama4_pythonic` |
+| Mistral | `mistral` |
+| DeepSeek-V3 / V3.1 | `deepseek_v3` / `deepseek_v31` |
+| GLM-4.5 / GLM-4.7 | `glm45` / `glm47` |
+| Kimi-K2 | `kimi_k2` |
+| OpenAI OSS | `openai` |
+| IBM Granite 4 | `granite4` |
+
+Các giá trị `tool_choice` được hỗ trợ:
+
+```text
+"auto"      → model tự quyết (cần --enable-auto-tool-choice)
+"required"  → bắt buộc sinh ít nhất 1 tool call (ép bằng structured outputs)
+"none"      → không sinh tool call
+{"type": "function", "function": {"name": "..."}}  → named function calling
+```
+
+Điểm cần nhớ về mức độ ràng buộc schema:
+
+```text
+named function / "required" → arguments ĐƯỢC ép đúng JSON schema
+"auto"                      → chỉ ép khi tool khai báo strict: true,
+                              ngược lại tool call được trích từ text tự do
+```
+
+Nghĩa là với `tool_choice="auto"`, harness vẫn phải validate lại arguments —
+đúng với nguyên tắc "không tin output của model" trong tài liệu Agent Harness.
+
 ---
 
 # 20. Production checklist
@@ -1142,15 +1437,49 @@ Cách xử lý:
 
 ## 21.4. Output có thinking process
 
-Nếu model trả “Thinking Process”, xử lý ở prompt:
+Với model reasoning (Qwen3, DeepSeek-R1, GLM-4.5, MiniMax-M2...), cách đúng **không phải**
+là năn nỉ trong prompt, mà là để server tách phần suy nghĩ ra field riêng bằng
+`--reasoning-parser`:
+
+```bash
+vllm serve deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B \
+  --reasoning-parser deepseek_r1
+```
+
+Khi đó response có thêm field `reasoning` tách khỏi `content`:
+
+```python
+response = client.chat.completions.create(model=model, messages=messages)
+
+print(response.choices[0].message.reasoning)  # phần suy nghĩ
+print(response.choices[0].message.content)    # câu trả lời cuối
+```
+
+```text
+Lưu ý: field này trước đây tên `reasoning_content`, nay đổi thành `reasoning`.
+```
+
+Parser theo họ model: `deepseek_r1` (R1, QwQ-32B), `qwen3`, `glm45`,
+`deepseek_v3`, `granite`, `hunyuan_a13b`, `minimax_m2_append_think`, `gemma4`,
+`cohere_command3`, `ernie45`.
+
+Bật/tắt thinking tùy model, truyền qua `chat_template_kwargs`:
+
+```python
+# Qwen3: thinking BẬT mặc định, muốn tắt:
+extra_body={"chat_template_kwargs": {"enable_thinking": False}}
+
+# Granite / DeepSeek-V3.1: thinking TẮT mặc định, muốn bật:
+extra_body={"chat_template_kwargs": {"thinking": True}}
+```
+
+Chỉ khi model không phải reasoning model mà vẫn "lảm nhảm" phân tích thì mới xử lý ở prompt:
 
 ```text
 Do not include analysis.
 Do not include thinking process.
 Return only final answer.
 ```
-
-Hoặc dùng model/config tắt thinking nếu model hỗ trợ.
 
 ## 21.5. JSON không đúng schema
 
@@ -1314,8 +1643,18 @@ vLLM là cầu nối biến LLM local thành một server inference hiệu quả
 - Optimization and Tuning: https://docs.vllm.ai/en/stable/configuration/optimization/
 - Parallelism and Scaling: https://docs.vllm.ai/en/stable/serving/parallelism_scaling/
 - Structured Outputs: https://docs.vllm.ai/en/stable/features/structured_outputs/
+- Tool Calling: https://docs.vllm.ai/en/latest/features/tool_calling/
+- Reasoning Outputs: https://docs.vllm.ai/en/latest/features/reasoning_outputs/
+- Hybrid KV Cache Manager (design): https://docs.vllm.ai/en/latest/design/hybrid_kv_cache_manager/
+- Paged Attention (design): https://docs.vllm.ai/en/latest/design/paged_attention/
 - vLLM GitHub: https://github.com/vllm-project/vllm
 
 ---
 
-*Cập nhật tài liệu: 2026-06-03*
+*Cập nhật tài liệu: 2026-08-03 — đối chiếu docs vLLM v0.26.0*
+
+*Thay đổi so với bản 2026-06-03: §15 viết lại theo `structured_outputs`/`response_format`
+(API `guided_*` đã bị xóa từ v0.12.0); thêm §19.4 tool calling; §21.4 viết lại theo
+`--reasoning-parser`; thêm §12.3 về engine V1; thêm §11.6 về model hybrid
+(mamba/sliding window + full attention) và Hybrid KV Cache Manager — công thức KV cache
+ở §11.1 chỉ đúng cho full attention thuần.*

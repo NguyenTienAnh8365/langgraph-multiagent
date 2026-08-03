@@ -179,6 +179,25 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border:none;border-ra
 .vnum{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--panel)}
 .vnum .l{font-family:var(--mono);font-size:10.5px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.05em}
 .vnum .v{font-family:var(--disp);font-weight:700;font-size:19px;margin-top:2px}
+.hy-wrap{border:1px solid var(--line);border-radius:13px;background:#070605;padding:16px 16px 10px}
+.hy-svg{width:100%;height:auto;display:block;font-family:var(--body)}
+.hy-grid{stroke:#231c15;stroke-width:1}
+.hy-axis{stroke:#2f2519;stroke-width:1}
+.hy-tick{fill:#8a7964;font-size:11px;font-family:var(--mono)}
+.hy-atitle{fill:#c2b3a0;font-size:11.5px;font-weight:600}
+.hy-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hy-cross{stroke:#4a3b2a;stroke-width:1}
+.hy-dot{stroke:#070605;stroke-width:2}
+.hy-endlbl{fill:#c2b3a0;font-size:11.5px;font-weight:600}
+.hy-legend{display:flex;flex-wrap:wrap;gap:16px;margin:12px 2px 0;font-size:13px;color:var(--txt-mid)}
+.hy-legend span{display:flex;align-items:center;gap:7px}
+.hy-legend i{width:15px;height:3px;border-radius:2px;flex:none}
+.hy-tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:9px 11px;font-size:12.5px;color:var(--txt-mid);box-shadow:0 12px 30px -12px #000;white-space:nowrap;z-index:5}
+.hy-tip b{color:var(--txt)}
+.hy-tip .r{display:flex;align-items:center;gap:7px;margin-top:4px}
+.hy-tip .r i{width:9px;height:9px;border-radius:50%;flex:none}
+.hy-tbl{display:none}
+.hy-tbl.on{display:table}
 .vsugg{margin-top:14px;border:1px dashed var(--line-2);border-radius:10px;padding:12px 15px;font-size:13.5px;color:var(--txt-mid)}
 .vsugg b{color:var(--amber)}
 
@@ -282,11 +301,13 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border:none;border-ra
       <div class="grp">Cấu hình &amp; tài nguyên</div>
       <a href="#s10"><span class="num">10</span> Tham số serving</a>
       <a href="#s11"><span class="num">11</span> VRAM &amp; KV cache</a>
+      <a href="#s11b"><span class="num">11+</span> Full vs Hybrid</a>
       <a href="#s12"><span class="num">12</span> Batching</a>
       <a href="#s13"><span class="num">13</span> Parallelism</a>
       <a href="#s14"><span class="num">14</span> Quantization</a>
       <div class="grp">Tính năng</div>
       <a href="#s15"><span class="num">15</span> Structured outputs</a>
+      <a href="#s15b"><span class="num">15+</span> Tool calling</a>
       <a href="#s16"><span class="num">16</span> LoRA</a>
       <a href="#s17"><span class="num">17</span> Multimodal</a>
       <a href="#s18"><span class="num">18</span> Streaming</a>
@@ -536,6 +557,23 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
                 <input type="range" id="vSeq" min="1" max="128" step="1" value="8"></div>
               <div class="field"><label>--block-size</label>
                 <select id="vBlock"><option value="8">8 tokens</option><option value="16" selected>16 tokens</option><option value="32">32 tokens</option></select></div>
+              <div class="field"><label>Kiến trúc attention</label>
+                <select id="vArch">
+                  <option value="full" selected>Full attention thuần</option>
+                  <option value="sw">Hybrid · sliding window + full</option>
+                  <option value="mamba">Hybrid · mamba/linear + full</option>
+                </select></div>
+              <div class="field" id="fRatio" style="display:none"><label>Tỉ lệ layer hiệu quả : full</label>
+                <select id="vRatio">
+                  <option value="1">1 : 1 &nbsp;— Gemma-2</option>
+                  <option value="3" selected>3 : 1 &nbsp;— Llama 4 (local:full)</option>
+                  <option value="5">5 : 1 &nbsp;— ~Gemma-3-27B (52 sw : 10 full)</option>
+                  <option value="7">7 : 1 &nbsp;— kiểu Jamba (mamba dày)</option>
+                </select></div>
+              <div class="field" id="fSw" style="display:none"><label><span>sliding_window_size</span><b id="vSwLbl">1024</b></label>
+                <input type="range" id="vSw" min="256" max="8192" step="256" value="1024"></div>
+              <div class="field" id="fMamba" style="display:none"><label><span>mamba state / layer / seq</span><b id="vMambaLbl">128 KiB</b></label>
+                <input type="range" id="vMamba" min="8" max="1024" step="8" value="128"></div>
               <div class="field"><label><span>runtime reserve / activations</span><b id="vReserveLbl">2.0 GiB</b></label>
                 <input type="range" id="vReserve" min="0.5" max="8" step="0.1" value="2.0"></div>
               <div class="field"><label><span>--gpu-memory-utilization</span><b id="vUtilLbl">0.90</b></label>
@@ -557,8 +595,10 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
                   <div class="vnum"><div class="l">KV cần worst-case</div><div class="v" id="nKv" style="color:var(--lime)">–</div></div>
                   <div class="vnum"><div class="l">Tổng dùng / GPU</div><div class="v" id="nTotal">–</div></div>
                   <div class="vnum"><div class="l">KV budget / GPU</div><div class="v" id="nKvAvail" style="color:var(--sky)">–</div></div>
-                  <div class="vnum"><div class="l">KV / token / GPU</div><div class="v" id="nKvTok" style="color:var(--violet)">–</div></div>
+                  <div class="vnum"><div class="l" id="lKvTok">KV / token / GPU</div><div class="v" id="nKvTok" style="color:var(--violet)">–</div></div>
                   <div class="vnum"><div class="l">Token capacity</div><div class="v" id="nTokCap" style="color:var(--green)">–</div></div>
+                  <div class="vnum"><div class="l">Phần hằng số / seq</div><div class="v" id="nConst" style="color:var(--magenta)">–</div></div>
+                  <div class="vnum"><div class="l">So với full attention</div><div class="v" id="nSave" style="color:var(--sky)">–</div></div>
                 </div>
                 <div class="vsugg" id="vSugg"></div>
               </div>
@@ -567,6 +607,112 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
         </div>
       </div>
       <div class="callout warn"><strong>Khi OOM, thử theo thứ tự:</strong> giảm <code>max-model-len</code> → giảm <code>max-num-seqs</code> → giảm <code>max-num-batched-tokens</code> → nếu nghẽn KV thì thử <code>--kv-cache-dtype fp8</code> → nếu weights quá lớn thì dùng quantized model/model nhỏ hơn → tăng <code>tensor-parallel-size</code> (nếu có nhiều GPU).</div>
+
+      <h4>Model hybrid — công thức ở trên không còn đúng</h4>
+      <div class="callout warn">Tất cả phần trên mô tả <strong>full attention thuần</strong>: mọi layer lưu K/V cho mọi token nên bộ nhớ tăng tuyến tính theo <code>context × concurrency</code>. Nhiều model hiện nay <strong>không</strong> như vậy nữa.</div>
+
+      <p class="sec-intro" style="margin-top:0">Model <strong>hybrid</strong> trộn nhiều loại attention trong cùng một model. vLLM chia làm 3 nhóm:</p>
+      <table class="tbl">
+        <tr><th>Kiểu trộn</th><th>Model ví dụ</th></tr>
+        <tr><td>sliding window + full</td><td>gpt-oss, Gemma 2/3, Ministral, Cohere</td></tr>
+        <tr><td>Mamba/SSM + full</td><td>Jamba, Bamba, MiniMax, Granite 4 Hybrid, Falcon-H1, Qwen3-Next, OLMo Hybrid</td></tr>
+        <tr><td>local chunked attention + full</td><td>Llama 4</td></tr>
+      </table>
+
+      <p><strong>Hệ quả về bộ nhớ</strong> — mỗi loại layer cấp phát khác nhau:</p>
+      <div class="grid3">
+        <div class="card"><h5 style="color:var(--rose)">Full attention layer</h5><p style="margin:0">Giữ slot cho <strong>mọi</strong> token &rarr; <strong>tuyến tính</strong> theo context length.</p></div>
+        <div class="card"><h5 style="color:var(--green)">Sliding window layer</h5><p style="margin:0">Chỉ giữ <code>sliding_window_size</code> token gần nhất &rarr; <strong>hằng số</strong>.</p></div>
+        <div class="card"><h5 style="color:var(--green)">Mamba / linear layer</h5><p style="margin:0">State kích thước <strong>cố định</strong> cho mỗi sequence &rarr; <strong>hằng số</strong>.</p></div>
+      </div>
+      <div class="code"><pre class="txt">bộ nhớ ≈ (phần tuyến tính, CHỈ các full attention layer)
+       + (phần hằng số, các layer sliding window / mamba)</pre></div>
+      <div class="callout">Một model hybrid 10 full + 20 sliding window thì <strong>context dài rẻ hơn nhiều</strong> so với model full attention cùng số layer. Đây chính là lý do các model context dài gần đây đều đi theo hướng hybrid.</div>
+
+      <h4>vLLM xử lý thế nào — Hybrid KV Cache Manager</h4>
+      <p class="sec-intro" style="margin-top:0">Vấn đề kỹ thuật: vLLM chỉ có <strong>một memory pool với một page size duy nhất</strong>, trong khi các loại layer cần lượng block khác nhau.</p>
+      <div class="code"><pre class="txt">1. Chia layer thành các KV Cache Group
+   - trong một group: cùng loại attention → cùng số block cần cấp
+   - giữa các group: BẮT BUỘC cùng page size
+2. Cấp số block khác nhau cho từng group theo loại attention</pre></div>
+      <p>Với mamba, state một layer lớn hơn <code>kv_hidden_size</code> của attention rất nhiều, nên vLLM phải tăng <code>block_size</code> của attention layer cho tới khi <code>block_size × kv_hidden_size_attn &ge; state_size_mamba</code>, rồi pad state mamba cho khớp page size.</p>
+      <div class="callout warn">Điều này có thể đẩy <code>block_size</code> của attention layer lên <strong>&gt;400 token</strong>. Thấy block size lạ trong log của model hybrid mamba thì đó là lý do — không phải bug. vLLM ghi nhận đây là điểm còn phải tối ưu.</div>
+
+      <h4>Giới hạn hiện tại cần biết</h4>
+      <div class="callout warn"><code>HybridKVCacheCoordinator</code> chỉ hỗ trợ <strong>đúng 2 loại</strong>: full attention + X. Không hỗ trợ model <em>không có</em> full attention layer nào (pure mamba/linear), cũng không hỗ trợ model có &gt;2 loại attention. Rơi vào các trường hợp đó thì phải <strong>tắt prefix caching</strong>.</div>
+      <table class="tbl">
+        <tr><th>Loại layer</th><th>Điều kiện prefix cache hit</th></tr>
+        <tr><td>Full attention</td><td><strong>Tất cả</strong> token còn trong cache — quét trái &rarr; phải, dừng khi miss</td></tr>
+        <tr><td>Sliding window</td><td>Chỉ cần <code>sliding_window_size - 1</code> token <strong>cuối</strong> — quét phải &rarr; trái, dừng khi khớp</td></tr>
+      </table>
+      <p>Với model full + sliding window, vLLM lấy <strong>giao</strong> của hai kết quả đó.</p>
+
+      <h4>Các flag liên quan</h4>
+      <div class="code"><pre class="lang-bash">--mamba-block-size N        # block size cho mamba cache, phải là bội số của 8
+--mamba-cache-dtype         # dtype cho cả conv state và ssm state (mặc định auto)
+--mamba-ssm-cache-dtype     # dtype riêng cho ssm state
+--mamba-cache-mode          # none | all | align
+--prefix-match-unit N       # ranh giới token nhỏ nhất mà prefix cache hit có thể rơi vào</pre></div>
+      <table class="tbl">
+        <tr><th>--mamba-cache-mode</th><th>Nghĩa là</th></tr>
+        <tr><td><code>none</code></td><td>Khi tắt prefix caching</td></tr>
+        <tr><td><code>all</code></td><td>Cache state mamba ở mọi token vị trí <code>i × block_size</code> — mặc định khi bật prefix caching (với model hỗ trợ)</td></tr>
+        <tr><td><code>align</code></td><td>Chỉ cache state của token cuối mỗi scheduler step, và khi token ở vị trí <code>i × block_size</code></td></tr>
+      </table>
+      <div class="callout"><code>--prefix-match-unit</code> hữu ích đúng cho tình huống hybrid: block vật lý của model hybrid có thể lên tới cả nghìn token; đặt unit nhỏ hơn (vd 32) cho phép cache hit rơi vào <em>giữa</em> block, miễn <code>block_size</code> của mọi group chia hết cho nó.</div>
+
+      <h4>Điều chỉnh lại tư duy tuning</h4>
+      <table class="tbl">
+        <tr><th>Kiến trúc</th><th>Đòn bẩy mạnh nhất khi OOM</th></tr>
+        <tr><td>Full attention</td><td>Giảm <code>max-model-len</code></td></tr>
+        <tr><td>Hybrid</td><td>Giảm <code>max-num-seqs</code> — vì state hằng số được cấp <strong>theo sequence</strong>, không theo context. Giảm <code>max-model-len</code> giúp ít hơn hẳn.</td></tr>
+      </table>
+    </section>
+
+    <!-- 11b · full vs hybrid -->
+    <section id="s11b">
+      <div class="sec-head"><span class="idx">11+</span><h3>Full vs Hybrid · KV cache theo context</h3></div>
+      <p class="sec-intro">Cùng một model, chỉ đổi <strong>kiến trúc attention</strong>. Full attention cho đường <strong>thẳng qua gốc</strong> — mỗi token thêm vào đều tốn như nhau. Hybrid cho đường <strong>thoải hơn nhưng bị nhấc lên</strong> một đoạn: đó chính là phần hằng số (sliding-window cap hoặc mamba state). Kéo control để xem hai đường tách nhau thế nào.</p>
+
+      <div class="lab">
+        <div class="lab-head"><span class="ico">◺</span><span class="t">KV cache mỗi sequence theo context length</span><span class="tag">tương tác</span></div>
+        <div class="lab-body">
+          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px">
+            <div class="field" style="margin:0;min-width:190px"><label>Model</label>
+              <select id="hyModel"></select></div>
+            <div class="field" style="margin:0;min-width:170px"><label>Tỉ lệ layer hiệu quả : full</label>
+              <select id="hyRatio">
+                <option value="1">1 : 1 — Gemma-2</option>
+                <option value="3" selected>3 : 1 — Llama 4</option>
+                <option value="5">5 : 1 — ~Gemma-3-27B</option>
+                <option value="7">7 : 1 — kiểu Jamba</option>
+              </select></div>
+            <div class="field" style="margin:0;min-width:180px"><label><span>sliding_window_size</span><b id="hySwLbl">4.096</b></label>
+              <input type="range" id="hySw" min="512" max="16384" step="512" value="4096"></div>
+            <div class="field" style="margin:0;min-width:180px"><label><span>mamba state / layer / seq</span><b id="hyMambaLbl">128 KiB</b></label>
+              <input type="range" id="hyMamba" min="8" max="1024" step="8" value="128"></div>
+            <button class="btn ghost sm" id="hyTblBtn" style="margin-bottom:2px">▤ xem dạng bảng</button>
+          </div>
+
+          <div class="hy-wrap" style="position:relative">
+            <svg class="hy-svg" id="hySvg" viewBox="0 0 720 336" role="img" aria-label="KV cache mỗi sequence theo context length, so sánh full attention và hai kiểu hybrid"></svg>
+            <div class="hy-tip" id="hyTip"></div>
+          </div>
+          <div class="hy-legend" id="hyLegend"></div>
+
+          <table class="tbl hy-tbl" id="hyTbl"></table>
+        </div>
+      </div>
+
+      <div class="callout"><strong>Đọc biểu đồ:</strong> khoảng cách giữa đường Full và hai đường Hybrid <em>nở ra theo context</em> — ở context ngắn gần như không đáng kể, ở context dài thì chênh nhiều lần. Đó là lý do hybrid gần như chỉ xuất hiện ở các model long-context, và cũng là lý do đừng benchmark hybrid ở 2k rồi kết luận "chẳng tiết kiệm bao nhiêu".</div>
+      <div class="callout"><strong>Vì sao đoạn đầu chỉ thấy MỘT đường?</strong> Khi <code>context ≤ sliding_window_size</code>, các layer SW vẫn còn giữ <em>đủ mọi token</em> — nên hybrid-SW tốn <strong>đúng bằng</strong> full attention, hai đường trùng khít (bảng ghi <code>−0%</code>). Qua mốc <em>cửa sổ SW</em> (vạch dọc trên biểu đồ) đường SW mới bẻ xuống. Đây không phải lỗi vẽ mà chính là điều cần nhớ: <strong>sliding window không tiết kiệm gì cho tới khi context vượt cửa sổ</strong>.</div>
+      <div class="callout"><strong>Còn mamba thì rẻ hơn ngay từ đầu?</strong> Gần như vậy — nhưng nó có phần hằng số nên ở context <em>rất</em> ngắn lại tốn hơn full attention. Điểm hoà vốn tính được thẳng từ công thức:
+        <div class="code" style="margin:10px 0 6px"><pre class="txt">điểm hoà vốn (token) = mamba_state_bytes / (2 × kv_heads × head_dim × kv_bytes)
+
+Qwen2.5-7B, state 128 KiB/layer, KV BF16:
+  131072 / (2 × 4 × 128 × 2) = 131072 / 2048 ≈ 64 token</pre></div>
+        Qua mốc đó mamba luôn rẻ hơn. Nhỏ tới mức không đáng quan tâm trong thực tế, nhưng nó cho thấy đúng bản chất: hybrid đánh đổi một <em>chi phí cố định</em> để lấy <em>độ dốc thấp hơn</em>.</div>
+      <div class="callout warn"><strong>Chỗ hai đường hybrid tách nhau:</strong> mamba giữ state <em>cố định</em> nên phần bị nhấc lên rất nhỏ; sliding window phải giữ đủ <code>sliding_window_size</code> token nên phần nhấc lên lớn hơn và tỉ lệ thuận với cửa sổ. Kéo <code>sliding_window_size</code> lên 16k sẽ thấy đường SW gần như trùng Full cho tới khi context vượt cửa sổ.</div>
     </section>
 
     <!-- 12 -->
@@ -592,6 +738,14 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
         </div>
       </div>
       <div class="callout"><strong>Tune batching khi:</strong> nhiều user concurrent · nhiều agent cùng gọi · throughput thấp · GPU utilization thấp · request bị queue lâu. Các flag liên quan: <code>--max-num-seqs</code>, <code>--max-num-batched-tokens</code>, <code>--max-model-len</code>, <code>--gpu-memory-utilization</code>.</div>
+      <h4>Engine V1 — những tối ưu nay đã bật sẵn</h4>
+      <p class="sec-intro" style="margin-top:0">V1 là engine mặc định của vLLM hiện nay (đã thay V0). Nhiều thứ trước phải bật tay nay chạy mặc định:</p>
+      <div class="grid3">
+        <div class="card"><h5 style="color:var(--green)">Automatic prefix caching</h5><p style="margin:0">Nhiều request dùng chung system prompt / few-shot prefix thì KV cache phần prefix được tái sử dụng → giảm mạnh time-to-first-token.</p></div>
+        <div class="card"><h5 style="color:var(--amber)">Chunked prefill</h5><p style="margin:0">Prompt dài bị cắt thành chunk, xen kẽ với decode của request khác → một request context dài không "chiếm" GPU.</p></div>
+        <div class="card"><h5 style="color:var(--sky)">Disaggregated prefill/decode</h5><p style="margin:0">Scheduler xếp lịch prefill và decode độc lập nhau.</p></div>
+      </div>
+      <div class="callout"><strong>Hệ quả cho multi-agent:</strong> đặt phần cố định (system prompt, tool schema) lên <em>đầu</em> prompt để prefix cache hit cao; phần thay đổi (state, evidence) đặt xuống cuối.</div>
     </section>
 
     <!-- 13 -->
@@ -627,33 +781,112 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
 
     <!-- 15 -->
     <section id="s15">
-      <div class="sec-head"><span class="idx">15</span><h3>Structured Outputs / Guided Decoding</h3></div>
-      <p class="sec-intro">Ép model sinh đúng <strong>format</strong>: JSON schema, regex, grammar, choices. Cực hợp cho routing / extraction / validation / tool arguments của agent.</p>
+      <div class="sec-head"><span class="idx">15</span><h3>Structured Outputs</h3></div>
+      <p class="sec-intro">Ép model sinh đúng <strong>format</strong>: JSON schema, regex, grammar, choices. Cực hợp cho routing / extraction / validation / tool arguments của agent. Backend mặc định là <code>auto</code> (tự chọn giữa xgrammar / guidance).</p>
+
+      <div class="callout warn"><strong>API cũ <code>guided_*</code> đã bị XÓA từ vLLM v0.12.0.</strong> Code viết theo tài liệu cũ sẽ lỗi — phải chuyển sang <code>structured_outputs</code>.</div>
+
+      <table class="tbl">
+        <tr><th>API cũ (đã xóa)</th><th>API hiện tại</th></tr>
+        <tr><td>guided_json</td><td><code>{"structured_outputs": {"json": ...}}</code></td></tr>
+        <tr><td>guided_regex</td><td><code>{"structured_outputs": {"regex": ...}}</code></td></tr>
+        <tr><td>guided_choice</td><td><code>{"structured_outputs": {"choice": ...}}</code></td></tr>
+        <tr><td>guided_grammar</td><td><code>{"structured_outputs": {"grammar": ...}}</code></td></tr>
+        <tr><td>guided_whitespace_pattern</td><td><code>{"structured_outputs": {"whitespace_pattern": ...}}</code></td></tr>
+        <tr><td>structural_tag</td><td><code>{"structured_outputs": {"structural_tag": ...}}</code></td></tr>
+        <tr><td>guided_decoding_backend</td><td>bỏ field; dùng <code>--structured-outputs-config.backend</code> lúc serve</td></tr>
+      </table>
+
+      <p>Offline inference: <code>StructuredOutputsParams(json=...)</code> thay cho <code>guided_json=...</code>.</p>
 
       <div class="lab">
-        <div class="lab-head"><span class="ico">{}</span><span class="t">Guided JSON · có vs không</span><span class="tag">tương tác</span></div>
+        <div class="lab-head"><span class="ico">{}</span><span class="t">Structured output · có vs không</span><span class="tag">tương tác</span></div>
         <div class="lab-body">
           <p style="margin-top:0">Prompt: <em>"Extract name and email from: John, john@example.com"</em></p>
           <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px">
-            <button class="btn sm" id="gjOff">Gửi KHÔNG guided</button>
-            <button class="btn sm primary" id="gjOn">Gửi VỚI guided_json</button>
+            <button class="btn sm" id="gjOff">Gửi KHÔNG ép schema</button>
+            <button class="btn sm primary" id="gjOn">Gửi VỚI json schema</button>
           </div>
           <div class="statebox" id="gjOut" style="min-height:90px">Bấm một nút để xem kết quả.</div>
         </div>
       </div>
 
-      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">guided.py</span></div><pre class="lang-python">response = client.chat.completions.create(
+      <h4>Cách 1 — <code>response_format</code> (khuyến nghị, chuẩn OpenAI)</h4>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">structured.py</span></div><pre class="lang-python">from pydantic import BaseModel
+
+class Contact(BaseModel):
+    name: str
+    email: str
+
+response = client.chat.completions.create(
     model="local-qwen",
     messages=[{"role": "user",
                "content": "Extract name and email from: John, john@example.com"}],
-    extra_body={"guided_json": {
-        "type": "object",
-        "properties": {"name": {"type": "string"},
-                       "email": {"type": "string"}},
-        "required": ["name", "email"],
-    }},
+    response_format={
+        "type": "json_schema",
+        "json_schema": {
+            "name": "contact",
+            "schema": Contact.model_json_schema(),
+        },
+    },
 )</pre></div>
-      <div class="callout warn">Cú pháp <code>extra_body</code> có thể đổi theo version vLLM — luôn kiểm tra docs/version đang dùng.</div>
+      <p class="sec-intro" style="margin-top:0">Portable nhất — đổi từ vLLM sang provider khác không phải sửa code.</p>
+
+      <h4>Cách 2 — <code>extra_body</code> cho choice / regex / grammar</h4>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">extra_body.py</span></div><pre class="lang-python"># choice — phân loại, ép nằm trong tập cho trước
+extra_body={"structured_outputs": {"choice": ["positive", "negative"]}}
+
+# regex
+extra_body={"structured_outputs": {"regex": r"\w+@\w+\.com\n"}, "stop": ["\n"]}
+
+# grammar EBNF — ép cả một "ngôn ngữ", ví dụ SQL rút gọn
+extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}}</pre></div>
+      <div class="callout">Cú pháp regex phụ thuộc backend (xgrammar / guidance / outlines dùng Rust-style regex). Vẫn nên <strong>mô tả schema trong prompt</strong>, không chỉ ép bằng backend — kết quả tốt hơn nhiều.</div>
+    </section>
+
+    <!-- 15b · tool calling -->
+    <section id="s15b">
+      <div class="sec-head"><span class="idx">15+</span><h3>Tool calling</h3></div>
+      <p class="sec-intro">Mặc định vLLM <strong>không</strong> bật auto tool choice. Chỉ <code>vllm serve</code> bình thường rồi gọi <code>bind_tools()</code> / <code>create_agent()</code> thì model sẽ không trả <code>tool_calls</code> đúng chuẩn OpenAI.</p>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">serve-tools.sh</span></div><pre class="lang-bash">vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --enable-auto-tool-choice \
+  --tool-call-parser llama3_json \
+  --chat-template examples/tool_chat_template_llama3.1_json.jinja</pre></div>
+
+      <table class="tbl">
+        <tr><th>Cờ</th><th>Vai trò</th></tr>
+        <tr><td>--enable-auto-tool-choice</td><td>cho phép <code>tool_choice="auto"</code></td></tr>
+        <tr><td>--tool-call-parser</td><td>parser tách tool call khỏi text — <strong>phải khớp họ model</strong></td></tr>
+        <tr><td>--chat-template</td><td>một số model cần template riêng cho tool</td></tr>
+        <tr><td>--tool-parser-plugin</td><td>(tùy chọn) đăng ký parser tự viết</td></tr>
+      </table>
+
+      <h4>Parser theo họ model</h4>
+      <table class="tbl">
+        <tr><th>Họ model</th><th>--tool-call-parser</th></tr>
+        <tr><td>Qwen2.5 / Qwen3, Hermes</td><td>hermes</td></tr>
+        <tr><td>Qwen3-Coder</td><td>qwen3_xml</td></tr>
+        <tr><td>Llama 3.1 / 3.2</td><td>llama3_json</td></tr>
+        <tr><td>Llama 4</td><td>llama4_pythonic</td></tr>
+        <tr><td>Mistral</td><td>mistral</td></tr>
+        <tr><td>DeepSeek-V3 / V3.1</td><td>deepseek_v3 / deepseek_v31</td></tr>
+        <tr><td>GLM-4.5 / GLM-4.7</td><td>glm45 / glm47</td></tr>
+        <tr><td>Kimi-K2</td><td>kimi_k2</td></tr>
+        <tr><td>OpenAI OSS</td><td>openai</td></tr>
+        <tr><td>IBM Granite 4</td><td>granite4</td></tr>
+      </table>
+
+      <h4>Mức ràng buộc schema theo <code>tool_choice</code></h4>
+      <table class="tbl">
+        <tr><th>tool_choice</th><th>Arguments có bị ép theo schema?</th></tr>
+        <tr><td>named function</td><td><strong>Có</strong> — guaranteed valid JSON theo schema</td></tr>
+        <tr><td>"required"</td><td><strong>Có</strong> — và bắt buộc sinh ít nhất 1 tool call</td></tr>
+        <tr><td>"auto"</td><td><strong>Chỉ khi</strong> tool khai <code>strict: true</code>; ngược lại tool call được trích từ text tự do</td></tr>
+        <tr><td>"none"</td><td>không sinh tool call</td></tr>
+      </table>
+
+      <div class="callout warn">Với <code>tool_choice="auto"</code>, harness <strong>vẫn phải validate lại arguments</strong> — đúng nguyên tắc "không tin output của model".</div>
     </section>
 
     <!-- 16 -->
@@ -807,7 +1040,7 @@ agent = create_agent(model=llm, tools=tools,
         <li><span>Context dài + concurrency cao = KV cache tăng mạnh.</span></li>
         <li><span>Nếu OOM do KV, giảm <code>max_model_len</code> / <code>max_num_seqs</code> trước; nếu vẫn cần context dài, cân nhắc <code>--kv-cache-dtype fp8</code>.</span></li>
         <li><span>Model lớn không fit 1 GPU → dùng <code>tensor_parallel_size</code>.</span></li>
-        <li><span>Output cần JSON → dùng structured outputs / guided decoding.</span></li>
+        <li><span>Output cần JSON → dùng structured outputs (<code>response_format</code> / <code>structured_outputs</code>).</span></li>
         <li><span>Production phải có health check, metrics, timeout, retry, fallback.</span></li>
         <li><span>Không expose server public không auth.</span></li>
       </ol>
@@ -832,7 +1065,7 @@ agent = create_agent(model=llm, tools=tools,
         <a href="https://docs.vllm.ai/en/stable/features/structured_outputs/" target="_blank" rel="noopener">Structured Outputs</a>
         <a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">vLLM GitHub</a>
       </div>
-      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--amber)">vllm_local_llm_summary.md</span> · serving runtime + OpenAI API + efficient batching + KV cache management · cập nhật 2026-06-03</div>
+      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--amber)">vllm_local_llm_summary.md</span> · serving runtime + OpenAI API + efficient batching + KV cache management · cập nhật 2026-08-03 (đối chiếu docs vLLM v0.26.0)</div>
     </section>
   </main>
 </div>
@@ -959,7 +1192,8 @@ const MODELS={
 const vModel=document.getElementById('vModel');
 Object.keys(MODELS).forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;vModel.appendChild(o);});
 const V={model:vModel,dtype:document.getElementById('vDtype'),kvDtype:document.getElementById('vKvDtype'),gpu:document.getElementById('vGpu'),tp:document.getElementById('vTp'),
-  len:document.getElementById('vLen'),seq:document.getElementById('vSeq'),block:document.getElementById('vBlock'),reserve:document.getElementById('vReserve'),util:document.getElementById('vUtil')};
+  len:document.getElementById('vLen'),seq:document.getElementById('vSeq'),block:document.getElementById('vBlock'),reserve:document.getElementById('vReserve'),util:document.getElementById('vUtil'),
+  arch:document.getElementById('vArch'),ratio:document.getElementById('vRatio'),sw:document.getElementById('vSw'),mamba:document.getElementById('vMamba')};
 const GIB=1024**3;
 function fmtGiB(x){return (Math.max(0,x)).toFixed(1)+' GiB';}
 function fmtTokenBytes(bytes){
@@ -968,24 +1202,52 @@ function fmtTokenBytes(bytes){
 }
 function calcVram(){
   const M=MODELS[V.model.value],weightBytes=+V.dtype.value,kvBytes=+V.kvDtype.value,gpu=+V.gpu.value,tp=+V.tp.value,
-        len=+V.len.value,seq=+V.seq.value,block=+V.block.value,reserve=+V.reserve.value,util=+V.util.value;
+        len=+V.len.value,seq=+V.seq.value,block=+V.block.value,reserve=+V.reserve.value,util=+V.util.value,
+        arch=V.arch.value,ratio=+V.ratio.value,swSize=+V.sw.value,mambaKiB=+V.mamba.value;
   document.getElementById('vLenLbl').textContent=len.toLocaleString();
   document.getElementById('vSeqLbl').textContent=seq;
   document.getElementById('vReserveLbl').textContent=reserve.toFixed(1)+' GiB';
   document.getElementById('vUtilLbl').textContent=util.toFixed(2);
   document.getElementById('vGpuLbl').textContent=gpu;
+  document.getElementById('vSwLbl').textContent=swSize.toLocaleString();
+  document.getElementById('vMambaLbl').textContent=mambaKiB+' KiB';
+  // hiện/ẩn control theo kiến trúc
+  document.getElementById('fRatio').style.display = arch==='full' ? 'none' : '';
+  document.getElementById('fSw').style.display    = arch==='sw'   ? '' : 'none';
+  document.getElementById('fMamba').style.display = arch==='mamba'? '' : 'none';
+
   const weights=(M.params*1e9*weightBytes/GIB)/tp;      // GiB per GPU, approximate for quantized formats
   const overhead=reserve;                               // GiB per GPU
-  const kvBytesPerToken=(2*M.layers*M.kvHeads*M.headDim*kvBytes)/tp;
   const roundedLen=Math.ceil(len/block)*block;
+
+  // ---- tách layer theo kiến trúc ----
+  const perTokenPerLayer=(2*M.kvHeads*M.headDim*kvBytes)/tp;   // bytes / token / layer / GPU
+  let fullLayers=M.layers, effLayers=0;
+  if(arch!=='full'){
+    fullLayers=Math.max(1,Math.round(M.layers/(ratio+1)));
+    effLayers=M.layers-fullLayers;
+  }
+  const fullPerToken=fullLayers*perTokenPerLayer;              // phần TUYẾN TÍNH theo context
+  const swCappedTokens=Math.min(roundedLen,Math.ceil(swSize/block)*block);
+  let constPerSeq=0;                                           // bytes / seq / GPU, KHÔNG đổi theo context
+  if(arch==='sw')    constPerSeq=effLayers*perTokenPerLayer*swCappedTokens;
+  if(arch==='mamba') constPerSeq=effLayers*mambaKiB*1024/tp;
+
+  const perSeqBytes=roundedLen*fullPerToken+constPerSeq;
+  const kvNeed=seq*perSeqBytes/GIB;                            // GiB per GPU
+  // baseline full attention thuần để so sánh
+  const baselinePerSeq=roundedLen*M.layers*perTokenPerLayer;
+  const savePct=baselinePerSeq>0?(1-perSeqBytes/baselinePerSeq)*100:0;
+
+  const kvBytesPerToken=fullPerToken;                          // chi phí BIÊN mỗi token thêm vào
   const tokensNeed=seq*roundedLen;
-  const kvNeed=tokensNeed*kvBytesPerToken/GIB;          // GiB per GPU
   const cap=gpu*util;
   const kvAvail=Math.max(0,cap-weights-overhead);
   const total=weights+overhead+kvNeed;
-  const tokenCapacity=kvBytesPerToken>0?Math.max(0,Math.floor((kvAvail*GIB/kvBytesPerToken)/block)*block):0;
-  const maxSeq=Math.max(0,Math.floor(tokenCapacity/roundedLen));
-  const maxLen=Math.max(0,Math.floor((tokenCapacity/Math.max(1,seq))/block)*block);
+  const tokenCapacity=perSeqBytes>0?Math.max(0,Math.floor((kvAvail*GIB/perSeqBytes*roundedLen)/block)*block):0;
+  const maxSeq=perSeqBytes>0?Math.max(0,Math.floor(kvAvail*GIB/perSeqBytes)):0;
+  const budgetPerSeq=kvAvail*GIB/Math.max(1,seq);
+  const maxLen=fullPerToken>0?Math.max(0,Math.floor(((budgetPerSeq-constPerSeq)/fullPerToken)/block)*block):0;
   const blockWaste=tokensNeed-(seq*len);
   // bar (scale to gpu)
   const bar=document.getElementById('vBar');bar.innerHTML='';
@@ -1004,7 +1266,10 @@ function calcVram(){
   document.getElementById('nTotal').textContent=fmtGiB(total);
   document.getElementById('nKvAvail').textContent=fmtGiB(kvAvail);
   document.getElementById('nKvTok').textContent=fmtTokenBytes(kvBytesPerToken);
+  document.getElementById('lKvTok').textContent=(arch==='full')?'KV / token / GPU':'KV / token (chỉ layer full)';
   document.getElementById('nTokCap').textContent=tokenCapacity.toLocaleString();
+  document.getElementById('nConst').textContent=(constPerSeq>0)?fmtTokenBytes(constPerSeq):'—';
+  document.getElementById('nSave').textContent=(arch==='full')?'baseline':('−'+savePct.toFixed(0)+'% KV');
   // status + suggestions
   const st=document.getElementById('vStatus'),sg=document.getElementById('vSugg');
   const canLoad=(weights+overhead)<cap;
@@ -1013,16 +1278,135 @@ function calcVram(){
     sg.innerHTML=`Riêng <b>weights + reserve</b> đã dùng <b>${fmtGiB(weights+overhead)}</b>, vượt mức util <b>${fmtGiB(cap)}</b>. Hãy: dùng <b>quantized weights</b>, tăng <b>tensor-parallel-size</b>, giảm reserve nếu đang đặt quá cao, hoặc dùng <b>GPU lớn hơn</b>.`;
   }else if(tokensNeed>tokenCapacity){
     st.className='vstatus oom';st.textContent='✗ OOM với concurrency/context này';
-    sg.innerHTML=`KV cần <b>${tokensNeed.toLocaleString()}</b> block-rounded tokens (<b>${fmtGiB(kvNeed)}</b>) nhưng KV budget chỉ chứa khoảng <b>${tokenCapacity.toLocaleString()}</b> tokens (<b>${fmtGiB(kvAvail)}</b>). Thử: <b>max-num-seqs ≈ ${maxSeq}</b> ở context này, hoặc <b>max-model-len ≈ ${maxLen.toLocaleString()}</b> với ${seq} seq, hoặc dùng <b>--kv-cache-dtype fp8</b> / tăng <b>tensor-parallel-size</b>.`;
+    const lever=(arch==='full')
+      ? `Đòn bẩy mạnh nhất: giảm <b>max-model-len</b> (→ khoảng <b>${maxLen.toLocaleString()}</b> với ${seq} seq).`
+      : `Kiến trúc hybrid: <b>${fmtTokenBytes(constPerSeq)}/seq</b> là hằng số, giảm context KHÔNG chạm tới nó. Đòn bẩy mạnh nhất ở đây là giảm <b>max-num-seqs</b> (→ khoảng <b>${maxSeq}</b>).`;
+    sg.innerHTML=`KV cần <b>${fmtGiB(kvNeed)}</b> (${seq} seq × <b>${fmtTokenBytes(perSeqBytes)}</b>/seq) nhưng KV budget chỉ có <b>${fmtGiB(kvAvail)}</b>. ${lever} Hoặc dùng <b>--kv-cache-dtype fp8</b> / tăng <b>tensor-parallel-size</b>.`;
   }else{
     st.className='vstatus ok';st.textContent='✓ vừa';
     const head=kvAvail-kvNeed;
     const note=M.note?`<br><span style="color:var(--txt-dim)">${M.note}</span>`:'';
-    sg.innerHTML=`Vừa GPU. KV/token/GPU = <b>${fmtTokenBytes(kvBytesPerToken)}</b>; còn <b>${fmtGiB(head)}</b> KV budget. Có thể phục vụ tới khoảng <b>${maxSeq}</b> seq ở context này, hoặc <b>${maxLen.toLocaleString()}</b> tokens/seq nếu giữ ${seq} seq. Block rounding thêm <b>${blockWaste.toLocaleString()}</b> token slot.${note}`;
+    const archNote=(arch==='full')
+      ? `Toàn bộ ${M.layers} layer là full attention → KV tăng <b>tuyến tính</b> theo context.`
+      : `Chia <b>${fullLayers} full</b> + <b>${effLayers} ${arch==='sw'?'sliding window':'mamba/linear'}</b>. Phần tuyến tính chỉ còn ${fullLayers}/${M.layers} layer; <b>${fmtTokenBytes(constPerSeq)}/seq</b> là hằng số. Tiết kiệm <b>${savePct.toFixed(0)}%</b> KV so với full attention thuần ở context ${len.toLocaleString()}.`;
+    sg.innerHTML=`Vừa GPU. Chi phí biên = <b>${fmtTokenBytes(kvBytesPerToken)}</b>/token; mỗi seq tốn <b>${fmtTokenBytes(perSeqBytes)}</b>; còn <b>${fmtGiB(head)}</b> KV budget. Phục vụ tới khoảng <b>${maxSeq}</b> seq ở context này, hoặc <b>${maxLen.toLocaleString()}</b> tokens/seq nếu giữ ${seq} seq. Block rounding thêm <b>${blockWaste.toLocaleString()}</b> token slot.<br>${archNote}${note}`;
   }
 }
 Object.values(V).forEach(el=>el.addEventListener('input',calcVram));
 calcVram();
+
+/* ===== 11b. full vs hybrid — KV theo context =====
+   Palette categorical đã validate bằng scripts/validate_palette.js
+   (dark, surface #070605): lightness band / chroma / CVD / normal-vision /
+   contrast — ALL PASS. Thứ tự hue cố định, không xoay vòng. */
+const HY_C={full:'#cc7a1a',sw:'#3d8ede',mamba:'#d94f86'};
+const HY_SERIES=[
+  {k:'full', c:HY_C.full,  name:'Full attention'},
+  {k:'sw',   c:HY_C.sw,    name:'Hybrid · sliding window + full'},
+  {k:'mamba',c:HY_C.mamba, name:'Hybrid · mamba/linear + full'},
+];
+const hyModel=document.getElementById('hyModel');
+Object.keys(MODELS).forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;hyModel.appendChild(o);});
+const HY={model:hyModel,ratio:document.getElementById('hyRatio'),sw:document.getElementById('hySw'),mamba:document.getElementById('hyMamba')};
+const hySvg=document.getElementById('hySvg'),hyTip=document.getElementById('hyTip');
+const HY_MAXCTX=131072, HY_KVB=2;   // BF16 KV
+const hyMiB=b=>b/(1024*1024);
+function hyFmt(mib){return mib>=1024?(mib/1024).toFixed(mib/1024<10?2:1)+' GiB':Math.round(mib).toLocaleString()+' MiB';}
+function hyCtx(n){return n>=1024?(n/1024)+'k':String(n);}
+
+function hyCurves(){
+  const M=MODELS[HY.model.value],ratio=+HY.ratio.value,swSize=+HY.sw.value,mambaKiB=+HY.mamba.value;
+  const perTokLayer=2*M.kvHeads*M.headDim*HY_KVB;
+  const fullLayers=Math.max(1,Math.round(M.layers/(ratio+1))), effLayers=M.layers-fullLayers;
+  const pts=[];
+  for(let i=0;i<=64;i++){
+    const len=Math.round(HY_MAXCTX*i/64);
+    const lin=len*fullLayers*perTokLayer;
+    pts.push({len,
+      full : hyMiB(len*M.layers*perTokLayer),
+      sw   : hyMiB(lin+effLayers*perTokLayer*Math.min(len,swSize)),
+      mamba: hyMiB(lin+effLayers*mambaKiB*1024)});
+  }
+  return {pts,M,fullLayers,effLayers};
+}
+
+function hyRender(){
+  HY.model.disabled=false;
+  document.getElementById('hySwLbl').textContent=(+HY.sw.value).toLocaleString();
+  document.getElementById('hyMambaLbl').textContent=(+HY.mamba.value)+' KiB';
+  const {pts,M,fullLayers,effLayers}=hyCurves();
+  const W=720,H=336,mL=68,mR=124,mT=18,mB=44;
+  const pw=W-mL-mR, ph=H-mT-mB;
+  const yMax=Math.max(...pts.map(p=>p.full))||1;
+  // bậc 1024 để mọi tick rơi đúng GiB tròn, không ra "2.0G" cho 2000 MiB
+  const yStep=[32,64,128,256,512,1024,2048,4096,8192,16384].find(v=>yMax/v<=4.5)||16384;
+  const yTop=Math.ceil(yMax/yStep)*yStep;
+  const X=len=>mL+len/HY_MAXCTX*pw, Y=v=>mT+ph-v/yTop*ph;
+  const path=k=>pts.map((p,i)=>(i?'L':'M')+X(p.len).toFixed(1)+' '+Y(p[k]).toFixed(1)).join(' ');
+  let g='';
+  for(let v=0;v<=yTop+1e-6;v+=yStep){
+    g+=`<line class="hy-grid" x1="${mL}" y1="${Y(v).toFixed(1)}" x2="${mL+pw}" y2="${Y(v).toFixed(1)}"/>`;
+    g+=`<text class="hy-tick" x="${mL-10}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${v>=1024?(v/1024)+' GiB':v+' MiB'}</text>`;
+  }
+  g+=`<line class="hy-axis" x1="${mL}" y1="${mT+ph}" x2="${mL+pw}" y2="${mT+ph}"/>`;
+  [0,32768,65536,98304,131072].forEach(t=>{
+    g+=`<text class="hy-tick" x="${X(t).toFixed(1)}" y="${mT+ph+20}" text-anchor="middle">${hyCtx(t)}</text>`;});
+  g+=`<text class="hy-atitle" x="${mL}" y="${H-6}">context length (token)</text>`;
+  g+=`<text class="hy-atitle" x="${-(mT+ph/2)}" y="15" transform="rotate(-90)" text-anchor="middle">KV cache / sequence</text>`;
+  const swSizeNow=+HY.sw.value;
+  if(swSizeNow<HY_MAXCTX){
+    const xs=X(swSizeNow);
+    g+=`<line class="hy-grid" x1="${xs.toFixed(1)}" y1="${mT}" x2="${xs.toFixed(1)}" y2="${mT+ph}"/>`;
+    g+=`<text class="hy-tick" x="${(xs+6).toFixed(1)}" y="${mT+12}">cửa sổ SW</text>`;
+  }
+  // vẽ full trước, sw sau cùng: trong đoạn context <= cửa sổ hai đường trùng nhau
+  ['full','mamba','sw'].forEach(k=>{const sr=HY_SERIES.find(x=>x.k===k);
+    g+=`<path class="hy-line" d="${path(k)}" stroke="${sr.c}"/>`;});
+  // direct label CHỈ cho series mang câu chuyện; hai đường hybrid hội tụ nên để legend + tooltip lo
+  const last=pts[pts.length-1];
+  g+=`<circle class="hy-dot" cx="${X(last.len).toFixed(1)}" cy="${Y(last.full).toFixed(1)}" r="4.5" fill="${HY_C.full}"/>`;
+  g+=`<text class="hy-endlbl" x="${(X(last.len)+9).toFixed(1)}" y="${(Y(last.full)+4).toFixed(1)}">Full · ${hyFmt(last.full)}</text>`;
+  g+=`<g id="hyHover" style="opacity:0"><line class="hy-cross" id="hyCross" y1="${mT}" y2="${mT+ph}"/>`;
+  HY_SERIES.forEach(sr=>{g+=`<circle class="hy-dot" id="hyD_${sr.k}" r="4.5" fill="${sr.c}"/>`;});
+  g+=`</g><rect id="hyHit" x="${mL}" y="${mT}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`;
+  hySvg.innerHTML=g;
+
+  // legend — luôn hiện với ≥2 series
+  document.getElementById('hyLegend').innerHTML=HY_SERIES.map(sr=>{
+    const suffix=sr.k==='full'?` (${M.layers} layer full)`:` (${fullLayers} full + ${effLayers} ${sr.k==='sw'?'SW':'mamba'})`;
+    return `<span><i style="background:${sr.c}"></i>${sr.name}${suffix}</span>`;}).join('');
+
+  // table view — mọi giá trị đều đọc được không cần hover
+  const rows=[4096,16384,32768,65536,131072].map(len=>{
+    const p=pts.reduce((a,b)=>Math.abs(b.len-len)<Math.abs(a.len-len)?b:a);
+    const sv=k=>p.full>0?'−'+Math.round((1-p[k]/p.full)*100)+'%':'—';
+    return `<tr><td>${hyCtx(len)}</td><td>${hyFmt(p.full)}</td><td>${hyFmt(p.sw)} <span style="color:var(--txt-dim)">${sv('sw')}</span></td><td>${hyFmt(p.mamba)} <span style="color:var(--txt-dim)">${sv('mamba')}</span></td></tr>`;}).join('');
+  document.getElementById('hyTbl').innerHTML=
+    `<tr><th>Context</th><th>Full attention</th><th>Hybrid · SW</th><th>Hybrid · mamba</th></tr>${rows}`;
+
+  // hover: crosshair + tooltip (bổ trợ, không phải cách DUY NHẤT để đọc số)
+  const hit=document.getElementById('hyHit'),hov=document.getElementById('hyHover'),cross=document.getElementById('hyCross');
+  function move(ev){
+    const r=hySvg.getBoundingClientRect(), sx=(ev.clientX-r.left)/r.width*W;
+    const len=Math.min(HY_MAXCTX,Math.max(0,(sx-mL)/pw*HY_MAXCTX));
+    const p=pts.reduce((a,b)=>Math.abs(b.len-len)<Math.abs(a.len-len)?b:a);
+    hov.style.opacity=1;cross.setAttribute('x1',X(p.len));cross.setAttribute('x2',X(p.len));
+    HY_SERIES.forEach(sr=>{const d=document.getElementById('hyD_'+sr.k);d.setAttribute('cx',X(p.len));d.setAttribute('cy',Y(p[sr.k]));});
+    hyTip.style.opacity=1;
+    hyTip.innerHTML=`<b>context ${p.len.toLocaleString()} token</b>`+HY_SERIES.map(sr=>
+      `<div class="r"><i style="background:${sr.c}"></i>${sr.name.split(' · ')[0]}: <b>${hyFmt(p[sr.k])}</b></div>`).join('');
+    const px=X(p.len)/W*r.width;
+    hyTip.style.left=Math.min(r.width-190,Math.max(4,px+14))+'px';
+    hyTip.style.top='14px';
+  }
+  hit.addEventListener('mousemove',move);
+  hit.addEventListener('mouseleave',()=>{hov.style.opacity=0;hyTip.style.opacity=0;});
+}
+Object.values(HY).forEach(el=>el.addEventListener('input',hyRender));
+document.getElementById('hyTblBtn').onclick=e=>{
+  const t=document.getElementById('hyTbl');t.classList.toggle('on');
+  e.target.textContent=t.classList.contains('on')?'▤ ẩn bảng':'▤ xem dạng bảng';};
+hyRender();
 
 /* ===== 12. batching visualizer ===== */
 const REQS=[{id:1,len:3},{id:2,len:7},{id:3,len:2},{id:4,len:5},{id:5,len:4},{id:6,len:6},{id:7,len:3},{id:8,len:8}];
@@ -1078,15 +1462,15 @@ function runBatch(){
 document.getElementById('batchRun').onclick=runBatch;
 runBatch();
 
-/* ===== 15. guided json demo ===== */
+/* ===== 15. structured output demo ===== */
 const gjOut=document.getElementById('gjOut');
 document.getElementById('gjOff').onclick=()=>{
   gjOut.classList.remove('flash');void gjOut.offsetWidth;gjOut.classList.add('flash');
-  gjOut.innerHTML='<span style="color:var(--rose)">// không guided — model trả tự do, khó parse</span>\n\nDựa trên thông tin bạn cung cấp, tên là John và\nemail là john@example.com. Bạn cần gì thêm không?';
+  gjOut.innerHTML='<span style="color:var(--rose)">// không ép schema — model trả tự do, khó parse</span>\n\nDựa trên thông tin bạn cung cấp, tên là John và\nemail là john@example.com. Bạn cần gì thêm không?';
 };
 document.getElementById('gjOn').onclick=()=>{
   gjOut.classList.remove('flash');void gjOut.offsetWidth;gjOut.classList.add('flash');
-  gjOut.innerHTML='<span style="color:var(--green)">// guided_json — đúng schema, parse được ngay</span>\n\n{\n  "name": "John",\n  "email": "john@example.com"\n}';
+  gjOut.innerHTML='<span style="color:var(--green)">// response_format json_schema — đúng schema, parse được ngay</span>\n\n{\n  "name": "John",\n  "email": "john@example.com"\n}';
 };
 
 /* ===== 18. streaming demo ===== */
@@ -1133,10 +1517,10 @@ const TS=[
    fix:'Chạy <code>curl /v1/models</code> lấy đúng <code>id</code> rồi sửa client; hoặc lúc serve thêm <code>--served-model-name local-qwen</code>.'},
   {e:'CUDA out of memory (OOM)',causes:['context quá dài','concurrency quá cao','KV cache dtype quá nặng','model quá lớn cho GPU'],
    fix:'Giảm <code>max_model_len</code> → giảm <code>max_num_seqs</code> → giảm <code>max_num_batched_tokens</code> → nếu nghẽn KV thì thử <code>--kv-cache-dtype fp8</code> → nếu nghẽn weights thì dùng quantized / model nhỏ hơn → tăng <code>tensor_parallel_size</code>. Dùng máy tính VRAM ở mục 11 để dò.'},
-  {e:'Output có "Thinking Process"',causes:['model reasoning trả cả phần phân tích'],
-   fix:'Ép ở prompt: <em>"Do not include analysis. Do not include thinking process. Return only final answer."</em> hoặc dùng config tắt thinking nếu model hỗ trợ.'},
+  {e:'Output có "Thinking Process"',causes:['model reasoning (Qwen3, DeepSeek-R1, GLM-4.5...) trả cả phần phân tích','server chưa bật reasoning parser'],
+   fix:'Bật <code>--reasoning-parser</code> khi serve (vd <code>--reasoning-parser deepseek_r1</code>) → phần suy nghĩ tách sang field <code>message.reasoning</code>, <code>message.content</code> chỉ còn câu trả lời. Bật/tắt thinking qua <code>chat_template_kwargs</code> (<code>enable_thinking</code> cho Qwen3, <code>thinking</code> cho Granite/DeepSeek-V3.1). Chỉ khi KHÔNG phải reasoning model mới xử lý ở prompt.'},
   {e:'JSON không đúng schema',causes:['model trả JSON sai/thiếu field'],
-   fix:'Dùng <code>structured outputs / guided decoding</code> (mục 15), prompt strict JSON, parser retry, và Pydantic validation.'},
+   fix:'Dùng <code>structured outputs</code> (mục 15) qua <code>response_format</code> json_schema, prompt strict JSON, parser retry, và Pydantic validation.'},
   {e:'Token stream bị xen kẽ',causes:['nhiều request stream song song trong multi-agent'],
    fix:'Stream theo panel riêng từng node ở frontend · chỉ stream Writer Agent · tạm chạy tuần tự khi debug · log kèm <code>request_id / node_name</code>.'},
 ];
@@ -1189,7 +1573,7 @@ const DQ=[
   ['Single GPU hay multi-GPU?','Model lớn / cần throughput cao → tensor parallel.'],
   ['Có cần quantization không?','Thiếu VRAM thì có; cần chất lượng tối đa thì không.'],
   ['Có cần streaming không?','Chat UI / long answer → bật stream.'],
-  ['Có cần structured outputs không?','Agent/router/validator cần JSON → guided decoding.'],
+  ['Có cần structured outputs không?','Agent/router/validator cần JSON → response_format json_schema.'],
   ['Client gọi OpenAI API hay offline?','Server cho nhiều client; offline cho batch/benchmark.'],
   ['Production có health check/restart/metrics?','Bắt buộc trước khi lên production.'],
 ];

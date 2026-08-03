@@ -1038,7 +1038,116 @@ Middleware giúp:
 - giới hạn tool call
 ```
 
-## 14.3. Khi nào cần middleware?
+## 14.3. Sáu hook của agent loop
+
+Middleware móc vào agent loop qua 6 hook, chia làm 2 nhóm.
+
+**Node-style hook** — chạy *tại* một điểm, trả về dict để update state:
+
+| Hook | Chạy khi |
+|---|---|
+| `before_agent` | Trước khi agent bắt đầu (1 lần mỗi invocation) |
+| `before_model` | Trước mỗi lần gọi model |
+| `after_model` | Sau mỗi response của model |
+| `after_agent` | Sau khi agent xong (1 lần mỗi invocation) |
+
+**Wrap-style hook** — *bọc quanh* một thao tác, tự quyết gọi tiếp hay không:
+
+| Hook | Bọc quanh |
+|---|---|
+| `wrap_model_call` | Mỗi lần gọi model |
+| `wrap_tool_call` | Mỗi lần gọi tool |
+
+Khác biệt quan trọng: node-style chỉ *quan sát và sửa state*; wrap-style *kiểm soát cả
+việc có gọi hay không*, nên retry, fallback, cache, đổi model đều phải dùng wrap-style.
+
+## 14.4. Viết middleware
+
+Cách nhanh — decorator:
+
+```python
+from langchain.agents.middleware import before_model, after_model, AgentState
+from langgraph.runtime import Runtime
+
+@before_model(can_jump_to=["end"])
+def check_limit(state: AgentState, runtime: Runtime) -> dict | None:
+    if len(state["messages"]) > 50:
+        return {"jump_to": "end"}
+    return None
+```
+
+Cách đầy đủ — subclass, gom nhiều hook vào một class:
+
+```python
+from langchain.agents.middleware import AgentMiddleware, AgentState, hook_config
+
+class MessageLimitMiddleware(AgentMiddleware):
+    def __init__(self, max_messages: int = 50):
+        self.max_messages = max_messages
+
+    @hook_config(can_jump_to=["end"])
+    def before_model(self, state: AgentState, runtime: Runtime) -> dict | None:
+        if len(state["messages"]) > self.max_messages:
+            return {"jump_to": "end"}
+        return None
+```
+
+Wrap-style nhận `handler` để tự quyết gọi tiếp:
+
+```python
+from langchain.agents.middleware import wrap_model_call, ModelRequest, ModelResponse
+
+@wrap_model_call
+def retry_on_error(request: ModelRequest, handler) -> ModelResponse:
+    for attempt in range(3):
+        try:
+            return handler(request)
+        except Exception:
+            if attempt == 2:
+                raise
+```
+
+Nhiều middleware lồng nhau theo thứ tự khai báo: cái đứng trước bọc ngoài cái đứng sau.
+
+## 14.5. Middleware dựng sẵn
+
+Không phải cái gì cũng tự viết — LangChain có sẵn một bộ provider-agnostic:
+
+| Middleware | Dùng để |
+|---|---|
+| `SummarizationMiddleware` | Tự tóm tắt history khi gần chạm giới hạn token |
+| `HumanInTheLoopMiddleware` | Dừng chờ người duyệt tool call |
+| `ModelCallLimitMiddleware` | Chặn số lần gọi model (kiểm soát chi phí) |
+| `ToolCallLimitMiddleware` | Chặn số lần gọi tool, có thể theo từng tool |
+| `ModelFallbackMiddleware` | Tự chuyển model dự phòng khi model chính lỗi |
+| `ModelRetryMiddleware` / `ToolRetryMiddleware` | Retry model/tool với exponential backoff |
+| `ToolErrorMiddleware` | Bắt exception của tool, chuyển thành message lỗi cho model đọc |
+| `PIIMiddleware` | Phát hiện và che thông tin cá nhân (input và/hoặc output) |
+| `LLMToolSelectorMiddleware` | Dùng LLM lọc bớt tool trước khi gọi model chính |
+| `TodoListMiddleware` | Cho agent khả năng lập và theo dõi kế hoạch |
+| `ContextEditingMiddleware` | Trim/clear tool use để quản lý context |
+| `FilesystemMiddleware`, `FileSearchMiddleware`, `ShellToolMiddleware` | Cấp filesystem/search/shell cho agent |
+| `SubagentMiddleware` | Cho agent spawn subagent |
+
+Cách dùng:
+
+```python
+from langchain.agents.middleware import SummarizationMiddleware, HumanInTheLoopMiddleware
+
+agent = create_agent(
+    model=model,
+    tools=tools,
+    middleware=[
+        SummarizationMiddleware(...),
+        HumanInTheLoopMiddleware(interrupt_on={"send_email": True}),
+    ],
+)
+```
+
+`HumanInTheLoopMiddleware` khớp theo `.name` của tool — với `@tool` trong Python thì
+tên lấy từ tên function.
+
+## 14.6. Khi nào cần middleware?
 
 Dùng middleware khi logic không thuộc riêng prompt/tool.
 
@@ -1050,6 +1159,8 @@ Ví dụ:
 - nếu request nhạy cảm thì thêm guardrail
 - nếu task đơn giản thì dùng model nhỏ
 ```
+
+Middleware dùng được cả bên trong workflow LangGraph, không chỉ trong `create_agent`.
 
 ---
 
@@ -1099,19 +1210,9 @@ for token, metadata in agent.stream(
 
 ## 15.3. Event Streaming
 
-Event Streaming là API mới hơn, phù hợp frontend hơn.
-
-Nó cung cấp typed projections như:
-
-```text
-messages
-values
-tool_calls
-custom
-output
-```
-
-Ví dụ ý tưởng:
+Với hầu hết use case ứng dụng/frontend, cách được khuyến nghị là **Event Streaming**
+qua `stream_events(..., version="v3")`. Nó trả về một run object có **typed projection**,
+mỗi projection tiêu thụ độc lập — không phải tự parse tuple của stream mode.
 
 ```python
 stream = agent.stream_events(
@@ -1128,6 +1229,27 @@ for message in stream.messages:
         print(delta, end="", flush=True)
 
 final_state = stream.output
+```
+
+Các projection có sẵn:
+
+| Projection | Cho ra |
+|---|---|
+| `for event in stream` | Event thô, đầy đủ envelope, mọi channel |
+| `stream.messages` | Luồng message của model, mỗi lần gọi LLM một luồng |
+| `message.text` | Text delta và text cuối của một message |
+| `message.reasoning` | Reasoning delta với model có expose phần suy nghĩ |
+| `message.tool_calls` | Chunk argument và tool call đã hoàn chỉnh |
+| `message.output` | Message object cuối cùng sau khi model xong |
+| `stream.values` | Snapshot state của agent |
+| `stream.output` | State cuối cùng |
+| `stream.subgraphs` | Các graph con (subagent, subgraph thường) |
+| `stream.tool_calls` | Vòng đời thực thi tool: input, output delta, output cuối, lỗi |
+| `stream.extensions` | Projection từ transformer tự viết |
+
+```text
+str(message.text)            → lấy text cuối
+message.tool_calls.get()     → lấy tool call đã chốt
 ```
 
 ## 15.4. Khi nào dùng streaming?
@@ -1479,9 +1601,17 @@ Nó chuẩn hóa cách dùng model, messages, prompts, tools, agents, retrieval,
 - RAG: https://docs.langchain.com/oss/python/langchain/rag
 - Short-term Memory: https://docs.langchain.com/oss/python/langchain/short-term-memory
 - Middleware / Context Engineering: https://docs.langchain.com/oss/python/langchain/context-engineering
+- Middleware overview: https://docs.langchain.com/oss/python/langchain/middleware/overview
+- Custom middleware (6 hook): https://docs.langchain.com/oss/python/langchain/middleware/custom
+- Prebuilt middleware: https://docs.langchain.com/oss/python/langchain/middleware/built-in
 - Streaming: https://docs.langchain.com/oss/python/langchain/streaming
 - Event Streaming: https://docs.langchain.com/oss/python/langchain/event-streaming
 
 ---
 
-*Cập nhật tài liệu: 2026-06-03*
+*Cập nhật tài liệu: 2026-08-03 — đối chiếu docs LangChain 1.3*
+
+*Thay đổi so với bản 2026-06-03: §14 mở rộng từ mô tả khái niệm thành 6 hook cụ thể
+(`before_agent`, `before_model`, `after_model`, `after_agent`, `wrap_model_call`,
+`wrap_tool_call`), cách viết middleware bằng decorator/subclass, và bảng middleware
+dựng sẵn; §15.3 bổ sung bảng typed projection của Event Streaming.*

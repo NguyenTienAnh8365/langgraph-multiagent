@@ -12,9 +12,9 @@
 4. [MCP Server là gì?](#4-mcp-server-là-gì)
 5. [Tools, Resources, Prompts](#5-tools-resources-prompts)
 6. [Transports: stdio, HTTP, SSE/Streamable HTTP](#6-transports-stdio-http-ssestreamable-http)
-7. [Lifecycle của một MCP session](#7-lifecycle-của-một-mcp-session)
+7. [Lifecycle: MCP đã trở thành stateless](#7-lifecycle-mcp-đã-trở-thành-stateless)
 8. [Tool schema và protocol messages](#8-tool-schema-và-protocol-messages)
-9. [Python SDK và FastMCP](#9-python-sdk-và-fastmcp)
+9. [Python SDK v2](#9-python-sdk-v2)
 10. [Code mẫu MCP Server tối giản](#10-code-mẫu-mcp-server-tối-giản)
 11. [MCP Client test server](#11-mcp-client-test-server)
 12. [Tích hợp MCP với Agent Harness](#12-tích-hợp-mcp-với-agent-harness)
@@ -342,14 +342,18 @@ Prompt giúp chuẩn hóa cách gọi model cho một domain/task.
 
 # 6. Transports: stdio, HTTP, SSE/Streamable HTTP
 
+> **Phiên bản spec**: tài liệu này viết theo revision **2026-07-28**. Đây là bản sửa lớn
+> nhất từ khi MCP ra đời — nếu bạn đọc tài liệu/blog viết theo `2025-06-18` hoặc
+> `2025-11-25` thì phần transport và lifecycle đã khác hẳn (xem §6.4 và §7).
+
 MCP cần transport để client và server giao tiếp.
 
 Các transport thường gặp:
 
 ```text
 stdio
-HTTP / Streamable HTTP
-SSE trong một số triển khai/version cũ
+Streamable HTTP
+HTTP+SSE (transport cũ 2024-11-05, đã Deprecated)
 ```
 
 ## 6.1. stdio
@@ -390,7 +394,15 @@ Nhược điểm:
 
 ## 6.2. Streamable HTTP
 
-Server chạy HTTP service.
+Server expose **một endpoint HTTP duy nhất** (MCP endpoint) chỉ nhận POST.
+
+```text
+Client gửi mỗi JSON-RPC message = 1 HTTP POST
+Server trả về hoặc:
+  - application/json  → một JSON object
+  - text/event-stream → SSE stream gắn với ĐÚNG request đó
+                        (notifications/progress... rồi tới response cuối)
+```
 
 Phù hợp cho:
 
@@ -407,46 +419,183 @@ Phù hợp cho:
 - dễ deploy
 - dễ monitor
 - có thể thêm auth/reverse proxy
+- stateless → scale ngang thoải mái, không cần sticky session
 ```
 
-## 6.3. SSE
+Header bắt buộc trên mỗi POST:
 
-Một số tài liệu/SDK/version cũ có SSE transport.
+```text
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: get_weather          (với tools/call, resources/read, prompts/get)
+```
 
-Khi triển khai mới, nên kiểm tra version MCP SDK đang dùng và transport được khuyến nghị hiện tại.
+Mục đích: load balancer/gateway route và rate-limit được mà **không cần parse body**.
+Server phải validate header khớp body, lệch thì trả `400` + JSON-RPC error `-32020`
+(`HeaderMismatch`).
+
+Muốn nhận notification dài hạn (list changed, resource updated) thì client mở một
+stream riêng bằng request `subscriptions/listen` và opt-in đúng loại mình cần.
+
+## 6.3. Những thứ đã bị GỠ khỏi Streamable HTTP (2026-07-28)
+
+Đây là phần dễ sai nhất nếu đọc tài liệu cũ:
+
+| Cơ chế cũ (2025-03-26 → 2025-11-25) | Trạng thái hiện tại |
+|---|---|
+| Session qua header `Mcp-Session-Id` (+ HTTP DELETE để đóng) | **Đã gỡ.** Server bỏ qua header này, không mint session |
+| Standalone SSE stream mở bằng HTTP GET | **Đã gỡ.** GET/DELETE → `405 Method Not Allowed` |
+| Server gửi JSON-RPC *request* ngược lên client trên SSE | **Đã gỡ.** Thay bằng MRTR (§7.3) |
+| Resume stream bằng `Last-Event-ID` | **Đã gỡ.** Stream đứt là mất request, client phải gửi lại với request ID mới |
+| `resources/subscribe` / `resources/unsubscribe` | Thay bằng `subscriptions/listen` |
+| `ping`, `logging/setLevel`, `notifications/roots/list_changed` | **Đã gỡ** |
+
+## 6.4. HTTP+SSE (transport 2024-11-05)
+
+Deprecated từ `2025-03-26`, và từ `2026-07-28` được xếp chính thức vào trạng thái
+**Deprecated** theo feature lifecycle policy (§7.5). Triển khai mới **không nên** dùng.
 
 ---
 
-# 7. Lifecycle của một MCP session
+# 7. Lifecycle: MCP đã trở thành stateless
 
-Một session thường gồm:
+## 7.1. Không còn `initialize` handshake
 
-```text
-1. Client kết nối server
-2. Initialize handshake
-3. Client/server trao đổi capabilities
-4. Client list tools/resources/prompts
-5. Host/model quyết định gọi tool/resource/prompt
-6. Server thực thi request
-7. Server trả result hoặc error
-8. Session đóng hoặc tiếp tục
-```
+Đây là thay đổi lớn nhất của revision `2026-07-28`.
 
-Pseudo-flow:
+Mô hình **cũ** (2024-11-05 → 2025-11-25):
 
 ```text
-initialize
+initialize                 ← handshake, thỏa thuận version + capabilities
+notifications/initialized
 ↓
-list_tools
+list_tools                 ← kết quả phụ thuộc session
 ↓
 call_tool
 ↓
-tool_result
-↓
-more calls...
-↓
-close
+close session
 ```
+
+Mô hình **hiện tại**:
+
+```text
+(không handshake)
+↓
+mỗi request TỰ MANG theo version + capabilities trong params._meta
+↓
+server xử lý độc lập từng request
+```
+
+Mỗi request giờ tự chứa ngữ cảnh của nó:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_weather",
+    "arguments": {"location": "Hanoi"},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {"name": "MyAgent", "version": "1.0.0"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+```
+
+```text
+protocolVersion    → BẮT BUỘC, phải khớp header MCP-Protocol-Version
+clientInfo         → SHOULD, client tự giới thiệu ở mỗi request
+clientCapabilities → capabilities gửi kèm từng request, không thỏa thuận 1 lần nữa
+logLevel           → io.modelcontextprotocol/logLevel, set log level THEO REQUEST
+```
+
+Server cũng SHOULD tự giới thiệu trong `_meta` của mỗi result
+(`io.modelcontextprotocol/serverInfo`).
+
+Version không hợp → server trả `UnsupportedProtocolVersionError` kèm danh sách version
+nó hỗ trợ.
+
+## 7.2. `server/discover`
+
+Thay cho `initialize`, server **MUST** implement RPC `server/discover` để quảng bá:
+
+```text
+- các protocol version hỗ trợ
+- capabilities
+- identity
+```
+
+Client **MAY** gọi nó trước để chọn version, hoặc dùng như probe kiểm tra tương thích
+ngược trên stdio.
+
+## 7.3. MRTR — khi server cần hỏi ngược client
+
+Trước đây server gửi request ngược lên client (`sampling/createMessage`,
+`elicitation/create`, `roots/list`). Cơ chế đó **đã bị bỏ** vì không hợp với stateless.
+
+Thay bằng **Multi Round-Trip Requests (MRTR)**:
+
+```text
+Client → POST tools/call (id: 1)
+Server → InputRequiredResult (resultType: "input_required")
+           inputRequests: [elicitation/create]
+Client → thu thập thông tin từ user
+Client → POST tools/call (id: 2)   ← gửi LẠI request gốc + inputResponses
+Server → Final result
+```
+
+Kèm theo đó, **mọi result giờ có field `resultType` bắt buộc**:
+
+```text
+"complete"       → result bình thường
+"input_required" → result tạm, cần client cung cấp thêm thông tin
+```
+
+Result từ server đời cũ (không có field này) thì client **MUST** coi như `"complete"`.
+
+## 7.4. Extensions — phần chức năng tách khỏi core
+
+Core protocol nay được giữ tối giản, phần còn lại chuyển thành **extension** opt-in,
+negotiate qua field `extensions` trong `ClientCapabilities` / `ServerCapabilities`,
+định danh kiểu reverse-DNS và **version độc lập với spec**:
+
+| Extension | Dùng để |
+|---|---|
+| `io.modelcontextprotocol/tasks` | Chạy tác vụ dài bất đồng bộ: poll bằng `tasks/get`, gửi input giữa chừng bằng `tasks/update`, handle bền vững |
+| MCP Apps | Server ship UI HTML tương tác (chart, form, video), host render trong iframe sandbox |
+| Skills over MCP | Hướng dẫn có cấu trúc cho agent workflow, discover/consume qua MCP |
+
+## 7.5. Feature lifecycle và những feature đang Deprecated
+
+Spec nay có **deprecation policy** chính thức: mỗi feature có trạng thái
+Active → Deprecated → Removed, và tối thiểu **12 tháng** giữa lúc deprecate và lúc
+sớm nhất có thể xóa.
+
+Đang ở trạng thái Deprecated (vẫn chạy được, nhưng **không nên** dùng cho triển khai mới):
+
+| Feature | Nên thay bằng |
+|---|---|
+| **Roots** | Truyền thư mục/file qua tool parameter, resource URI, hoặc config của server |
+| **Sampling** | Gọi thẳng API của LLM provider |
+| **Logging** | Log ra `stderr` (stdio) hoặc dùng OpenTelemetry |
+| HTTP+SSE transport | Streamable HTTP |
+| OAuth 2.0 Dynamic Client Registration (RFC7591) | Client ID Metadata Documents |
+
+## 7.6. Caching kết quả list
+
+`tools/list`, `prompts/list`, `resources/list`, `resources/read`,
+`resources/templates/list` nay trả thêm:
+
+```text
+ttlMs      → gợi ý thời gian client được cache (ms), giảm polling
+cacheScope → "public" | "private", intermediary có được cache chung hay không
+```
+
+Ngoài ra server **SHOULD** trả tool theo **thứ tự ổn định** — vừa để client cache,
+vừa để tăng tỉ lệ hit prompt cache của LLM.
 
 Trong agent harness, MCP thường nằm ở tool execution layer.
 
@@ -494,35 +643,65 @@ helper
 
 ---
 
-# 9. Python SDK và FastMCP
+# 9. Python SDK v2
 
-MCP có Python SDK giúp tạo server/client.
+## 9.1. SDK v2 là bản stable hiện tại
 
-`FastMCP` là abstraction tiện để định nghĩa server nhanh bằng decorator.
+Package `mcp` trên PyPI nay là **v2.x** — bản viết lại lớn để hỗ trợ spec `2026-07-28`
+(và mọi revision cũ hơn). API đã đổi so với v1:
 
-Ý tưởng:
+| v1 (cũ) | v2 (hiện tại) |
+|---|---|
+| `from mcp.server.fastmcp import FastMCP` | `from mcp.server import MCPServer` |
+| `mcp = FastMCP("demo")` | `mcp = MCPServer("demo")` |
+| client API riêng, verbose | `from mcp import Client` |
+
+```text
+⚠️ `pip install mcp` giờ cài 2.x.
+   Nếu dự án còn code v1 và chưa muốn migrate, PHẢI pin: mcp>=1.28,<2
+   Nhánh v1.x vẫn nhận bug fix + security patch nhưng không thêm tính năng.
+```
+
+## 9.2. Định nghĩa server bằng decorator
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-mcp = FastMCP("demo-server")
+mcp = MCPServer("demo-server")
 
 @mcp.tool()
 def add(a: int, b: int) -> int:
-    "Add two numbers."
+    """Add two numbers."""
     return a + b
 
-if __name__ == "__main__":
-    mcp.run()
+@mcp.resource("greeting://{name}")
+def greeting(name: str) -> str:
+    """Greet someone by name."""
+    return f"Hello, {name}!"
 ```
 
 Trong ví dụ:
 
 ```text
-FastMCP tạo server
-@mcp.tool() expose function thành MCP tool
-mcp.run() chạy server
+MCPServer tạo server
+@mcp.tool()     expose function thành MCP tool
+@mcp.resource() expose resource có URI template
 ```
+
+Điểm đáng chú ý: **không phải viết JSON Schema**. Type hint `a: int, b: int` *chính là*
+schema; docstring chính là description. Không có code parse request, validate, hay xử lý
+protocol.
+
+Chạy thử bằng MCP Inspector:
+
+```bash
+uv run mcp dev server.py
+```
+
+## 9.3. FastMCP 2.x là project khác
+
+Đừng nhầm: `FastMCP` bản 2.x (gofastmcp.com) là một project riêng do cộng đồng phát
+triển, không phải module trong SDK chính thức. SDK chính thức nay dùng `MCPServer`.
 
 ---
 
@@ -531,28 +710,25 @@ mcp.run() chạy server
 ## 10.1. Server cộng hai số
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-mcp = FastMCP("math-server")
+mcp = MCPServer("math-server")
 
 @mcp.tool()
 def add(a: int, b: int) -> int:
-    "Add two integers and return the result."
+    """Add two integers and return the result."""
     return a + b
 
 @mcp.tool()
 def multiply(a: int, b: int) -> int:
-    "Multiply two integers and return the result."
+    """Multiply two integers and return the result."""
     return a * b
-
-if __name__ == "__main__":
-    mcp.run()
 ```
 
-Chạy:
+Chạy thử:
 
 ```bash
-python server.py
+uv run mcp dev server.py
 ```
 
 Server này phù hợp để test stdio transport.
@@ -560,9 +736,9 @@ Server này phù hợp để test stdio transport.
 ## 10.2. RAG-style server giả lập
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-mcp = FastMCP("rag-server")
+mcp = MCPServer("rag-server")
 
 DOCS = [
     {"id": "doc1", "content": "LangGraph manages stateful workflows."},
@@ -586,9 +762,6 @@ def rag_search(query: str, top_k: int = 3) -> list[dict]:
 
     results = sorted(results, key=lambda x: x["score"], reverse=True)
     return results[:top_k]
-
-if __name__ == "__main__":
-    mcp.run()
 ```
 
 ---
@@ -604,17 +777,32 @@ Khi build MCP server, cần test:
 - error handling
 ```
 
-Pseudo-client flow:
+SDK v2 dùng chung một class `Client` cho mọi cách kết nối:
 
 ```python
-# Pseudo-code
-client = MCPClient(...)
-await client.connect()
-tools = await client.list_tools()
-result = await client.call_tool("add", {"a": 1, "b": 2})
+import asyncio
+from mcp import Client
+from server import mcp
+
+async def main() -> None:
+    async with Client(mcp) as client:
+        result = await client.call_tool("add", {"a": 1, "b": 2})
+        print(result.structured_content)   # {'result': 3}
+
+asyncio.run(main())
 ```
 
-Trong thực tế, API cụ thể phụ thuộc SDK version.
+`Client` nhận được nhiều kiểu target:
+
+```text
+Client(mcp)                            → nối thẳng vào object server, KHÔNG qua transport
+                                         (cực hợp để viết unit test)
+Client("http://localhost:8000/mcp")    → server remote qua Streamable HTTP
+Client(<stdio subprocess>)             → server chạy dạng subprocess
+```
+
+Điểm hay: đổi target mà **không phải sửa code gọi tool**. Test in-memory rồi deploy
+remote dùng đúng một đoạn logic.
 
 Nguyên tắc test:
 
@@ -924,6 +1112,34 @@ Không để user input trực tiếp thành shell command.
 Không chạy server không rõ nguồn gốc.
 ```
 
+## 15.1. Yêu cầu bảo mật của transport Streamable HTTP
+
+Spec quy định rõ (MUST/SHOULD):
+
+```text
+1. Server MUST validate header `Origin` → chặn DNS rebinding.
+   Origin sai → trả 403 Forbidden.
+2. Chạy local thì SHOULD bind 127.0.0.1, KHÔNG bind 0.0.0.0.
+3. SHOULD có authentication cho mọi connection.
+4. Server MUST reject khi header không khớp body (-32020 HeaderMismatch)
+   → chống trường hợp load balancer route theo header còn server thực thi theo body.
+```
+
+Điểm 4 đáng chú ý về mặt tư duy: khi header được mirror ra để intermediary route,
+header và body trở thành **hai nguồn sự thật**. Không validate là mở ra lỗ hổng.
+
+## 15.2. Authorization đã siết thêm
+
+```text
+- Authorization server SHOULD trả tham số `iss` (RFC 9207);
+  client MUST validate `iss` trước khi đổi authorization code.
+- Client credentials gắn với authorization server đã cấp:
+  MUST lưu theo issuer, MUST NOT dùng lại với AS khác, phải re-register khi AS đổi.
+- Dynamic Client Registration (RFC7591) đã Deprecated,
+  ưu tiên Client ID Metadata Documents.
+- Client MUST khai `application_type` khi DCR để tránh xung đột redirect URI.
+```
+
 ---
 
 # 16. Error handling, retry, timeout
@@ -1042,10 +1258,14 @@ Với production:
 
 ```text
 [ ] stdio cho local/dev
-[ ] HTTP cho remote/production
+[ ] Streamable HTTP cho remote/production
+[ ] validate Origin header
+[ ] bind 127.0.0.1 khi chạy local
 [ ] reverse proxy/auth nếu public
 [ ] container isolation
 [ ] secrets management
+[ ] không phụ thuộc session affinity (protocol đã stateless → scale ngang tự do)
+[ ] trả ttlMs/cacheScope hợp lý cho các endpoint list
 ```
 
 ## 18.5. Agent integration
@@ -1189,15 +1409,26 @@ Nó giúp agent gọi tool/data source một cách thống nhất, nhưng chất
 # 21. Nguồn tham khảo
 
 - MCP Introduction: https://modelcontextprotocol.io/docs/getting-started/intro
-- MCP Specification: https://modelcontextprotocol.io/specification
-- MCP Tools: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
-- MCP Python SDK: https://github.com/modelcontextprotocol/python-sdk
+- **Specification 2026-07-28**: https://modelcontextprotocol.io/specification/2026-07-28
+- **Key Changes (changelog)**: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+- Streamable HTTP transport: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+- Multi Round-Trip Requests: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+- Extensions overview: https://modelcontextprotocol.io/extensions/overview
+- Feature lifecycle & deprecation policy: https://modelcontextprotocol.io/community/feature-lifecycle
+- Deprecated features registry: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+- **Python SDK v2 docs**: https://py.sdk.modelcontextprotocol.io/
+- Python SDK — What's new in v2: https://py.sdk.modelcontextprotocol.io/whats-new/
+- Python SDK — Migration guide: https://py.sdk.modelcontextprotocol.io/migration/
+- MCP Python SDK repo: https://github.com/modelcontextprotocol/python-sdk
 - MCP Python package: https://pypi.org/project/mcp/
-- MCP GitHub organization: https://github.com/modelcontextprotocol
-- FastMCP documentation: https://gofastmcp.com/
-- AI SDK MCP Tools: https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools
-- Security discussion: https://arxiv.org/abs/2601.17549
+- FastMCP 2.x (project cộng đồng, khác SDK chính thức): https://gofastmcp.com/
 
 ---
 
-*Cập nhật tài liệu: 2026-06-08*
+*Cập nhật tài liệu: 2026-08-03 — đối chiếu spec MCP `2026-07-28` và Python SDK v2.0.0*
+
+*Thay đổi so với bản 2026-06-08 (viết theo spec `2025-06-18`): §6 viết lại transport
+(bỏ session/GET stream/resumability), §7 viết lại toàn bộ lifecycle (bỏ `initialize`,
+thêm `server/discover`, MRTR, extensions, deprecation policy), §9–§11 đổi sang SDK v2
+(`MCPServer` / `Client` thay cho `FastMCP`), §15 thêm yêu cầu bảo mật transport và
+authorization.*

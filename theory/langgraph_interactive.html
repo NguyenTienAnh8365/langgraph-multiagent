@@ -280,6 +280,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
       <a href="#s1"><span class="num">01</span> LangGraph là gì?</a>
       <a href="#s2"><span class="num">02</span> Thinking in LangGraph</a>
       <a href="#s3"><span class="num">03</span> State</a>
+      <a href="#s3b"><span class="num">03+</span> Runtime context</a>
       <a href="#s4"><span class="num">04</span> Node</a>
       <a href="#s5"><span class="num">05</span> Edge &amp; Conditional</a>
       <a href="#s6"><span class="num">06</span> Reducer</a>
@@ -424,6 +425,38 @@ class AgentState(TypedDict):
       </div>
     </section>
 
+    <!-- ===== 3b: runtime context ===== -->
+    <section id="s3b">
+      <div class="sec-head"><span class="idx">03+</span><h3>Runtime context</h3></div>
+      <p class="sec-intro">Có một loại dữ liệu <strong>không phải state</strong>: những thứ cố định suốt một lần chạy mà node chỉ <em>đọc</em>, không bao giờ <em>ghi</em> — <code>user_id</code>, tên model, DB connection, feature flag. Nhét chúng vào state là sai bản chất: state là thứ chảy và biến đổi qua các node, còn những cái trên thì không.</p>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">context.py</span></div><pre class="lang-python">from dataclasses import dataclass
+from langgraph.graph import StateGraph
+from langgraph.runtime import Runtime
+
+@dataclass
+class ContextSchema:
+    llm_provider: str = "openai"
+
+graph = StateGraph(State, context_schema=ContextSchema)
+
+# truyền lúc chạy
+graph.invoke(inputs, context={"llm_provider": "vllm"})
+
+# đọc trong node
+def node_a(state: State, runtime: Runtime[ContextSchema]):
+    llm = get_llm(runtime.context.llm_provider)</pre></div>
+
+      <div class="callout warn"><code>config_schema</code> là API cũ và <strong>đã deprecated</strong> &rarr; dùng <code>context_schema</code>. Đừng nhét config tĩnh vào <code>config["configurable"]</code> nữa; <code>configurable</code> giờ chủ yếu mang <code>thread_id</code> và các key hạ tầng.</div>
+
+      <table class="tbl">
+        <tr><th>Khái niệm</th><th>Là gì</th></tr>
+        <tr><td>State</td><td>Dữ liệu chảy qua workflow — node đọc <strong>và</strong> ghi</td></tr>
+        <tr><td>Context</td><td>Dependency / config của một lần chạy — node <strong>chỉ đọc</strong></td></tr>
+        <tr><td>Store</td><td>Dữ liệu bền vững <strong>xuyên nhiều lần chạy</strong> (mục 13)</td></tr>
+      </table>
+    </section>
+
     <!-- ===== 4 ===== -->
     <section id="s4">
       <div class="sec-head"><span class="idx">04</span><h3>Node</h3></div>
@@ -436,6 +469,20 @@ class AgentState(TypedDict):
     else:
         intent = "general_question"
     return {"intent": intent}   # partial update</pre></div>
+
+      <h4>Chữ ký đầy đủ của node</h4>
+      <p class="sec-intro" style="margin-top:0">Node nhận thêm 2 tham số tùy chọn, LangGraph tiêm vào <strong>theo type annotation</strong>. Chỉ khai báo cái nào thực sự cần — <code>def node(state)</code> vẫn hợp lệ.</p>
+      <div class="code"><pre class="lang-python">from langchain_core.runnables import RunnableConfig
+from langgraph.runtime import Runtime
+
+def node_name(state: AgentState, config: RunnableConfig, runtime: Runtime[Ctx]):
+    ...</pre></div>
+      <table class="tbl">
+        <tr><th>Tham số</th><th>Chứa gì</th></tr>
+        <tr><td><code>state</code></td><td>State hiện tại</td></tr>
+        <tr><td><code>config</code></td><td><code>thread_id</code>, tags, metadata tracing</td></tr>
+        <tr><td><code>runtime</code></td><td><code>context</code> (mục 03+), <code>store</code>, <code>stream_writer</code>, <code>execution_info</code>, <code>server_info</code>, <code>heartbeat</code>, <code>control</code> (graceful shutdown)</td></tr>
+      </table>
 
       <h4>Node nên nhỏ hay lớn?</h4>
       <div class="grid2">
@@ -450,6 +497,26 @@ class AgentState(TypedDict):
         </div>
       </div>
       <div class="callout warn"><strong>Nhưng đừng tách quá vụn:</strong> nếu một bước chỉ là một dòng code đơn giản, không cần biến nó thành cả một graph phức tạp.</div>
+
+      <h4>Node caching</h4>
+      <p class="sec-intro" style="margin-top:0">Node tốn kém (API đắt, tính toán nặng) có thể cache theo <strong>input của node</strong>. Cần 2 thứ: cache lúc compile, và cache policy lúc add node.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">caching.py</span></div><pre class="lang-python">from langgraph.cache.memory import InMemoryCache
+from langgraph.types import CachePolicy
+
+builder.add_node("expensive_node", expensive_node, cache_policy=CachePolicy(ttl=3))
+graph = builder.compile(cache=InMemoryCache())
+
+print(graph.invoke({"x": 5}, stream_mode="updates"))
+# [{'expensive_node': {'result': 10}}]
+
+print(graph.invoke({"x": 5}, stream_mode="updates"))
+# [{'expensive_node': {'result': 10}, '__metadata__': {'cached': True}}]</pre></div>
+      <table class="tbl">
+        <tr><th>CachePolicy</th><th>Ý nghĩa</th></tr>
+        <tr><td><code>ttl</code></td><td>Thời gian sống của cache (giây). Không set = không hết hạn</td></tr>
+        <tr><td><code>key_func</code></td><td>Hàm sinh cache key từ input. Mặc định: <code>hash(pickle(input))</code></td></tr>
+      </table>
+      <div class="callout warn">Cache dựa trên input &rarr; <strong>chỉ cache node idempotent</strong>. Cache một node gửi email thì lần thứ hai email sẽ không được gửi — có thể đúng ý, có thể là bug.</div>
     </section>
 
     <!-- ===== 5 ===== -->
@@ -532,6 +599,22 @@ class AgentState(TypedDict):
         </div>
       </div>
       <div class="callout"><strong>Khi nào cần reducer?</strong> Khi nhiều node cùng ghi một field, khi có nhánh song song, hoặc khi muốn append messages / logs / evidence / errors. Field như <code>final_answer</code> thì nên để ghi đè.</div>
+
+      <h4>Bypass reducer bằng <code>Overwrite</code></h4>
+      <p class="sec-intro" style="margin-top:0">Đôi khi một field <em>có</em> reducer nhưng một node cụ thể lại cần <strong>ghi đè</strong> thay vì gộp. Ví dụ điển hình: <code>messages</code> cộng dồn, nhưng node summarize muốn thay cả lịch sử bằng một bản tóm tắt.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">overwrite.py</span></div><pre class="lang-python">from langgraph.types import Overwrite
+
+class State(TypedDict):
+    messages: Annotated[list, operator.add]
+
+def node_a(state: State):
+    # update bình thường → đi qua reducer (operator.add)
+    return {"messages": ["a"]}
+
+def summarize_node(state: State):
+    # Overwrite → bỏ qua reducer, thay thẳng toàn bộ giá trị
+    return {"messages": Overwrite([summary_message])}</pre></div>
+      <div class="callout warn">Nhiều node cùng trả <code>Overwrite</code> cho <strong>cùng một field</strong> trong cùng một super-step &rarr; <code>InvalidUpdateError</code>.</div>
     </section>
 
     <!-- ===== 7 ===== -->
@@ -584,20 +667,34 @@ async for s in graph.aget_state_history(config):
     print(s.next, s.values.keys())</pre></div>
         </div>
       </div>
+      <h4>Durability mode — ghi checkpoint lúc nào?</h4>
+      <p class="sec-intro" style="margin-top:0">Có checkpointer rồi vẫn còn một lựa chọn nữa. Truyền <code>durability</code> vào bất kỳ method chạy graph nào:</p>
+      <div class="code"><pre class="lang-python">graph.stream({"input": "test"}, durability="sync")</pre></div>
+      <table class="tbl">
+        <tr><th>Mode</th><th>Cơ chế</th><th>Đánh đổi</th></tr>
+        <tr><td><code>"exit"</code></td><td>Chỉ ghi khi graph kết thúc (thành công, lỗi, hoặc interrupt HITL)</td><td>Nhanh nhất. <strong>Không</strong> khôi phục được nếu process chết giữa chừng</td></tr>
+        <tr><td><code>"async"</code> <em>(mặc định)</em></td><td>Ghi bất đồng bộ trong khi step kế tiếp đang chạy</td><td>Cân bằng. Rủi ro nhỏ mất checkpoint nếu crash đúng lúc</td></tr>
+        <tr><td><code>"sync"</code></td><td>Ghi xong mới cho step kế tiếp chạy</td><td>Bền nhất, chậm hơn</td></tr>
+      </table>
+      <div class="callout warn"><code>checkpoint_during</code> là tham số cũ và <strong>đã deprecated</strong> &rarr; dùng <code>durability</code>. Tương ứng: <code>True</code> &rarr; <code>"async"</code>, <code>False</code> &rarr; <code>"exit"</code>. <code>durability</code> không có tác dụng nếu graph không có checkpointer.</div>
       <div class="callout"><strong>Thử ngay:</strong> phần <a href="#sim">Mô phỏng Runtime</a> bên dưới hiển thị checkpoint sinh ra sau mỗi node, và cho phép quay lại từng checkpoint (time travel).</div>
     </section>
 
     <!-- ===== 9 ===== -->
     <section id="s9">
       <div class="sec-head"><span class="idx">09</span><h3>Fault Tolerance</h3></div>
-      <p class="sec-intro">Khả năng <strong>chịu lỗi và phục hồi</strong>. Trong LangGraph thường gồm 4 lớp:</p>
+      <p class="sec-intro">Khả năng <strong>chịu lỗi và phục hồi</strong>. Trong LangGraph gồm 6 lớp:</p>
 
       <div class="grid2">
         <div class="card"><h5 style="color:var(--teal)">① Checkpoint</h5><p style="margin:0">Node lỗi → không mất tiến trình. Có thể resume từ trạng thái đã chạy xong các node trước.</p></div>
         <div class="card"><h5 style="color:var(--cyan)">② Retry</h5><p style="margin:0">Cho lỗi tạm thời: model timeout, API reset, tool bận, DB tạm lỗi.</p></div>
-        <div class="card"><h5 style="color:var(--amber)">③ Fallback</h5><p style="margin:0">Khi retry vẫn fail: LLM validator lỗi → rule-based; search lỗi → cached results.</p></div>
-        <div class="card"><h5 style="color:var(--violet)">④ Idempotency</h5><p style="margin:0">Chạy lại nhiều lần không gây hậu quả sai — đặc biệt với side effect.</p></div>
+        <div class="card"><h5 style="color:var(--cyan)">③ Timeout</h5><p style="margin:0">Cắt node chạy quá lâu hoặc <em>đứng im</em> — thứ retry không cứu được.</p></div>
+        <div class="card"><h5 style="color:var(--amber)">④ Error handler</h5><p style="margin:0">Chạy sau khi retry cạn: đền bù (Saga) và route sang node khác.</p></div>
+        <div class="card"><h5 style="color:var(--amber)">⑤ Fallback</h5><p style="margin:0">Khi retry vẫn fail: LLM validator lỗi → rule-based; search lỗi → cached results.</p></div>
+        <div class="card"><h5 style="color:var(--violet)">⑥ Idempotency</h5><p style="margin:0">Chạy lại nhiều lần không gây hậu quả sai — đặc biệt với side effect.</p></div>
       </div>
+
+      <div class="callout"><strong>Thứ tự cố định:</strong> node ném exception (kể cả <code>NodeTimeoutError</code>) &rarr; <code>retry_policy</code> còn lượt và khớp điều kiện? chạy lại &rarr; hết lượt hoặc không có policy &rarr; <code>error_handler</code>? chạy handler, có thể route đi nơi khác &rarr; không có handler &rarr; lỗi nổi lên, graph dừng.</div>
 
       <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">retry_policy.py</span></div><pre class="lang-python">from langgraph.types import RetryPolicy
 
@@ -611,6 +708,50 @@ builder.add_node(
         max_interval=10.0,
     )
 )</pre></div>
+
+      <h4>Timeout theo node <span style="font-size:13px;color:var(--amber)">(langgraph &ge; 1.2)</span></h4>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">timeout.py</span></div><pre class="lang-python">from datetime import timedelta
+from langgraph.types import TimeoutPolicy
+
+# Cap wall-clock đơn giản
+builder.add_node("call_model", call_model, timeout=60)
+builder.add_node("call_model", call_model, timeout=timedelta(minutes=2))
+
+# Tách riêng giới hạn chạy và giới hạn "đứng im"
+builder.add_node(
+    "call_model",
+    call_model,
+    timeout=TimeoutPolicy(run_timeout=120, idle_timeout=30),
+)</pre></div>
+      <table class="tbl">
+        <tr><th>Loại</th><th>Ý nghĩa</th></tr>
+        <tr><td><code>run_timeout</code></td><td>Trần <strong>cứng</strong> cho một lần chạy — không bao giờ được reset</td></tr>
+        <tr><td><code>idle_timeout</code></td><td>Chỉ bắn khi node <strong>ngừng có tiến triển</strong> trong khoảng đó; đồng hồ reset mỗi khi node phát tín hiệu tiến triển</td></tr>
+      </table>
+      <div class="callout warn">Timeout chỉ áp dụng cho node <strong>async</strong>. Node sync có <code>timeout</code> bị từ chối ngay lúc compile. Muốn bọc blocking I/O: dùng <code>asyncio.to_thread</code> bên trong async node.</div>
+      <div class="callout"><code>NodeTimeoutError</code> mang <code>elapsed</code>, <code>kind</code> (<code>"idle"</code>/<code>"run"</code>), <code>idle_timeout</code>, <code>run_timeout</code>. Lỗi này <strong>retryable mặc định</strong> — ghép timeout với retry chạy được ngay, mỗi lần retry đồng hồ reset và write của lần hỏng bị xóa.</div>
+
+      <h4>Error handler theo node <span style="font-size:13px;color:var(--amber)">(langgraph &ge; 1.2)</span></h4>
+      <p class="sec-intro" style="margin-top:0">Chạy <strong>sau khi node lỗi và retry đã cạn</strong>. Nhận state, có thể update state và <strong>route sang node khác</strong> bằng <code>Command</code> — đúng mô hình Saga / compensation.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">error_handler.py</span></div><pre class="lang-python">from langgraph.errors import NodeError
+from langgraph.types import Command, RetryPolicy
+
+def charge_payment(state: State) -> State:
+    raise RuntimeError("payment gateway timeout")
+
+def payment_error_handler(state: State, error: NodeError) -> Command:
+    return Command(
+        update={"status": f"compensated: {error.error}"},
+        goto="finalize",
+    )
+
+builder.add_node(
+    "charge_payment",
+    charge_payment,
+    retry_policy=RetryPolicy(max_attempts=3, retry_on=ConnectionError),
+    error_handler=payment_error_handler,
+)</pre></div>
+      <div class="callout"><code>NodeError</code> là frozen dataclass có 2 field: <code>node</code> (tên node lỗi) và <code>error</code> (exception). Tham số <code>error: NodeError</code> là <strong>opt-in</strong>, tiêm theo type annotation giống <code>runtime</code>.<br><strong>Giá trị thiết kế:</strong> <em>khi nào retry</em> và <em>khi nào đền bù</em> cấu hình độc lập nhau, không nhét chung vào một khối try/except trong node.</div>
 
       <div class="grid2">
         <div class="card good"><h5>✓ An toàn khi chạy lại</h5><ul><li>search</li><li>read database</li><li>rerank</li><li>generate draft</li></ul></div>
@@ -632,6 +773,7 @@ builder.add_node(
             <button class="tab" data-m="values">values</button>
             <button class="tab" data-m="messages">messages</button>
             <button class="tab" data-m="custom">custom</button>
+            <button class="tab" data-m="tasks">tasks</button>
             <button class="tab" data-m="debug">debug</button>
           </div>
           <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
@@ -1219,7 +1361,7 @@ async for event in graph.astream(initial_state, config=config,
         <p>LangGraph không phải chỉ là framework gọi agent. Nó là <b>runtime điều phối workflow có trạng thái</b> — có khả năng lưu, quan sát, dừng, sửa, chạy lại và module hóa.</p>
       </div>
 
-      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--teal)">langgraph_core_summary.md</span> · State · Nodes · Edges · Reducers · Checkpoints · Streaming · Control</div>
+      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--teal)">langgraph_core_summary.md</span> · State · Context · Nodes · Edges · Reducers · Checkpoints · Streaming · Control · cập nhật 2026-08-03 (đối chiếu docs LangGraph 1.2)</div>
     </section>
 
   </main>
@@ -1376,6 +1518,11 @@ const STREAM={
     '{ "stage": "search", "status": "done", "hits": 12 }',
     '{ "stage": "rerank", "status": "running" }',
     '{ "stage": "rerank", "status": "done" }']},
+  tasks:{desc:"vòng đời từng task/node — hợp để dựng UI trạng thái pipeline",ev:[
+    '{ id: "...", name: "classify", input: {...}, triggers: ["__start__"] }',
+    '{ id: "...", name: "classify", result: [["intent","general_question"]] }',
+    '{ id: "...", name: "retrieve", input: {...}, triggers: ["classify"] }',
+    '{ id: "...", name: "retrieve", result: [["retrieved_docs",[...]]] }']},
   debug:{desc:"thông tin debug chi tiết",ev:[
     '{ type: "task", node: "classify", triggers: [...] }',
     '{ type: "task_result", node: "classify", result: {...} }',

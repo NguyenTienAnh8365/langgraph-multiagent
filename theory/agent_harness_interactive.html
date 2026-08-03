@@ -675,6 +675,20 @@ state[<span class="tok-str">"errors"</span>].append({
                                                         ├── valid   → final
                                                         └── invalid → retrieve_more</code></pre>
       </div>
+
+      <h4>Middleware — điểm mở rộng harness trong LangChain</h4>
+      <p class="sec-intro" style="margin-top:0"><code>create_agent</code> không phải hộp đen: <strong>middleware</strong> chính là chỗ bạn chen logic harness của mình vào agent loop, qua 6 hook.</p>
+      <table class="tbl">
+        <tr><th>Việc của harness</th><th>Hook tương ứng</th></tr>
+        <tr><td>Context engineering, trim / summarize</td><td><code>before_model</code></td></tr>
+        <tr><td>Guardrail input</td><td><code>before_agent</code>, <code>before_model</code></td></tr>
+        <tr><td>Chọn / lọc tool theo quyền</td><td><code>wrap_model_call</code></td></tr>
+        <tr><td>Retry, fallback model, đổi model theo độ khó</td><td><code>wrap_model_call</code></td></tr>
+        <tr><td>Permission check, sandbox tool</td><td><code>wrap_tool_call</code></td></tr>
+        <tr><td>Validation output, guardrail output</td><td><code>after_model</code>, <code>after_agent</code></td></tr>
+        <tr><td>Stopping condition, giới hạn số vòng</td><td><code>before_model</code> (<code>can_jump_to=["end"]</code>)</td></tr>
+      </table>
+      <div class="callout">Node-style hook (<code>before_*</code>/<code>after_*</code>) chỉ quan sát và update state; <strong>wrap-style hook kiểm soát được có gọi hay không</strong> — nên retry/fallback/cache/permission bắt buộc dùng wrap-style.</div>
     </section>
 
     <section id="s14">
@@ -691,6 +705,17 @@ state[<span class="tok-str">"errors"</span>].append({
         </div>
       </div>
       <div class="callout"><strong>Kiến trúc tổng:</strong> Harness = orchestration + context + tools + memory + validation + recovery · vLLM = model serving · MCP = tool protocol.</div>
+
+      <h4>MCP stateless &rarr; trách nhiệm dồn về harness</h4>
+      <p class="sec-intro" style="margin-top:0">Spec MCP <code>2026-07-28</code> đã chuyển protocol sang stateless và deprecate Roots / Sampling / Logging. Những việc trước đây định đẩy sang MCP server nay quay về harness:</p>
+      <table class="tbl">
+        <tr><th>Trước đây đẩy sang MCP</th><th>Nay là việc của harness</th></tr>
+        <tr><td>Sampling (server nhờ client gọi LLM)</td><td>Harness tự gọi LLM provider</td></tr>
+        <tr><td>Roots (khai báo thư mục làm việc)</td><td>Truyền qua tool parameter / config server</td></tr>
+        <tr><td>Logging qua protocol</td><td><code>stderr</code> hoặc OpenTelemetry ở tầng harness</td></tr>
+        <tr><td>State giữa các call</td><td>Server-minted handle truyền như tool argument</td></tr>
+      </table>
+      <div class="callout">MCP đang co lại thành lớp <strong>vận chuyển tool thuần túy</strong>, còn state, memory và orchestration dồn hết về harness — đúng ranh giới mà tài liệu này mô tả.</div>
     </section>
 
     <section id="s15">
@@ -806,7 +831,7 @@ state[<span class="tok-str">"errors"</span>].append({
       <div class="endcard">
         <p>Agent Harness là phần quyết định <b>model được sử dụng như thế nào</b> trong thực tế. Harness tốt biến model thành agent đáng tin cậy: dùng tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả và <b>vận hành được trong hệ thống thật</b>.</p>
       </div>
-      <div class="footer">Nguồn: agent_harness_summary.md · Cập nhật tài liệu: 2026-06-08</div>
+      <div class="footer">Nguồn: agent_harness_summary.md · Cập nhật 2026-08-03</div>
     </section>
   </main>
 </div>

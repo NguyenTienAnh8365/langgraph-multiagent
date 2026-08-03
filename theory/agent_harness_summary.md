@@ -775,6 +775,39 @@ LangChain phù hợp khi:
 - cần middleware/structured output/memory
 ```
 
+## 14.1. Middleware là điểm mở rộng harness
+
+`create_agent` không phải hộp đen: **middleware** chính là chỗ bạn chen logic harness
+của mình vào agent loop, qua 6 hook:
+
+```text
+before_agent      → 1 lần, trước khi agent chạy
+before_model      → trước MỖI lần gọi model
+wrap_model_call   → BỌC quanh mỗi lần gọi model
+wrap_tool_call    → BỌC quanh mỗi lần gọi tool
+after_model       → sau MỖI response của model
+after_agent       → 1 lần, sau khi agent xong
+```
+
+Ánh xạ ngược lại các layer của harness (§5):
+
+| Việc của harness | Hook tương ứng |
+|---|---|
+| Context engineering, trim/summarize | `before_model` |
+| Guardrail input | `before_agent`, `before_model` |
+| Chọn/lọc tool theo quyền | `wrap_model_call` |
+| Retry, fallback model, đổi model theo độ khó | `wrap_model_call` |
+| Permission check, sandbox tool | `wrap_tool_call` |
+| Validation output, guardrail output | `after_model`, `after_agent` |
+| Stopping condition, giới hạn số vòng | `before_model` (`can_jump_to=["end"]`) |
+
+Node-style hook (`before_*`/`after_*`) chỉ quan sát và update state; wrap-style hook
+kiểm soát được **có gọi hay không**, nên retry/fallback/cache/permission bắt buộc dùng
+wrap-style.
+
+Nhiều thứ trong checklist §20 đã có sẵn dạng middleware dựng sẵn — xem
+[langchain_core_summary.md §14.5](langchain_core_summary.md).
+
 ---
 
 # 15. Harness trong LangGraph
@@ -881,6 +914,20 @@ tools/resources
 ```
 
 MCP giúp chuẩn hóa tool access.
+
+Một hệ quả đáng lưu ý từ spec MCP `2026-07-28`: protocol đã **stateless**, và các
+feature Roots/Sampling/Logging đã bị deprecate. Nghĩa là những việc trước đây định
+đẩy sang MCP server thì nay quay về trách nhiệm của harness:
+
+```text
+Sampling (server nhờ client gọi LLM) → harness tự gọi LLM provider
+Roots (khai báo thư mục làm việc)     → truyền qua tool parameter / config server
+Logging qua protocol                  → stderr hoặc OpenTelemetry ở tầng harness
+State giữa các call                   → server-minted handle truyền như tool argument
+```
+
+Nói cách khác, MCP đang co lại thành lớp *vận chuyển tool* thuần túy, còn state,
+memory và orchestration dồn hết về harness — đúng ranh giới mà tài liệu này mô tả.
 
 Trong kiến trúc tổng thể:
 
@@ -1361,7 +1408,14 @@ Model mạnh chưa đủ; harness tốt mới biến model thành agent đáng t
 - Firecrawl Blog - What Is an Agent Harness: https://www.firecrawl.dev/blog/what-is-an-agent-harness
 - arXiv - Harness-Bench: Measuring Harness Effects across Models in Realistic Agent Workflows: https://arxiv.org/abs/2605.27922
 - arXiv - From Model Scaling to System Scaling: Scaling the Harness in Agentic AI: https://arxiv.org/abs/2605.26112
+- LangChain Docs - Custom middleware (6 hook): https://docs.langchain.com/oss/python/langchain/middleware/custom
+- LangChain Docs - Prebuilt middleware: https://docs.langchain.com/oss/python/langchain/middleware/built-in
+- LangGraph Docs - Fault tolerance: https://docs.langchain.com/oss/python/langgraph/fault-tolerance
 
 ---
 
-*Cập nhật tài liệu: 2026-06-08*
+*Cập nhật tài liệu: 2026-08-03*
+
+*Thay đổi so với bản 2026-06-08: thêm §14.1 ánh xạ các layer của harness sang 6 hook
+middleware của LangChain; §16.2 bổ sung hệ quả của việc MCP chuyển sang stateless và
+deprecate Roots/Sampling/Logging.*

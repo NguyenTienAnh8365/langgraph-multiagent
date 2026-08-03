@@ -22,6 +22,7 @@
 14. [Subgraph](#14-subgraph)
 15. [Code mẫu tổng hợp](#15-code-mẫu-tổng-hợp)
 16. [Tóm tắt tư duy thiết kế](#16-tóm-tắt-tư-duy-thiết-kế)
+17. [Nguồn tham khảo chính](#17-nguồn-tham-khảo-chính)
 
 ---
 
@@ -224,6 +225,62 @@ Ví dụ dễ rối:
 }
 ```
 
+## 3.3. Runtime context — thứ KHÔNG nên nhét vào state
+
+Có một loại dữ liệu không phải state: những thứ cố định trong suốt một lần chạy và
+node chỉ *đọc*, không bao giờ *ghi*.
+
+```text
+- user_id / tenant_id
+- tên model, LLM provider
+- database connection, API client
+- feature flag, môi trường
+```
+
+Nhét chúng vào state là sai về bản chất: state là thứ chảy và biến đổi qua các node,
+còn những cái trên thì không. LangGraph tách riêng bằng **context_schema**:
+
+```python
+from dataclasses import dataclass
+from langgraph.graph import StateGraph
+
+@dataclass
+class ContextSchema:
+    llm_provider: str = "openai"
+
+graph = StateGraph(State, context_schema=ContextSchema)
+```
+
+Truyền context lúc chạy bằng tham số `context`:
+
+```python
+graph.invoke(inputs, context={"llm_provider": "vllm"})
+```
+
+Đọc trong node qua object `Runtime`:
+
+```python
+from langgraph.runtime import Runtime
+
+def node_a(state: State, runtime: Runtime[ContextSchema]):
+    llm = get_llm(runtime.context.llm_provider)
+    ...
+```
+
+```text
+⚠️ `config_schema` là API cũ và đã deprecated — dùng `context_schema`.
+   Đừng nhét config tĩnh vào config["configurable"] nữa;
+   `configurable` giờ chủ yếu để mang thread_id và các key hạ tầng.
+```
+
+Phân biệt cho rõ:
+
+```text
+State   = dữ liệu chảy qua workflow, node đọc VÀ ghi
+Context = dependency/config của một lần chạy, node chỉ đọc
+Store   = dữ liệu bền vững xuyên nhiều lần chạy (§13.3)
+```
+
 ---
 
 # 4. Node
@@ -255,6 +312,25 @@ def node_name(state: AgentState) -> dict:
         "some_key": some_value
     }
 ```
+
+Node có thể nhận thêm 2 tham số tùy chọn, LangGraph tiêm vào theo **type annotation**:
+
+```python
+from langchain_core.runnables import RunnableConfig
+from langgraph.runtime import Runtime
+
+def node_name(state: AgentState, config: RunnableConfig, runtime: Runtime[Ctx]):
+    ...
+```
+
+```text
+state   → state hiện tại
+config  → thread_id, tags, metadata tracing
+runtime → context (§3.3), store, stream_writer, execution_info,
+          server_info, heartbeat, control (graceful shutdown)
+```
+
+Chỉ khai báo tham số nào thực sự cần — `def node(state)` vẫn hợp lệ.
 
 Ví dụ:
 
@@ -301,6 +377,41 @@ Lý do:
 ```
 
 Tuy nhiên cũng không nên tách quá vụn. Nếu một bước chỉ là một dòng code đơn giản, không cần biến nó thành graph phức tạp.
+
+## 4.3. Node caching
+
+Node tốn kém (gọi API đắt, tính toán nặng) có thể được cache theo **input của node**.
+
+Cần 2 thứ: cache lúc compile, và cache policy lúc add node.
+
+```python
+from langgraph.cache.memory import InMemoryCache
+from langgraph.types import CachePolicy
+
+builder.add_node("expensive_node", expensive_node, cache_policy=CachePolicy(ttl=3))
+
+graph = builder.compile(cache=InMemoryCache())
+```
+
+Chạy lần 2 với cùng input sẽ trả về ngay và có cờ đánh dấu:
+
+```python
+print(graph.invoke({"x": 5}, stream_mode="updates"))
+# [{'expensive_node': {'result': 10}}]
+
+print(graph.invoke({"x": 5}, stream_mode="updates"))
+# [{'expensive_node': {'result': 10}, '__metadata__': {'cached': True}}]
+```
+
+`CachePolicy` có 2 tham số:
+
+```text
+ttl       → thời gian sống của cache (giây). Không set = không hết hạn.
+key_func  → hàm sinh cache key từ input. Mặc định: hash(pickle(input)).
+```
+
+Lưu ý: cache dựa trên input, nên **chỉ cache node idempotent** (§9.4). Cache một node
+gửi email thì lần thứ hai email sẽ không được gửi — có thể đúng ý, có thể là bug.
 
 ---
 
@@ -448,6 +559,37 @@ evidence: Annotated[list, operator.add]
 ```
 
 Không phải field nào cũng cần reducer. Field như `final_answer` thường để ghi đè.
+
+## 6.3. Bypass reducer bằng `Overwrite`
+
+Đôi khi một field *có* reducer nhưng một node cụ thể lại cần **ghi đè** thay vì gộp.
+Ví dụ điển hình: field `messages` cộng dồn, nhưng node summarize muốn thay cả lịch sử
+bằng một bản tóm tắt.
+
+```python
+from typing import Annotated
+import operator
+from langgraph.types import Overwrite
+
+class State(TypedDict):
+    messages: Annotated[list, operator.add]
+
+def node_a(state: State):
+    # update bình thường → đi qua reducer (operator.add)
+    return {"messages": ["a"]}
+
+def summarize_node(state: State):
+    # Overwrite → bỏ qua reducer, thay thẳng toàn bộ giá trị
+    return {"messages": Overwrite([summary_message])}
+```
+
+```text
+Lưu ý: nếu nhiều node cùng trả Overwrite cho CÙNG một field trong cùng một
+super-step, LangGraph sẽ raise InvalidUpdateError.
+```
+
+Trước khi có `Overwrite`, người ta phải lách bằng reducer tự viết có "lệnh đặc biệt"
+— nay không cần nữa.
 
 ---
 
@@ -611,7 +753,41 @@ snapshot = await graph.aget_state(config)
 print(snapshot.values)
 ```
 
-## 8.5. Xem history checkpoint
+## 8.5. Durability mode — đánh đổi giữa tốc độ và độ bền
+
+Có checkpointer rồi vẫn còn một lựa chọn nữa: **ghi checkpoint lúc nào**. Truyền
+`durability` vào bất kỳ method chạy graph nào:
+
+```python
+graph.stream(
+    {"input": "test"},
+    durability="sync",
+)
+```
+
+Ba mức, từ nhanh nhất tới bền nhất:
+
+| Mode | Cơ chế | Đánh đổi |
+|---|---|---|
+| `"exit"` | Chỉ ghi khi graph kết thúc (thành công, lỗi, hoặc interrupt HITL) | Nhanh nhất. **Không** khôi phục được nếu process chết giữa chừng |
+| `"async"` (mặc định) | Ghi bất đồng bộ trong khi step kế tiếp đang chạy | Cân bằng. Vẫn có rủi ro nhỏ mất checkpoint nếu crash đúng lúc |
+| `"sync"` | Ghi xong mới cho step kế tiếp chạy | Bền nhất, chậm hơn |
+
+Chọn thế nào:
+
+```text
+"exit"  → workflow dài, không cần resume giữa chừng, ưu tiên throughput
+"async" → mặc định, hợp hầu hết trường hợp
+"sync"  → workflow có side effect / tiền bạc / bắt buộc audit từng bước
+```
+
+```text
+⚠️ `checkpoint_during` là tham số cũ và đã deprecated → dùng `durability`.
+   Tương ứng: checkpoint_during=True → "async", False → "exit".
+   `durability` không có tác dụng nếu graph không có checkpointer.
+```
+
+## 8.6. Xem history checkpoint
 
 ```python
 history = []
@@ -636,8 +812,22 @@ Trong LangGraph, fault tolerance thường gồm:
 ```text
 1. Checkpoint
 2. Retry
-3. Fallback
-4. Idempotency
+3. Timeout
+4. Error handler
+5. Fallback
+6. Idempotency
+```
+
+Ba cơ chế cấp node (timeout / retry / error handler) chạy theo **thứ tự cố định**:
+
+```text
+node ném exception (kể cả NodeTimeoutError do timeout)
+        ↓
+retry_policy còn lượt và khớp điều kiện?  → chạy lại
+        ↓ hết lượt hoặc không có retry_policy
+error_handler?                            → chạy handler, có thể route đi nơi khác
+        ↓ không có handler
+lỗi nổi lên, graph dừng
 ```
 
 ## 9.1. Checkpoint
@@ -682,7 +872,127 @@ builder.add_node(
 )
 ```
 
-## 9.3. Fallback
+Muốn tự quyết lỗi nào đáng retry:
+
+```python
+from langgraph.types import RetryPolicy, default_retry_on
+
+def custom_retry_on(exc: Exception) -> bool:
+    if isinstance(exc, MyFatalError):
+        return False
+    return default_retry_on(exc)
+
+builder.add_node(
+    "draft",
+    draft_node,
+    retry_policy=RetryPolicy(max_attempts=3, retry_on=custom_retry_on),
+)
+```
+
+`retry_policy` cũng nhận một **sequence** policy — policy đầu tiên khớp sẽ được áp dụng.
+
+## 9.3. Timeout theo node (LangGraph ≥ 1.2)
+
+Retry không cứu được node bị *treo*: không lỗi, không xong, chờ mãi. Đó là việc của
+`timeout=` trên `add_node`:
+
+```python
+from datetime import timedelta
+from langgraph.types import TimeoutPolicy
+
+# Cap wall-clock đơn giản
+builder.add_node("call_model", call_model, timeout=60)
+builder.add_node("call_model", call_model, timeout=timedelta(minutes=2))
+
+# Tách riêng giới hạn chạy và giới hạn "đứng im"
+builder.add_node(
+    "call_model",
+    call_model,
+    timeout=TimeoutPolicy(run_timeout=120, idle_timeout=30),
+)
+```
+
+Phân biệt hai loại:
+
+```text
+run_timeout  → trần cứng cho MỘT lần chạy, không bao giờ được reset.
+idle_timeout → chỉ bắn khi node ngừng có tiến triển trong khoảng thời gian đó;
+               đồng hồ RESET mỗi khi node phát tín hiệu tiến triển.
+```
+
+Đặt cả hai thì cái nào bắn trước sẽ hủy lần chạy đó.
+
+```text
+⚠️ Timeout chỉ áp dụng cho node ASYNC.
+   Node sync có timeout sẽ bị từ chối ngay lúc compile.
+   Muốn bọc blocking I/O: dùng asyncio.to_thread bên trong async node.
+```
+
+Khi timeout bắn, LangGraph raise `NodeTimeoutError` với đủ ngữ cảnh
+(`elapsed`, `kind` là `"idle"` hay `"run"`, `idle_timeout`, `run_timeout`).
+Lỗi này **retryable mặc định**, nên ghép timeout với retry chạy được ngay:
+
+```python
+from langgraph.types import RetryPolicy, TimeoutPolicy
+
+builder.add_node(
+    "call_model",
+    call_model,
+    timeout=TimeoutPolicy(idle_timeout=30),
+    retry_policy=RetryPolicy(max_attempts=3),
+)
+```
+
+Mỗi lần retry, đồng hồ timeout reset và write của lần chạy hỏng bị xóa trước khi thử lại.
+
+Với map-reduce dùng `Send`, có thể override timeout cho từng lần push:
+
+```python
+from langgraph.types import Send, TimeoutPolicy
+
+Send("process_item", {"item": item}, timeout=TimeoutPolicy(idle_timeout=15))
+```
+
+## 9.4. Error handler theo node (LangGraph ≥ 1.2)
+
+Error handler chạy **sau khi node lỗi và retry đã cạn**. Nó nhận state, có thể update
+state và **route sang node khác** bằng `Command` — đúng mô hình Saga/compensation.
+
+```python
+from langgraph.errors import NodeError
+from langgraph.types import Command, RetryPolicy
+
+def charge_payment(state: State) -> State:
+    raise RuntimeError("payment gateway timeout")
+
+def payment_error_handler(state: State, error: NodeError) -> Command:
+    return Command(
+        update={"status": f"compensated: {error.error}"},
+        goto="finalize",
+    )
+
+builder.add_node(
+    "charge_payment",
+    charge_payment,
+    retry_policy=RetryPolicy(max_attempts=3, retry_on=ConnectionError),
+    error_handler=payment_error_handler,
+)
+```
+
+`NodeError` là frozen dataclass có 2 field:
+
+```text
+node  → tên node đã lỗi
+error → exception mà node ném ra
+```
+
+Tham số `error: NodeError` là **opt-in**, tiêm theo type annotation giống `runtime`.
+Handler không cần ngữ cảnh lỗi thì viết `(state)` hoặc `(state, runtime)` cũng được.
+
+Giá trị thiết kế: *khi nào retry* và *khi nào đền bù* được cấu hình độc lập nhau,
+không phải nhét chung vào một khối try/except trong node.
+
+## 9.5. Fallback
 
 Fallback dùng khi retry vẫn thất bại.
 
@@ -708,7 +1018,7 @@ def some_node(state):
         }
 ```
 
-## 9.4. Idempotency
+## 9.6. Idempotency
 
 Node idempotent nghĩa là chạy lại nhiều lần không gây hậu quả sai.
 
@@ -840,6 +1150,11 @@ async for event in graph.astream(
 
 Stream sự kiện checkpoint.
 
+### `tasks`
+
+Stream sự kiện bắt đầu/kết thúc của từng task (node) — hữu ích để dựng UI theo dõi
+node nào đang chạy, node nào lỗi, mà không cần bật `debug` cho nặng.
+
 ### `debug`
 
 Stream nhiều thông tin debug hơn.
@@ -847,11 +1162,24 @@ Stream nhiều thông tin debug hơn.
 ## 10.3. Dùng streaming khi nào?
 
 ```text
-updates → debug node update
-values → học state thay đổi thế nào
-messages → UI chat token streaming
-custom → progress của tool/OCR/search
-debug → debug sâu
+updates     → debug node update
+values      → học state thay đổi thế nào
+messages    → UI chat token streaming
+custom      → progress của tool/OCR/search
+tasks       → theo dõi vòng đời node (UI trạng thái pipeline)
+checkpoints → quan sát điểm lưu
+debug       → debug sâu
+```
+
+Có thể truyền list nhiều mode cùng lúc:
+
+```python
+async for mode, chunk in graph.astream(
+    initial_state,
+    config=config,
+    stream_mode=["updates", "messages"],
+):
+    ...
 ```
 
 ---
@@ -1546,13 +1874,19 @@ LangGraph = State + Nodes + Edges + Reducers + Checkpoints + Streaming + Control
 | Thành phần | Vai trò |
 |---|---|
 | State | Lưu dữ liệu workflow |
+| Context (`context_schema`) | Dependency/config của một lần chạy, node chỉ đọc |
 | Node | Xử lý một bước |
 | Edge | Điều hướng bước tiếp theo |
 | Conditional Edge | Rẽ nhánh / loop |
 | Reducer | Gộp update từ nhiều node |
+| `Overwrite` | Bỏ qua reducer, ghi đè thẳng |
 | Checkpoint | Lưu snapshot state |
 | Persistence | Lưu checkpoint theo thread |
-| Fault tolerance | Retry/fallback/resume |
+| Durability mode | Chọn ghi checkpoint lúc nào (`exit`/`async`/`sync`) |
+| Retry policy | Chạy lại node khi lỗi tạm thời |
+| Timeout policy | Cắt node chạy quá lâu / đứng im |
+| Error handler | Đền bù + route sau khi retry cạn |
+| Cache policy | Cache kết quả node theo input |
 | Streaming | Quan sát graph đang chạy |
 | Interrupt | Dừng graph để human can thiệp |
 | Time travel | Replay/fork từ checkpoint cũ |
@@ -1580,3 +1914,24 @@ LangGraph = State + Nodes + Edges + Reducers + Checkpoints + Streaming + Control
 LangGraph không phải chỉ là framework gọi agent.
 LangGraph là runtime điều phối workflow có trạng thái, có khả năng lưu, quan sát, dừng, sửa, chạy lại và module hóa.
 ```
+
+---
+
+# 17. Nguồn tham khảo chính
+
+- Graph API overview: https://docs.langchain.com/oss/python/langgraph/graph-api
+- Persistence: https://docs.langchain.com/oss/python/langgraph/persistence
+- Checkpointers (durability modes): https://docs.langchain.com/oss/python/langgraph/checkpointers
+- Fault tolerance (timeout / retry / error handler): https://docs.langchain.com/oss/python/langgraph/fault-tolerance
+- Stores: https://docs.langchain.com/oss/python/langgraph/stores
+- API reference: https://reference.langchain.com/python/langgraph/
+
+---
+
+*Cập nhật tài liệu: 2026-08-03 — đối chiếu docs LangGraph 1.2*
+
+*Thay đổi so với bản 2026-06-03: thêm §3.3 runtime context (`context_schema` thay
+`config_schema` đã deprecated), §4.2 chữ ký node có `runtime`, §4.3 node caching,
+§6.3 `Overwrite`, §8.5 durability mode (`durability` thay `checkpoint_during`),
+§9.3 timeout theo node và §9.4 error handler (đều cần langgraph ≥ 1.2),
+§10.2 stream mode `tasks`.*

@@ -298,9 +298,9 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
       <a href="#s4"><span class="num">04</span> MCP Server là gì?</a>
       <a href="#s5"><span class="num">05</span> Tools · Resources · Prompts</a>
       <a href="#s6"><span class="num">06</span> Transports</a>
-      <a href="#s7"><span class="num">07</span> Session lifecycle</a>
+      <a href="#s7"><span class="num">07</span> Lifecycle (stateless)</a>
       <a href="#s8"><span class="num">08</span> Tool schema & messages</a>
-      <a href="#s9"><span class="num">09</span> Python SDK & FastMCP</a>
+      <a href="#s9"><span class="num">09</span> Python SDK v2</a>
       <a href="#s10"><span class="num">10</span> Code mẫu Server</a>
       <a href="#s11"><span class="num">11</span> Client test server</a>
       <a href="#s12"><span class="num">12</span> MCP + Agent Harness</a>
@@ -428,8 +428,9 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
     </section>
 
     <section id="s6">
-      <div class="sec-head"><span class="idx">06</span><h3>Transports: stdio, HTTP, SSE</h3></div>
-      <p class="sec-intro">MCP cần transport để client và server giao tiếp. stdio chạy server như subprocess qua stdin/stdout (local/dev); Streamable HTTP chạy như HTTP service (remote/production); SSE xuất hiện ở một số version/SDK cũ.</p>
+      <div class="sec-head"><span class="idx">06</span><h3>Transports: stdio, Streamable HTTP</h3></div>
+      <div class="callout warn"><strong>Spec revision 2026-07-28.</strong> Đây là bản sửa lớn nhất từ khi MCP ra đời. Tài liệu/blog viết theo <code>2025-06-18</code> hoặc <code>2025-11-25</code> đã khác hẳn ở phần transport và lifecycle.</div>
+      <p class="sec-intro">stdio chạy server như subprocess qua stdin/stdout (local/dev). Streamable HTTP expose <strong>một endpoint duy nhất chỉ nhận POST</strong>: mỗi JSON-RPC message là một HTTP POST, server trả về <code>application/json</code> hoặc một SSE stream <em>gắn với đúng request đó</em>.</p>
       <div class="lab">
         <div class="lab-head"><span class="ico">⇄</span><div class="t">Transport Selector</div><span class="tag">chọn transport</span></div>
         <div class="lab-body">
@@ -444,14 +445,56 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
           </div>
         </div>
       </div>
-      <div class="callout warn"><strong>Khi triển khai mới</strong>, hãy kiểm tra version MCP SDK đang dùng và transport được khuyến nghị hiện tại.</div>
+      <h4>Header bắt buộc trên mỗi POST</h4>
+      <div class="code"><pre>MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: get_weather        # với tools/call, resources/read, prompts/get</pre></div>
+      <p class="sec-intro" style="margin-top:0">Mục đích: load balancer / gateway route và rate-limit được mà không cần parse body. Server phải validate header khớp body — lệch thì trả <code>400</code> + JSON-RPC error <code>-32020</code> (<code>HeaderMismatch</code>).</p>
+
+      <h4>Những cơ chế đã bị GỠ (dễ sai nhất nếu đọc tài liệu cũ)</h4>
+      <table class="tbl">
+        <tr><th>Cơ chế cũ (2025-03-26 &rarr; 2025-11-25)</th><th>Hiện tại</th></tr>
+        <tr><td>Session qua <code>Mcp-Session-Id</code> (+ DELETE để đóng)</td><td><strong>Đã gỡ.</strong> Server bỏ qua header, không mint session</td></tr>
+        <tr><td>SSE stream riêng mở bằng HTTP GET</td><td><strong>Đã gỡ.</strong> GET/DELETE &rarr; <code>405</code></td></tr>
+        <tr><td>Server gửi JSON-RPC <em>request</em> ngược lên client trên SSE</td><td><strong>Đã gỡ.</strong> Thay bằng MRTR (mục 07)</td></tr>
+        <tr><td>Resume stream bằng <code>Last-Event-ID</code></td><td><strong>Đã gỡ.</strong> Stream đứt = mất request, phải gửi lại với ID mới</td></tr>
+        <tr><td><code>resources/subscribe</code> / <code>unsubscribe</code></td><td>Thay bằng <code>subscriptions/listen</code></td></tr>
+        <tr><td><code>ping</code>, <code>logging/setLevel</code>, <code>notifications/roots/list_changed</code></td><td><strong>Đã gỡ</strong></td></tr>
+      </table>
+      <div class="callout"><strong>Hệ quả tốt:</strong> protocol stateless &rarr; scale ngang thoải mái, không cần sticky session.</div>
     </section>
 
     <section id="s7">
-      <div class="sec-head"><span class="idx">07</span><h3>Lifecycle của một MCP session</h3></div>
-      <p class="sec-intro">Một session đi qua: kết nối → initialize handshake → trao đổi capabilities → list tools/resources/prompts → host/model quyết định gọi → server thực thi → trả result hoặc error → đóng hoặc tiếp tục. Trong agent harness, MCP nằm ở tool execution layer.</p>
+      <div class="sec-head"><span class="idx">07</span><h3>Lifecycle: MCP đã trở thành stateless</h3></div>
+      <div class="callout warn"><strong>Không còn <code>initialize</code> handshake.</strong> Đây là thay đổi lớn nhất của revision 2026-07-28. Không còn <code>notifications/initialized</code>, không còn session.</div>
+      <p class="sec-intro">Trước đây: <code>initialize</code> → thỏa thuận version + capabilities một lần → mọi request sau đó dựa vào session đó. Hiện tại: <strong>mỗi request tự mang theo</strong> protocol version và capabilities trong <code>params._meta</code>, server xử lý độc lập từng request.</p>
+
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">tools/call request</span></div><pre>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_weather",
+    "arguments": {"location": "Hanoi"},
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {"name": "MyAgent", "version": "1.0.0"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}</pre></div>
+
+      <table class="tbl">
+        <tr><th>Field trong _meta</th><th>Vai trò</th></tr>
+        <tr><td>protocolVersion</td><td><strong>BẮT BUỘC</strong>, phải khớp header <code>MCP-Protocol-Version</code></td></tr>
+        <tr><td>clientInfo</td><td>SHOULD — client tự giới thiệu ở mỗi request</td></tr>
+        <tr><td>clientCapabilities</td><td>Gửi kèm từng request, không thỏa thuận 1 lần nữa</td></tr>
+        <tr><td>logLevel</td><td>Set log level <strong>theo request</strong> (thay <code>logging/setLevel</code> đã gỡ)</td></tr>
+      </table>
+
+      <p><code>server/discover</code> thay cho <code>initialize</code>: server <strong>MUST</strong> implement RPC này để quảng bá protocol version hỗ trợ, capabilities và identity. Client <strong>MAY</strong> gọi trước để chọn version, hoặc dùng như probe kiểm tra tương thích ngược trên stdio. Version không hợp → <code>UnsupportedProtocolVersionError</code> kèm danh sách version server hỗ trợ.</p>
       <div class="lab" id="lifeLab">
-        <div class="lab-head"><span class="ico">↻</span><div class="t">Session Runner</div><span class="tag">initialize → close</span></div>
+        <div class="lab-head"><span class="ico">↻</span><div class="t">Session Runner</div><span class="tag">stateless · mỗi request độc lập</span></div>
         <div class="lab-body">
           <div class="toolbar">
             <button class="btn primary" id="lifeRun">▶ Run session</button>
@@ -475,17 +518,50 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
                 <rect class="pipe-node" id="lifeCall" x="275" y="35" width="110" height="50" rx="8"></rect>
                 <rect class="pipe-node" id="lifeResult" x="405" y="35" width="110" height="50" rx="8"></rect>
                 <rect class="pipe-node" id="lifeClose" x="535" y="35" width="110" height="50" rx="8"></rect>
-                <text class="pipe-label" x="70" y="60">initialize</text>
-                <text class="pipe-label" x="200" y="60">list_tools</text>
-                <text class="pipe-label" x="330" y="60">call_tool</text>
-                <text class="pipe-label" x="460" y="60">tool_result</text>
-                <text class="pipe-label" x="590" y="60">close</text>
+                <text class="pipe-label" x="70" y="60">server/discover</text>
+                <text class="pipe-label" x="200" y="60">tools/list</text>
+                <text class="pipe-label" x="330" y="60">tools/call</text>
+                <text class="pipe-label" x="460" y="60">result</text>
+                <text class="pipe-label" x="590" y="60">(không close)</text>
               </svg>
             </div>
             <div class="run-log" id="lifeLog"></div>
           </div>
         </div>
       </div>
+
+      <h4>MRTR — khi server cần hỏi ngược client</h4>
+      <p class="sec-intro" style="margin-top:0">Trước đây server gửi request ngược lên client (<code>sampling/createMessage</code>, <code>elicitation/create</code>, <code>roots/list</code>). Cơ chế đó đã bị bỏ vì không hợp với stateless. Thay bằng <strong>Multi Round-Trip Requests</strong>:</p>
+      <div class="code"><pre>Client → POST tools/call (id: 1)
+Server → InputRequiredResult (resultType: "input_required")
+           inputRequests: [elicitation/create]
+Client → thu thập thông tin từ user
+Client → POST tools/call (id: 2)   ← gửi LẠI request gốc + inputResponses
+Server → Final result</pre></div>
+      <div class="callout"><strong>Mọi result giờ có field <code>resultType</code> bắt buộc:</strong> <code>"complete"</code> cho result bình thường, <code>"input_required"</code> cho result tạm. Result từ server đời cũ (thiếu field) thì client MUST coi như <code>"complete"</code>.</div>
+
+      <h4>Extensions — phần chức năng tách khỏi core</h4>
+      <p class="sec-intro" style="margin-top:0">Core protocol nay giữ tối giản; phần còn lại thành <strong>extension opt-in</strong>, negotiate qua field <code>extensions</code> trong capabilities, định danh reverse-DNS, version độc lập với spec.</p>
+      <table class="tbl">
+        <tr><th>Extension</th><th>Dùng để</th></tr>
+        <tr><td>io.modelcontextprotocol/tasks</td><td>Tác vụ dài bất đồng bộ: poll bằng <code>tasks/get</code>, gửi input giữa chừng bằng <code>tasks/update</code>, handle bền vững</td></tr>
+        <tr><td>MCP Apps</td><td>Server ship UI HTML tương tác (chart, form, video), host render trong iframe sandbox</td></tr>
+        <tr><td>Skills over MCP</td><td>Hướng dẫn có cấu trúc cho agent workflow, discover/consume qua MCP</td></tr>
+      </table>
+
+      <h4>Feature lifecycle &amp; những feature đang Deprecated</h4>
+      <p class="sec-intro" style="margin-top:0">Spec nay có deprecation policy chính thức: Active &rarr; Deprecated &rarr; Removed, tối thiểu <strong>12 tháng</strong> giữa lúc deprecate và lúc sớm nhất có thể xóa.</p>
+      <table class="tbl">
+        <tr><th>Feature (Deprecated)</th><th>Nên thay bằng</th></tr>
+        <tr><td>Roots</td><td>Truyền thư mục/file qua tool parameter, resource URI, hoặc config server</td></tr>
+        <tr><td>Sampling</td><td>Gọi thẳng API của LLM provider</td></tr>
+        <tr><td>Logging</td><td>Log ra <code>stderr</code> (stdio) hoặc OpenTelemetry</td></tr>
+        <tr><td>HTTP+SSE transport</td><td>Streamable HTTP</td></tr>
+        <tr><td>OAuth 2.0 DCR (RFC7591)</td><td>Client ID Metadata Documents</td></tr>
+      </table>
+
+      <h4>Cacheable list results</h4>
+      <p class="sec-intro" style="margin-top:0"><code>tools/list</code>, <code>prompts/list</code>, <code>resources/list</code>, <code>resources/read</code>, <code>resources/templates/list</code> nay trả thêm <code>ttlMs</code> (gợi ý thời gian cache, giảm polling) và <code>cacheScope</code> (<code>"public"</code> / <code>"private"</code>). Server cũng SHOULD trả tool theo <strong>thứ tự ổn định</strong> — vừa để client cache, vừa tăng tỉ lệ hit prompt cache của LLM.</p>
     </section>
 
     <section id="s8">
@@ -513,21 +589,26 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
     </section>
 
     <section id="s9">
-      <div class="sec-head"><span class="idx">09</span><h3>Python SDK và FastMCP</h3></div>
-      <p class="sec-intro">MCP có Python SDK để tạo server/client. <code>FastMCP</code> là abstraction tiện để định nghĩa server nhanh bằng decorator: <code>FastMCP(...)</code> tạo server, <code>@mcp.tool()</code> expose function thành MCP tool, <code>mcp.run()</code> chạy server.</p>
+      <div class="sec-head"><span class="idx">09</span><h3>Python SDK v2</h3></div>
+      <div class="callout warn"><strong>SDK đã lên v2 — API đổi.</strong> Package <code>mcp</code> trên PyPI nay là 2.x, bản viết lại lớn để hỗ trợ spec 2026-07-28 (và mọi revision cũ hơn).</div>
+      <table class="tbl">
+        <tr><th>v1 (cũ)</th><th>v2 (hiện tại)</th></tr>
+        <tr><td>from mcp.server.fastmcp import FastMCP</td><td><code>from mcp.server import MCPServer</code></td></tr>
+        <tr><td>mcp = FastMCP("demo")</td><td><code>mcp = MCPServer("demo")</code></td></tr>
+        <tr><td>client API riêng, verbose</td><td><code>from mcp import Client</code></td></tr>
+      </table>
+      <div class="callout warn"><code>pip install mcp</code> giờ cài 2.x. Dự án còn code v1 mà chưa muốn migrate <strong>phải pin</strong>: <code>mcp&gt;=1.28,&lt;2</code>. Nhánh v1.x vẫn nhận bug fix + security patch nhưng không thêm tính năng.</div>
+      <p class="sec-intro">Định nghĩa server bằng decorator — <strong>không phải viết JSON Schema</strong>: type hint <code>a: int, b: int</code> <em>chính là</em> schema, docstring chính là description.</p>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">demo_server.py</span><button class="copy">copy</button></div>
-        <pre><code><span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
+        <pre><code><span class="tok-kw">from</span> mcp.server <span class="tok-kw">import</span> MCPServer
 
-mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"demo-server"</span>)
+mcp = <span class="tok-fn">MCPServer</span>(<span class="tok-str">"demo-server"</span>)
 
 <span class="tok-dec">@mcp.tool()</span>
 <span class="tok-kw">def</span> <span class="tok-fn">add</span>(a: int, b: int) -> int:
     <span class="tok-str">"Add two numbers."</span>
-    <span class="tok-kw">return</span> a + b
-
-<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
-    mcp.run()</code></pre>
+    <span class="tok-kw">return</span> a + b</code></pre>
       </div>
     </section>
 
@@ -542,16 +623,33 @@ mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"demo-server"</s
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl" id="scodeFile">math_server.py</span><button class="copy">copy</button></div>
         <pre id="scodeBody"><code></code></pre>
       </div>
-      <div class="callout">Chạy server: <code>python server.py</code> — phù hợp để test stdio transport trước khi chuyển sang HTTP.</div>
+      <div class="callout">Chạy thử bằng MCP Inspector: <code>uv run mcp dev server.py</code> — phù hợp để test stdio transport trước khi chuyển sang Streamable HTTP.</div>
     </section>
 
     <section id="s11">
       <div class="sec-head"><span class="idx">11</span><h3>MCP Client test server</h3></div>
-      <p class="sec-intro">Khi build server, cần test: list tools, call tool, validate schema, error handling. API cụ thể phụ thuộc SDK version.</p>
+      <p class="sec-intro">Khi build server, cần test: list tools, call tool, validate schema, error handling. SDK v2 dùng chung một class <code>Client</code> cho mọi cách kết nối.</p>
+      <div class="code"><div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">test_client.py</span></div><pre><code><span class="tok-kw">import</span> asyncio
+<span class="tok-kw">from</span> mcp <span class="tok-kw">import</span> Client
+<span class="tok-kw">from</span> server <span class="tok-kw">import</span> mcp
+
+<span class="tok-kw">async def</span> <span class="tok-fn">main</span>() -> None:
+    <span class="tok-kw">async with</span> <span class="tok-fn">Client</span>(mcp) <span class="tok-kw">as</span> client:
+        result = <span class="tok-kw">await</span> client.call_tool(<span class="tok-str">"add"</span>, {<span class="tok-str">"a"</span>: 1, <span class="tok-str">"b"</span>: 2})
+        <span class="tok-fn">print</span>(result.structured_content)   <span class="tok-str"># {'result': 3}</span>
+
+asyncio.run(main())</code></pre></div>
+      <table class="tbl">
+        <tr><th>Target truyền vào Client()</th><th>Nghĩa là</th></tr>
+        <tr><td>Client(mcp)</td><td>Nối thẳng vào object server, <strong>không qua transport</strong> — cực hợp viết unit test</td></tr>
+        <tr><td>Client("http://.../mcp")</td><td>Server remote qua Streamable HTTP</td></tr>
+        <tr><td>Client(&lt;stdio subprocess&gt;)</td><td>Server chạy dạng subprocess</td></tr>
+      </table>
+      <div class="callout">Đổi target mà <strong>không phải sửa code gọi tool</strong>: test in-memory rồi deploy remote dùng đúng một đoạn logic.</div>
       <div class="grid2">
         <div class="card">
-          <h5>Pseudo-client flow</h5>
-          <p style="font-family:var(--mono);font-size:12.5px;color:var(--txt-mid)">client.connect()<br>tools = client.list_tools()<br>result = client.call_tool("add", {"a":1,"b":2})</p>
+          <h5>FastMCP 2.x là project KHÁC</h5>
+          <p>FastMCP bản 2.x (gofastmcp.com) là project cộng đồng riêng, không phải module trong SDK chính thức. SDK chính thức nay dùng <code>MCPServer</code>.</p>
         </div>
         <div class="card good">
           <h5>5 nguyên tắc test</h5>
@@ -768,7 +866,7 @@ mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"demo-server"</s
       <div class="endcard">
         <p>MCP Server là lớp <b>chuẩn hóa capability bên ngoài model</b>. Nó giúp agent gọi tool/data source một cách thống nhất — nhưng chất lượng và độ an toàn vẫn phụ thuộc vào <b>harness, permission, validation và deployment</b>.</p>
       </div>
-      <div class="footer">Nguồn: mcp_server_summary.md · Cập nhật tài liệu: 2026-06-08</div>
+      <div class="footer">Nguồn: mcp_server_summary.md · Cập nhật 2026-08-03 — đối chiếu spec MCP 2026-07-28 &amp; Python SDK v2.0.0</div>
     </section>
   </main>
 </div>
@@ -850,7 +948,7 @@ renderCap('tools');
 const transports = {
   stdio: {title:'stdio', when:'Server chạy như subprocess, giao tiếp qua stdin/stdout. Phù hợp: local tools, desktop app, IDE assistant, development.', pros:'Đơn giản, không cần mở port, hợp local.', cons:'Không phù hợp remote production lớn; cần cẩn thận command execution.'},
   http: {title:'Streamable HTTP', when:'Server chạy HTTP service. Phù hợp: remote server, production, multi-client, container deployment.', pros:'Dễ deploy, dễ monitor, có thể thêm auth/reverse proxy.', cons:'Cần hạ tầng HTTP, lo auth/network security.'},
-  sse: {title:'SSE', when:'Một số tài liệu/SDK/version cũ có SSE transport.', pros:'Hỗ trợ streaming một chiều server→client.', cons:'Đang dần được thay; nên kiểm tra version SDK và transport khuyến nghị hiện tại.'},
+  sse: {title:'HTTP+SSE (cũ)', when:'Transport của protocol version 2024-11-05. Deprecated từ 2025-03-26, nay xếp chính thức vào trạng thái Deprecated theo feature lifecycle policy.', pros:'Chỉ còn giá trị tương thích ngược với client/server đời cũ.', cons:'Triển khai mới KHÔNG nên dùng — migrate sang Streamable HTTP. Có thể bị xóa ở revision sau.'},
 };
 function renderTransport(mode){
   $('#transportBtns').innerHTML = Object.keys(transports).map(k => `<button class="btn ${k===mode?'active':'ghost'}" data-transport="${k}">${transports[k].title}</button>`).join('');
@@ -876,16 +974,16 @@ function lifeLog(k, text, cls=''){
 function resetLife(){
   if(lifeTimer) clearTimeout(lifeTimer);
   lifeNodes.forEach(id => $('#'+id).classList.remove('active','done'));
-  $('#lifeLog').innerHTML = '<div class="line"><span class="k">ready</span> client chưa connect</div>';
+  $('#lifeLog').innerHTML = '<div class="line"><span class="k">ready</span> stateless — không cần connect trước</div>';
 }
 function runLife(){
   resetLife();
   const steps = [
-    ['lifeInit','initialize','handshake · trao đổi capabilities',''],
-    ['lifeList','list_tools','server → [add, multiply, rag_search]','srv'],
-    ['lifeCall','call_tool','model chọn add({a:1, b:2})',''],
-    ['lifeResult','result','server thực thi → {"result": 3}','srv'],
-    ['lifeClose','close','session đóng hoặc tiếp tục call','done'],
+    ['lifeInit','server/discover','(tùy chọn) server → supported versions + capabilities','srv'],
+    ['lifeList','tools/list','_meta mang version + capabilities · result có ttlMs, cacheScope','srv'],
+    ['lifeCall','tools/call','model chọn add({a:1, b:2}) — request TỰ mang _meta',''],
+    ['lifeResult','result','resultType: "complete" → {"result": 3}','srv'],
+    ['lifeClose','(không có close)','stateless — không session để đóng','done'],
   ];
   function step(i){
     lifeNodes.forEach(id => { const n=$('#'+id); if(n.classList.contains('active')) n.classList.replace('active','done'); });
@@ -934,9 +1032,9 @@ renderTool(toolGood);
 
 /* ---- Server code tabs ---- */
 const serverCode = {
-  math: {file:'math_server.py', html:`<span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
+  math: {file:'math_server.py', html:`<span class="tok-kw">from</span> mcp.server <span class="tok-kw">import</span> MCPServer
 
-mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"math-server"</span>)
+mcp = <span class="tok-fn">MCPServer</span>(<span class="tok-str">"math-server"</span>)
 
 <span class="tok-dec">@mcp.tool()</span>
 <span class="tok-kw">def</span> <span class="tok-fn">add</span>(a: int, b: int) -> int:
@@ -946,13 +1044,10 @@ mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"math-server"</s
 <span class="tok-dec">@mcp.tool()</span>
 <span class="tok-kw">def</span> <span class="tok-fn">multiply</span>(a: int, b: int) -> int:
     <span class="tok-str">"Multiply two integers and return the result."</span>
-    <span class="tok-kw">return</span> a * b
+    <span class="tok-kw">return</span> a * b`},
+  rag: {file:'rag_server.py', html:`<span class="tok-kw">from</span> mcp.server <span class="tok-kw">import</span> MCPServer
 
-<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
-    mcp.run()`},
-  rag: {file:'rag_server.py', html:`<span class="tok-kw">from</span> mcp.server.fastmcp <span class="tok-kw">import</span> FastMCP
-
-mcp = <span class="tok-fn">FastMCP</span>(<span class="tok-str">"rag-server"</span>)
+mcp = <span class="tok-fn">MCPServer</span>(<span class="tok-str">"rag-server"</span>)
 
 DOCS = [
     {<span class="tok-str">"id"</span>: <span class="tok-str">"doc1"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"LangGraph manages stateful workflows."</span>},
@@ -969,10 +1064,7 @@ DOCS = [
         <span class="tok-str">"score"</span>: <span class="tok-num">1</span> <span class="tok-kw">if</span> q <span class="tok-kw">in</span> d[<span class="tok-str">"content"</span>].lower() <span class="tok-kw">else</span> <span class="tok-num">0</span>,
     } <span class="tok-kw">for</span> d <span class="tok-kw">in</span> DOCS]
     results.sort(key=<span class="tok-kw">lambda</span> x: x[<span class="tok-str">"score"</span>], reverse=<span class="tok-bi">True</span>)
-    <span class="tok-kw">return</span> results[:top_k]
-
-<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
-    mcp.run()`},
+    <span class="tok-kw">return</span> results[:top_k]`},
 };
 function renderServerCode(mode){
   $$('#serverCodeTabs .tab').forEach(t => t.classList.toggle('active', t.dataset.scode === mode));
