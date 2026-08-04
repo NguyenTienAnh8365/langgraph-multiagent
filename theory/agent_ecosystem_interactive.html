@@ -493,7 +493,7 @@ section{padding:48px 0;border-top:1px solid var(--line);scroll-margin-top:20px}
 
     <div class="quick-links">
       <h2>Trang chuyên sâu</h2>
-      <a href="agent_harness_interactive.html"><span>Agent Harness</span><span>open</span></a>
+      <a href="agent_engineering_interactive.html"><span>Agent Engineering · prompt→graph</span><span>open</span></a>
       <a href="langgraph_interactive.html"><span>LangGraph</span><span>open</span></a>
       <a href="langchain_interactive.html"><span>LangChain</span><span>open</span></a>
       <a href="mcp_interactive.html"><span>MCP Server</span><span>open</span></a>
@@ -819,8 +819,8 @@ const components = {
     when: "mọi agent thật",
     handoff: "Harness nhận task, build context, chọn LangChain hoặc LangGraph, bọc MCP tools và gọi vLLM qua model interface.",
     links: [
-      ["Mở interactive", "agent_harness_interactive.html"],
-      ["Đọc summary", "agent_harness_summary.md"]
+      ["Mở interactive", "agent_engineering_interactive.html"],
+      ["Đọc summary", "agent_engineering_summary.md"]
     ]
   },
   langgraph: {
@@ -895,7 +895,7 @@ const components = {
     handoff: "LangGraph quản lý state rõ nhất; LangChain agent cũng có short-term memory khi dùng checkpointer.",
     links: [
       ["LangGraph memory", "langgraph_interactive.html#s13"],
-      ["Harness memory", "agent_harness_interactive.html#s8"]
+      ["Harness memory", "agent_engineering_interactive.html#s22"]
     ]
   },
   validator: {
@@ -907,7 +907,7 @@ const components = {
     when: "production hoặc rủi ro cao",
     handoff: "Validator đọc state và tool outputs; nếu fail thì route quay lại retrieve/revise hoặc yêu cầu human approval.",
     links: [
-      ["Harness guardrails", "agent_harness_interactive.html#s10"]
+      ["Harness guardrails", "agent_engineering_interactive.html#s24"]
     ]
   },
   trace: {
@@ -919,7 +919,7 @@ const components = {
     when: "mọi hệ chạy thật",
     handoff: "Trace giúp trả lời vì sao agent sai: context nào vào model, tool nào được gọi, validator quyết định gì.",
     links: [
-      ["Harness observability", "agent_harness_interactive.html#s12"],
+      ["Harness observability", "agent_engineering_interactive.html#s26"],
       ["MCP logging", "mcp_interactive.html#s17"]
     ]
   }
