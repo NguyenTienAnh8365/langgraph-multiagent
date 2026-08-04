@@ -11,9 +11,11 @@
 > ```text
 > §3–§12  Nấc 1 · Prompt  → 1 message            · altitude, cấu trúc, tool policy, injection
 > §13–§23 Nấc 2 · Context → 1 lần gọi model      · context rot, ngân sách, JIT, compaction
-> §24–§42 Nấc 3 · Harness → 1 runtime            · tool, state, retry, verify, observability
-> §43–§51 Nấc 4 · Loop    → 1 run tự trị         · verifiable goal, outer loop, maker/checker
-> §52–§62 Nấc 5 · Graph   → 1 tổ chức nhiều agent · org/work graph, topology, failure routing
+> §24–§41 Nấc 3 · Harness → 1 runtime            · tool, state, retry, verify, observability
+> §42–§50 Nấc 4 · Loop    → 1 run tự trị         · verifiable goal, outer loop, maker/checker
+> §51–§61 Nấc 5 · Graph   → 1 tổ chức nhiều agent · org/work graph, topology, failure routing
+>
+> §62      TỔNG KẾT      → checklist toàn chuỗi  · roll-up 5 nấc + 10 câu hỏi 5 phút
 > ```
 >
 > **Đọc thế nào:** đọc §2 trước để định vị. Sau đó đọc theo nấc bạn đang mắc — dùng
@@ -74,37 +76,37 @@
 38. [Các kiểu Agent Harness](#38-các-kiểu-agent-harness)
 39. [Thiết kế Harness cho hệ local agent](#39-thiết-kế-harness-cho-hệ-local-agent)
 40. [Những lỗi thường gặp khi thiết kế Harness](#40-những-lỗi-thường-gặp-khi-thiết-kế-harness)
-41. [Checklist thiết kế Agent Harness](#41-checklist-thiết-kế-agent-harness)
-42. [Code mẫu tối giản](#42-code-mẫu-tối-giản)
+41. [Code mẫu tối giản](#41-code-mẫu-tối-giản)
 
 **PHẦN 4 — Nấc 4: Loop engineering**
 
-43. [Loop engineering là gì?](#43-loop-engineering-là-gì)
-44. [Inner loop và outer loop](#44-inner-loop-và-outer-loop)
-45. [Năm khối xây dựng của một loop](#45-năm-khối-xây-dựng-của-một-loop)
-46. [Verifiable goal — trái tim của loop](#46-verifiable-goal--trái-tim-của-loop)
-47. [Maker/checker và subagent verification](#47-makerchecker-và-subagent-verification)
-48. [State bền qua nhiều run](#48-state-bền-qua-nhiều-run)
-49. [Budget, kill-switch và an toàn của loop](#49-budget-kill-switch-và-an-toàn-của-loop)
-50. [Loop trong LangGraph / LangChain](#50-loop-trong-langgraph--langchain)
-51. [Anti-pattern và checklist loop](#51-anti-pattern-và-checklist-loop)
+42. [Loop engineering là gì?](#42-loop-engineering-là-gì)
+43. [Inner loop và outer loop](#43-inner-loop-và-outer-loop)
+44. [Năm khối xây dựng của một loop](#44-năm-khối-xây-dựng-của-một-loop)
+45. [Verifiable goal — trái tim của loop](#45-verifiable-goal--trái-tim-của-loop)
+46. [Maker/checker và subagent verification](#46-makerchecker-và-subagent-verification)
+47. [State bền qua nhiều run](#47-state-bền-qua-nhiều-run)
+48. [Budget, kill-switch và an toàn của loop](#48-budget-kill-switch-và-an-toàn-của-loop)
+49. [Loop trong LangGraph / LangChain](#49-loop-trong-langgraph--langchain)
+50. [Anti-pattern và checklist loop](#50-anti-pattern-và-checklist-loop)
 
 **PHẦN 5 — Nấc 5: Graph engineering**
 
-52. [Graph engineering là gì?](#52-graph-engineering-là-gì)
-53. [Org graph và work graph](#53-org-graph-và-work-graph)
-54. [Ba quyết định thiết kế: node, edge, state](#54-ba-quyết-định-thiết-kế-node-edge-state)
-55. [Các topology phổ biến](#55-các-topology-phổ-biến)
-56. [Context không đi qua biên node](#56-context-không-đi-qua-biên-node)
-57. [Failure isolation và routing lỗi](#57-failure-isolation-và-routing-lỗi)
-58. [Ngân sách và observability ở mức graph](#58-ngân-sách-và-observability-ở-mức-graph)
-59. [Góc nhìn hình thức: loop và graph khác nhau ở một tham số](#59-góc-nhìn-hình-thức-loop-và-graph-khác-nhau-ở-một-tham-số)
-60. [LangGraph có phải "graph engineering" từ trước khi có tên gọi?](#60-langgraph-có-phải-graph-engineering-từ-trước-khi-có-tên-gọi)
-61. [Khi nào graph là sai lầm](#61-khi-nào-graph-là-sai-lầm)
-62. [Anti-pattern và checklist graph](#62-anti-pattern-và-checklist-graph)
+51. [Graph engineering là gì?](#51-graph-engineering-là-gì)
+52. [Org graph và work graph](#52-org-graph-và-work-graph)
+53. [Ba quyết định thiết kế: node, edge, state](#53-ba-quyết-định-thiết-kế-node-edge-state)
+54. [Các topology phổ biến](#54-các-topology-phổ-biến)
+55. [Context không đi qua biên node](#55-context-không-đi-qua-biên-node)
+56. [Failure isolation và routing lỗi](#56-failure-isolation-và-routing-lỗi)
+57. [Ngân sách và observability ở mức graph](#57-ngân-sách-và-observability-ở-mức-graph)
+58. [Góc nhìn hình thức: loop và graph khác nhau ở một tham số](#58-góc-nhìn-hình-thức-loop-và-graph-khác-nhau-ở-một-tham-số)
+59. [LangGraph có phải "graph engineering" từ trước khi có tên gọi?](#59-langgraph-có-phải-graph-engineering-từ-trước-khi-có-tên-gọi)
+60. [Khi nào graph là sai lầm](#60-khi-nào-graph-là-sai-lầm)
+61. [Anti-pattern và checklist graph](#61-anti-pattern-và-checklist-graph)
 
-**Tổng kết**
+**TỔNG KẾT — dùng cho cả năm nấc**
 
+62. [**Checklist thiết kế toàn chuỗi**](#62-checklist-thiết-kế-toàn-chuỗi)
 63. [Tóm tắt tư duy thiết kế](#63-tóm-tắt-tư-duy-thiết-kế)
 64. [Nguồn tham khảo](#64-nguồn-tham-khảo)
 
@@ -166,9 +168,9 @@ graph       → 1 tổ chức nhiều agent
 |---|---|---|---|---|---|
 | **Prompt engineering** | 1 message | Diễn đạt câu lệnh thế nào? | Wording, cấu trúc section, ví dụ canonical, right altitude | 2022–2024 | [§3–§12](#3-prompt-engineering-là-gì-và-cái-gì-đã-chết) |
 | **Context engineering** | 1 lần gọi model | Model *nhìn thấy gì* trong call này? | History, retrieval, tool schema, memory, compaction | Anthropic đặt tên chính thức 9/2025 | [§13–§23](#13-context-engineering-là-gì) |
-| **Harness engineering** | 1 runtime | Code nào *chạy* loop, tool và verify? | Tool sandbox, state, retry, checkpoint, permission, trace | Anthropic 11/2025, LangChain 3/2026 | [§24–§42](#24-agent--model--harness) |
-| **Loop engineering** | 1 run tự trị | Workflow nào *lặp đến khi* đạt goal? | Trigger, verifiable goal, subagent kiểm tra, memory ngoài | 6/2026 | [§43–§51](#43-loop-engineering-là-gì) |
-| **Graph engineering** | 1 tổ chức agent | *Ai sở hữu gì*, việc gì chạy song song? | Node, edge, state schema, failure routing | 7/2026 | [§52–§62](#52-graph-engineering-là-gì) |
+| **Harness engineering** | 1 runtime | Code nào *chạy* loop, tool và verify? | Tool sandbox, state, retry, checkpoint, permission, trace | Anthropic 11/2025, LangChain 3/2026 | [§24–§41](#24-agent--model--harness) |
+| **Loop engineering** | 1 run tự trị | Workflow nào *lặp đến khi* đạt goal? | Trigger, verifiable goal, subagent kiểm tra, memory ngoài | 6/2026 | [§42–§50](#42-loop-engineering-là-gì) |
+| **Graph engineering** | 1 tổ chức agent | *Ai sở hữu gì*, việc gì chạy song song? | Node, edge, state schema, failure routing | 7/2026 | [§51–§61](#51-graph-engineering-là-gì) |
 
 Câu tóm gọn của nấc 1–3–5 (MarkTechPost, 29/7/2026):
 
@@ -184,31 +186,88 @@ Nấc trên **bọc** nấc dưới chứ không xoá nó. Prompt vẫn là đò
 trong hệ multi-agent — Anthropic kể rằng lỗi "spawn 50 subagent cho một câu hỏi đơn
 giản" được sửa bằng cách viết lại prompt, không phải bằng cách đổi topology.
 
-```text
-┌─ GRAPH ── nhiều agent, edge định tuyến ────────────────┐
-│  ┌─ LOOP ── chạy đến khi goal verify được ───────────┐ │
-│  │  ┌─ HARNESS ── runtime: tool, state, retry ────┐  │ │
-│  │  │  ┌─ CONTEXT ── gói token cho 1 call ─────┐  │  │ │
-│  │  │  │  ┌─ PROMPT ── 1 message ───────────┐  │  │  │ │
-│  │  │  │  └─────────────────────────────────┘  │  │  │ │
-│  │  │  └───────────────────────────────────────┘  │  │ │
-│  │  └─────────────────────────────────────────────┘  │ │
-│  └───────────────────────────────────────────────────┘ │
-└────────────────────────────────────────────────────────┘
-```
-
-**Lưu ý thuật ngữ:** tài liệu ngoài kia không thống nhất thứ tự *harness* và *loop*.
-Có bên xếp loop nằm trên harness (codecentric), có bên xếp harness bọc ngoài loop
-(explainx). Cả hai đều đúng vì chúng mô tả hai mặt của cùng một tầng:
+Sơ đồ lồng nhau theo **thứ tự runtime thật sự** — cái gì chứa cái gì khi code chạy:
 
 ```text
-loop    = HÌNH DẠNG   — cái gì lặp, dừng khi nào, ai verify
-harness = HẠ TẦNG     — code thật sự chạy hình dạng đó
+┌─ GRAPH / ORCHESTRATOR ── node + edge + routing ────────────┐
+│                                                            │
+│  ┌─ AGENT HARNESS / RUNTIME ────────────────────────────┐  │
+│  │  state · tools · memory · retry · budget · permission│  │
+│  │                                                      │  │
+│  │  ┌─ CONTROL LOOP ─────────────────────────────────┐  │  │
+│  │  │  plan → model call → tool → observe → verify   │  │  │
+│  │  │  lặp đến khi đạt stop condition                │  │  │
+│  │  │                                                │  │  │
+│  │  │  ┌─ CONTEXT của MỘT model call ─────────────┐  │  │  │
+│  │  │  │  system / developer / user messages      │  │  │  │
+│  │  │  │  conversation history                    │  │  │  │
+│  │  │  │  retrieved data + tool results + state    │  │  │  │
+│  │  │  │                                          │  │  │  │
+│  │  │  │  ┌─ PROMPT / MESSAGES ────────────────┐  │  │  │  │
+│  │  │  │  │  chỉ dẫn và nội dung gửi model     │  │  │  │  │
+│  │  │  │  └────────────────────────────────────┘  │  │  │  │
+│  │  │  └──────────────────────────────────────────┘  │  │  │
+│  │  └────────────────────────────────────────────────┘  │  │
+│  └──────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────┘
+
+Graph  >  Agent Harness  >  Control Loop  >  Context 1 model call  >  Messages
 ```
 
-Nghĩa là: bạn *thiết kế* một loop, rồi *hiện thực* nó bằng một harness. Chuỗi
-`prompt → context → harness → loop → graph` đọc theo thứ tự **lịch sử xuất hiện của
-thuật ngữ**, không phải theo thứ tự lồng nhau chặt chẽ.
+## 2.2.1. Hai chữ "loop" khác nhau — chỗ dễ lẫn nhất
+
+Sơ đồ trên đặt loop **bên trong** harness. Nhưng nấc 4 của chuỗi lại gọi là *loop
+engineering* và nằm **ngoài** harness. Không mâu thuẫn — đó là hai thứ khác nhau
+trùng tên:
+
+| | **Control loop** (inner) | **Outer loop** (loop engineering, §42) |
+|---|---|---|
+| Ở đâu | **Trong** harness | **Ngoài** harness |
+| Một vòng là gì | Một lần gọi model + tool | Một lần chạy **cả** harness từ đầu đến cuối |
+| Ai đóng vòng | Model (còn gọi tool nữa không?) | Hệ thống (goal đã verify pass chưa?) |
+| Dừng bằng | `max_iterations`, model hết tool call | Verifiable goal (§45) |
+| Nằm ở sơ đồ | Hộp `CONTROL LOOP` ở trên | Bọc **toàn bộ** sơ đồ trên, lặp lại nó |
+
+```text
+OUTER LOOP (nấc 4):
+  trigger → [ chạy nguyên cái sơ đồ ở trên một lượt ] → verify → chạy lại
+                                                                    ↑
+                              lặp cho đến khi goal verify pass ─────┘
+```
+
+## 2.2.2. Đây là mô hình khái niệm, không phải quan hệ bao bọc bắt buộc
+
+Quan trọng: **loop cũng có thể nằm ở tầng graph** bằng các cạnh quay lại node trước.
+Trong LangGraph, một vòng lặp agent hoàn toàn có thể được biểu diễn bằng chính graph:
+
+```text
+        ┌─────────────────────────┐
+        ↓                         │
+  plan → model → tool → observe ──┘   ← conditional edge quay lại
+                   │
+                   └→ verify → END
+```
+
+Khi đó "control loop" không còn là một hộp nằm trong harness nữa; nó **là** một chu
+trình trong graph. Hai cách biểu diễn cho cùng một hành vi.
+
+Vì vậy sơ đồ ở §2.2 là **mô hình khái niệm để định vị các nấc**, không phải ràng buộc
+kiến trúc mà mọi framework phải tuân theo.
+
+## 2.2.3. Vì sao thứ tự trong tên chuỗi lại khác sơ đồ?
+
+Chuỗi `prompt → context → harness → loop → graph` **không** đọc theo thứ tự lồng
+nhau. Nó đọc theo:
+
+```text
+1. Thứ tự LỊCH SỬ xuất hiện của thuật ngữ (2022 → 2026)
+2. Thứ tự bạn thường HỌC và gặp vấn đề trong thực tế
+```
+
+Đây cũng là lý do tài liệu ngoài kia không thống nhất: có bên xếp loop trên harness
+(codecentric), có bên xếp harness bọc ngoài loop (explainx). Hai bên đang nói về hai
+chữ "loop" khác nhau ở §2.2.1 — và về mặt runtime thì **harness bọc control loop** là
+cách đọc đúng.
 
 ## 2.3. Nấc harness: vì sao nó quan trọng
 
@@ -365,7 +424,7 @@ nào sẽ hỏng theo cách rất dự đoán được:
 | 3 | **Instructions** | Quy trình làm việc, thứ tự ưu tiên | Bỏ bước, làm tắt |
 | 4 | **Tool guidance** | Khi nào gọi tool nào | Gọi tool loạn hoặc bịa dữ liệu |
 | 5 | **Output contract** | Định dạng, schema, độ dài | Bước sau không parse được |
-| 6 | **Stop criteria** | Khi nào coi là xong | Loop không dừng (§46) |
+| 6 | **Stop criteria** | Khi nào coi là xong | Loop không dừng (§45) |
 | 7 | **Escalation** | Khi nào phải hỏi người | Tự ý làm hành động không đảo ngược |
 
 ## 4.1. Khung mẫu đầy đủ
@@ -689,7 +748,7 @@ Nếu một tool trả lỗi:
 ```
 
 Không có đoạn này, agent sẽ lặp lại tool lỗi cho đến khi hết budget — chính là failure
-mode ở §46.
+mode ở §45.
 
 ## 8.4. Chống bịa kết quả tool
 
@@ -761,7 +820,7 @@ Prompt nói được: cost_vnd là chi phí PHÁT SINH THÊM so với phương �
 evidence   : truy vết về tool result → điều kiện để validate grounding (§32)
 issues     : chỗ để model NÓI RA vấn đề thay vì che đi
 confidence : nếu bước sau cần định tuyến theo độ chắc chắn
-done       : nếu loop cần biết khi nào dừng (§46)
+done       : nếu loop cần biết khi nào dừng (§45)
 ```
 
 Thiếu `issues`, model bị ép phải tỏ ra chắc chắn — và nó sẽ bịa.
@@ -813,7 +872,7 @@ Mỗi subagent có context window riêng, nên prompt của nó phải **tự ch
 ```text
 Subagent KHÔNG thấy lịch sử hội thoại của supervisor.
 → Mọi thứ nó cần biết phải nằm trong prompt/task mà supervisor gửi.
-→ Đây chính là "context không đi qua biên node nếu không có cạnh mang nó" (§56).
+→ Đây chính là "context không đi qua biên node nếu không có cạnh mang nó" (§55).
 ```
 
 ---
@@ -928,7 +987,7 @@ Ba chỉ số nên theo dõi cùng chất lượng:
    → Phá prompt cache (§6.4).
 
 7. Không có stop criteria
-   → Loop chạy đến hết budget (§46).
+   → Loop chạy đến hết budget (§45).
 
 8. Không version, không eval
    → Không biết hôm qua tốt hơn hay tệ hơn.
@@ -1428,7 +1487,7 @@ KHÔNG nên tách khi:
 Sub-agent = một vùng context độc lập
 Graph     = tập các vùng context độc lập + các cạnh quyết định cái gì đi qua
 
-"Context không đi qua biên node nếu không có cạnh mang nó theo" (§56)
+"Context không đi qua biên node nếu không có cạnh mang nó theo" (§55)
 chính là phát biểu ở mức graph của nguyên tắc cách ly context ở đây.
 ```
 
@@ -1539,7 +1598,7 @@ khai.
 
 ```text
 Retrieval rỗng → prompt phải nói agent làm gì (§8.3)
-Retrieval lặp  → dấu hiệu loop không tiến triển (§46)
+Retrieval lặp  → dấu hiệu loop không tiến triển (§45)
 Retrieval nặng → tách sang subagent để cách ly context (§19)
 ```
 
@@ -1679,7 +1738,7 @@ Cách ly
 # PHẦN 3 — NẤC 3: HARNESS ENGINEERING
 
 > **Đơn vị điều khiển: 1 runtime.** Câu hỏi trung tâm: *code nào thật sự chạy loop,
-> tool và verify?* Đây là phần dài nhất của tài liệu (§24–§42) vì đây là chỗ tuyệt
+> tool và verify?* Đây là phần dài nhất của tài liệu (§24–§41) vì đây là chỗ tuyệt
 > đại đa số công việc kỹ thuật nằm.
 
 ---
@@ -2366,7 +2425,7 @@ Node-style hook (`before_*`/`after_*`) chỉ quan sát và update state; wrap-st
 kiểm soát được **có gọi hay không**, nên retry/fallback/cache/permission bắt buộc dùng
 wrap-style.
 
-Nhiều thứ trong checklist §41 đã có sẵn dạng middleware dựng sẵn — xem
+Nhiều thứ trong checklist §62 đã có sẵn dạng middleware dựng sẵn — xem
 [langchain_core_summary.md §14.5](langchain_core_summary.md).
 
 ---
@@ -2724,81 +2783,9 @@ Cần:
 
 ---
 
-# 41. Checklist thiết kế Agent Harness
+# 41. Code mẫu tối giản
 
-## 41.1. Input
-
-```text
-[ ] Input có được validate không?
-[ ] Có phân loại task không?
-[ ] Có giới hạn kích thước input không?
-```
-
-## 41.2. Context
-
-```text
-[ ] Context có đủ nhưng không thừa không?
-[ ] Có trim/summarize history không?
-[ ] Có retrieve memory liên quan không?
-```
-
-## 41.3. Prompt
-
-```text
-[ ] System prompt rõ vai trò chưa?
-[ ] Có output format rõ chưa?
-[ ] Có quy định khi nào gọi tool chưa?
-```
-
-## 41.4. Tools
-
-```text
-[ ] Tool có schema rõ không?
-[ ] Tool có permission không?
-[ ] Tool có timeout không?
-[ ] Tool có error handling không?
-[ ] Tool nguy hiểm có approval không?
-```
-
-## 41.5. State/Memory
-
-```text
-[ ] State lưu đủ intermediate results không?
-[ ] Memory có phân biệt short-term/long-term không?
-[ ] Có tránh lưu memory rác không?
-```
-
-## 41.6. Execution
-
-```text
-[ ] Có max iterations không?
-[ ] Có retry không?
-[ ] Có fallback không?
-[ ] Có checkpoint/resume không?
-```
-
-## 41.7. Verification
-
-```text
-[ ] Output có validate schema không?
-[ ] Có kiểm tra grounding/citation nếu cần không?
-[ ] Có human review cho bước rủi ro không?
-```
-
-## 41.8. Observability
-
-```text
-[ ] Có trace model calls không?
-[ ] Có trace tool calls không?
-[ ] Có metrics latency/token/error không?
-[ ] Có debug được state không?
-```
-
----
-
-# 42. Code mẫu tối giản
-
-## 42.1. Harness tối giản bằng Python
+## 41.1. Harness tối giản bằng Python
 
 ```python
 class SimpleHarness:
@@ -2833,7 +2820,7 @@ class SimpleHarness:
         raise RuntimeError("Max iterations reached")
 ```
 
-## 42.2. Harness bằng LangChain
+## 41.2. Harness bằng LangChain
 
 ```python
 from langchain.agents import create_agent
@@ -2857,7 +2844,7 @@ result = agent.invoke({
 })
 ```
 
-## 42.3. Harness bằng LangGraph
+## 41.3. Harness bằng LangGraph
 
 ```python
 from typing import TypedDict
@@ -2905,9 +2892,9 @@ graph = builder.compile()
 
 ---
 
-# 43. Loop engineering là gì?
+# 42. Loop engineering là gì?
 
-## 43.1. Câu nói khởi động trào lưu
+## 42.1. Câu nói khởi động trào lưu
 
 Boris Cherny (Head of Claude Code, Anthropic, 6/2026):
 
@@ -2923,7 +2910,7 @@ Loop engineering = thay thế chính bạn ở vị trí NGƯỜI PROMPT agent.
 Bạn không prompt nữa; bạn thiết kế cái hệ thống prompt thay bạn.
 ```
 
-## 43.2. Loop là một recursive goal
+## 42.2. Loop là một recursive goal
 
 ```text
 Bạn khai báo MỤC TIÊU.
@@ -2938,19 +2925,19 @@ Loop engineering : HỆ THỐNG đóng vòng — nó quyết định chạy lạ
                    dựa trên một điều kiện kiểm chứng được
 ```
 
-## 43.3. Ba điều kiện cần để có một loop thật
+## 42.3. Ba điều kiện cần để có một loop thật
 
 ```text
 1. TRIGGER    — thứ khởi động lại vòng mà không cần người bấm nút
 2. GOAL VERIFY được bằng MÁY — nếu không có, đây không phải loop mà là
-                vòng lặp đốt token (§46)
-3. STATE bền qua các vòng — nếu không, mỗi vòng là một lần bắt đầu lại (§48)
+                vòng lặp đốt token (§45)
+3. STATE bền qua các vòng — nếu không, mỗi vòng là một lần bắt đầu lại (§47)
 ```
 
 Thiếu bất kỳ điều nào trong ba, bạn đang có một script chạy lặp, không phải một loop
 engineering.
 
-## 43.4. Vì sao nấc này xuất hiện đúng 2026
+## 42.4. Vì sao nấc này xuất hiện đúng 2026
 
 ```text
 2024–2025: agent chạy được 5–10 bước rồi lạc → phải có người kèm
@@ -2961,9 +2948,9 @@ engineering.
 
 ---
 
-# 44. Inner loop và outer loop
+# 43. Inner loop và outer loop
 
-## 44.1. Hai vòng lặp, đừng nhầm
+## 43.1. Hai vòng lặp, đừng nhầm
 
 ```text
 INNER LOOP — trong MỘT run:
@@ -2975,7 +2962,7 @@ OUTER LOOP — giữa CÁC run:
     (loop engineering lo)
 ```
 
-## 44.2. Vì sao phân biệt này quan trọng
+## 43.2. Vì sao phân biệt này quan trọng
 
 ```text
 Rất nhiều hệ "agent tự động" thất bại vì làm inner loop rất kỹ
@@ -2985,7 +2972,7 @@ mà outer loop thì vẫn để con người bấm nút.
 Triệu chứng: agent chạy đẹp trong demo, nhưng đưa vào vận hành thì mỗi ngày vẫn cần
 một người ngồi xem, nhắc, chạy lại.
 
-## 44.3. Bảng phân vai
+## 43.3. Bảng phân vai
 
 | | Inner loop | Outer loop |
 |---|---|---|
@@ -2996,7 +2983,7 @@ một người ngồi xem, nhắc, chạy lại.
 | Lỗi thì sao | Retry, fallback (§33) | Chạy lại từ checkpoint, hoặc escalate |
 | Quan sát bằng | Trace một run (§34) | Dashboard nhiều run, xu hướng |
 
-## 44.4. "Own the outer loop"
+## 43.4. "Own the outer loop"
 
 Điểm chuyển tư duy: giá trị của bạn dịch từ *người thực hiện* sang *người thiết kế hệ
 thống thực hiện*. Cụ thể, việc của bạn trở thành:
@@ -3010,7 +2997,7 @@ thống thực hiện*. Cụ thể, việc của bạn trở thành:
 
 ---
 
-# 45. Năm khối xây dựng của một loop
+# 44. Năm khối xây dựng của một loop
 
 Theo phân tích của Osmani, cộng khối thứ sáu ông nhấn mạnh riêng:
 
@@ -3023,7 +3010,7 @@ Theo phân tích của Osmani, cộng khối thứ sáu ông nhấn mạnh riên
 | **Sub-agents** | Tách maker/checker — model chấm bài của chính nó luôn rộng tay | Verification layer (§32) |
 | **State ngoài model** | File markdown, board hoặc DB | State/memory (§30), nhưng phải bền **qua nhiều run** |
 
-## 45.1. Automations — khối hay bị bỏ qua nhất
+## 44.1. Automations — khối hay bị bỏ qua nhất
 
 ```text
 Không có trigger tự động = không có loop.
@@ -3037,7 +3024,7 @@ Các dạng trigger:
 
 Dạng cuối cùng là cái biến một chuỗi run rời rạc thành một loop thật sự.
 
-## 45.2. Worktrees — cô lập để chạy song song
+## 44.2. Worktrees — cô lập để chạy song song
 
 ```text
 Vấn đề: hai agent cùng sửa một file → giẫm chân, kết quả rác
@@ -3047,7 +3034,7 @@ Giải  : mỗi agent một bản làm việc riêng, merge có kiểm soát
 Ánh xạ ngoài lĩnh vực code: mỗi nhánh điều tra một bản sao state riêng, hợp nhất qua
 reducer — chính là mô hình của LangGraph (§36).
 
-## 45.3. Skills — chống giải thích lại mỗi vòng
+## 44.3. Skills — chống giải thích lại mỗi vòng
 
 ```text
 Không có Skills: mỗi vòng lại nhét lại toàn bộ quy ước dự án vào prompt
@@ -3056,20 +3043,20 @@ Có Skills      : quy ước nằm trong file, agent đọc khi cần (just-in-t
 
 Đây là lý do khối này thuộc về context layer, không phải prompt layer.
 
-## 45.4. Sub-agents — maker/checker
+## 44.4. Sub-agents — maker/checker
 
 ```text
 Model chấm bài của chính nó LUÔN RỘNG TAY.
 → Người kiểm phải là một instance KHÁC, với prompt khác, context khác.
 ```
 
-Chi tiết ở §47.
+Chi tiết ở §46.
 
 ---
 
-# 46. Verifiable goal — trái tim của loop
+# 45. Verifiable goal — trái tim của loop
 
-## 46.1. Failure mode đặc trưng
+## 45.1. Failure mode đặc trưng
 
 Đây là câu đáng nhớ nhất của cả nấc này:
 
@@ -3081,7 +3068,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.
 Loop hỏng không crash. Nó chạy, tiêu tiền, và kết thúc vì hết ngân sách chứ không
 phải vì đúng.
 
-## 46.2. Stop condition phải máy kiểm được
+## 45.2. Stop condition phải máy kiểm được
 
 Không được dựa vào việc model tự tuyên bố đã xong. Các dạng dùng được:
 
@@ -3098,7 +3085,7 @@ Dạng cuối là cách Anthropic khuyến nghị cho agent chạy dài: một f
 cầu, agent chỉ được đánh dấu `passing` **sau khi đã test end-to-end**, và phải được
 prompt tường minh để làm việc đó.
 
-## 46.3. Phân biệt với max_iterations
+## 45.3. Phân biệt với max_iterations
 
 Rất nhiều người tưởng đã có `max_iterations` là đã có stop condition:
 
@@ -3112,7 +3099,7 @@ Chỉ có phanh tay → loop luôn kết thúc vì hết vòng, không bao giờ
 Đối chiếu §40.4: harness cần `max_iterations`; loop cần verifiable goal. **Cần cả
 hai.**
 
-## 46.4. Ba trạng thái, không phải hai
+## 45.4. Ba trạng thái, không phải hai
 
 Một loop tốt phân biệt được ba, không phải hai:
 
@@ -3133,7 +3120,7 @@ IN_PROGRESS → có tiến triển đo được         → chạy tiếp
 
 Nếu ba vòng liên tiếp không có tiến triển đo được → STUCK, dù chưa hết budget.
 
-## 46.5. Mẫu định nghĩa goal
+## 45.5. Mẫu định nghĩa goal
 
 ```python
 def check_goal(state) -> dict:
@@ -3161,9 +3148,9 @@ def check_goal(state) -> dict:
 
 ---
 
-# 47. Maker/checker và subagent verification
+# 46. Maker/checker và subagent verification
 
-## 47.1. Vì sao không để agent tự chấm
+## 46.1. Vì sao không để agent tự chấm
 
 ```text
 Model chấm bài của chính nó luôn rộng tay.
@@ -3173,7 +3160,7 @@ Nó ĐÃ có trong context lý do vì sao nó nghĩ mình đúng.
 Đây không phải vấn đề "model chưa đủ giỏi" — đó là hệ quả trực tiếp của việc chia sẻ
 context. Người kiểm phải có context **khác**.
 
-## 47.2. Thiết kế checker
+## 46.2. Thiết kế checker
 
 ```text
 Checker KHÔNG được thấy: chuỗi suy luận của maker
@@ -3196,7 +3183,7 @@ Không giải thích ngoài JSON.
 """
 ```
 
-## 47.3. Checker nên dùng model nhỏ hơn
+## 46.3. Checker nên dùng model nhỏ hơn
 
 ```text
 - Rẻ hơn nhiều, chạy được MỖI vòng
@@ -3204,7 +3191,7 @@ Không giải thích ngoài JSON.
 - Model khác → thiên kiến khác → bắt được lỗi maker không thấy
 ```
 
-## 47.4. Checker cũng có thể sai — chống vòng lặp tranh cãi
+## 46.4. Checker cũng có thể sai — chống vòng lặp tranh cãi
 
 ```text
 Rủi ro: maker sửa → checker vẫn fail → maker sửa → ... vô hạn
@@ -3217,7 +3204,7 @@ Chống bằng:
 
 Nguyên tắc: **dùng LLM để chấm chỉ khi không có cách chấm bằng máy.**
 
-## 47.5. Thứ tự ưu tiên các loại verify
+## 46.5. Thứ tự ưu tiên các loại verify
 
 ```text
 1. Test / assertion       — chắc chắn nhất, rẻ nhất
@@ -3230,9 +3217,9 @@ Nguyên tắc: **dùng LLM để chấm chỉ khi không có cách chấm bằng
 
 ---
 
-# 48. State bền qua nhiều run
+# 47. State bền qua nhiều run
 
-## 48.1. Memory trong model không đáng tin giữa các run
+## 47.1. Memory trong model không đáng tin giữa các run
 
 ```text
 Trạng thái loop PHẢI nằm ngoài model: file markdown, board, DB.
@@ -3241,7 +3228,7 @@ Trạng thái loop PHẢI nằm ngoài model: file markdown, board, DB.
 Điều này khác với short-term memory (§30.2) — cái đó chỉ sống trong một thread. State
 của loop phải sống qua **các lần chạy hoàn toàn tách biệt**.
 
-## 48.2. Ba file tối thiểu cho một loop
+## 47.2. Ba file tối thiểu cho một loop
 
 ```text
 features.json  — danh sách yêu cầu, mỗi mục passing/failing  → stop condition
@@ -3252,7 +3239,7 @@ decisions.md   — quyết định đã chốt và lý do                 → ch
 Cộng thêm **git** nếu công việc sinh ra artifact: mỗi run kết thúc bằng một commit có
 message mô tả, để run sau đọc được lịch sử.
 
-## 48.3. Nghi thức đầu và cuối mỗi run
+## 47.3. Nghi thức đầu và cuối mỗi run
 
 Đây là phần Anthropic nhấn mạnh cho agent chạy dài:
 
@@ -3271,7 +3258,7 @@ CUỐI run:
 4. Để lại workspace ở trạng thái sạch, merge được
 ```
 
-## 48.4. Prompt của run đầu phải KHÁC
+## 47.4. Prompt của run đầu phải KHÁC
 
 Compaction một mình không đủ. Cần hai vai:
 
@@ -3285,7 +3272,7 @@ Worker agent      : chạy các lần sau — đọc lịch sử, làm tiếp M�
 Ép "mỗi run làm một feature" quan trọng hơn vẻ ngoài của nó: nó biến một task khổng
 lồ không kiểm được thành chuỗi task nhỏ **mỗi cái đều verify được**.
 
-## 48.5. Ghi lại thất bại — thứ đắt nhất khi mất
+## 47.5. Ghi lại thất bại — thứ đắt nhất khi mất
 
 ```text
 "Đã thử X, không dùng được vì Y"
@@ -3296,35 +3283,35 @@ cảm giác nó "loanh quanh". Đây là dòng có giá trị cao nhất trong `
 
 ---
 
-# 49. Budget, kill-switch và an toàn của loop
+# 48. Budget, kill-switch và an toàn của loop
 
-## 49.1. Vì sao loop cần lớp an toàn riêng
+## 48.1. Vì sao loop cần lớp an toàn riêng
 
 ```text
 Harness lo an toàn TRONG một run.
 Loop chạy nhiều run → rủi ro CỘNG DỒN, và không ai ngồi xem.
 ```
 
-## 49.2. Bốn loại ngân sách
+## 48.2. Bốn loại ngân sách
 
 ```text
 TIỀN      : trần chi phí cho mỗi run và cho cả loop mỗi ngày
 THỜI GIAN : trần wall-clock cho mỗi run
-VÒNG      : trần số run liên tiếp không có tiến triển (§46.4)
+VÒNG      : trần số run liên tiếp không có tiến triển (§45.4)
 TÁC ĐỘNG  : trần số hành động không đảo ngược được mỗi run
 ```
 
 Loại cuối hay bị quên và là loại nguy hiểm nhất.
 
-## 49.3. Kill-switch
+## 48.3. Kill-switch
 
 ```text
 - Một chỗ DUY NHẤT tắt được toàn bộ loop, không cần deploy
 - Loop phải kiểm tra cờ này ở ĐẦU mỗi run
-- Tắt loop không được để lại state hỏng (nghi thức cuối run, §48.3)
+- Tắt loop không được để lại state hỏng (nghi thức cuối run, §47.3)
 ```
 
-## 49.4. Ba mức quyền của loop
+## 48.4. Ba mức quyền của loop
 
 ```text
 Mức 1 — READ ONLY      : chỉ đọc, chỉ báo cáo. Chạy tự do.
@@ -3335,7 +3322,7 @@ Mức 3 — WRITE PRODUCTION: mỗi hành động cần approval, hoặc allowli
 Quy tắc: **loop chạy không giám sát chỉ được ở mức 1 hoặc 2.** Muốn lên mức 3 thì
 không còn là loop nữa mà là một quy trình có người trong vòng.
 
-## 49.5. Idempotency là bắt buộc, không phải tuỳ chọn
+## 48.5. Idempotency là bắt buộc, không phải tuỳ chọn
 
 Loop nghĩa là **chạy lại**. Mọi side effect phải chịu được chạy lại:
 
@@ -3347,7 +3334,7 @@ Loop nghĩa là **chạy lại**. Mọi side effect phải chịu được chạ
 
 Chi tiết ở §40.6.
 
-## 49.6. Cảnh báo trung thực
+## 48.6. Cảnh báo trung thực
 
 ```text
 Cùng một loop, hai người dựng có thể ra hai kết cục ngược nhau:
@@ -3363,9 +3350,9 @@ người *bấm nút*.
 
 ---
 
-# 50. Loop trong LangGraph / LangChain
+# 49. Loop trong LangGraph / LangChain
 
-## 50.1. Bảng ánh xạ
+## 49.1. Bảng ánh xạ
 
 | Cần cho loop | Cơ chế có sẵn |
 |---|---|
@@ -3377,7 +3364,7 @@ người *bấm nút*.
 | State bền qua nhiều run | Store long-term memory theo namespace (§30.3) |
 | Retry/timeout theo node | Retry policy, timeout, error handler theo node (§33) |
 
-## 50.2. Khung outer loop tối giản
+## 49.2. Khung outer loop tối giản
 
 ```python
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -3420,10 +3407,10 @@ def outer_loop(task_id: str):
     return "MAX_RUNS"
 ```
 
-Đọc kỹ khung này sẽ thấy cả bốn thứ của §43.3 và §49.2 đều nằm trong đó — và **không
+Đọc kỹ khung này sẽ thấy cả bốn thứ của §42.3 và §48.2 đều nằm trong đó — và **không
 có chỗ nào hỏi model "bạn xong chưa?"**.
 
-## 50.3. Dừng sớm bằng middleware
+## 49.3. Dừng sớm bằng middleware
 
 ```python
 from langchain.agents.middleware import before_model
@@ -3441,55 +3428,55 @@ def stop_when_goal_met(state):
 
 ---
 
-# 51. Anti-pattern và checklist loop
+# 50. Anti-pattern và checklist loop
 
-## 51.1. Anti-pattern
+## 50.1. Anti-pattern
 
 ```text
 1. Không có goal verify được bằng máy
-   → loop kết thúc vì hết token, không phải vì đúng (§46.1)
+   → loop kết thúc vì hết token, không phải vì đúng (§45.1)
 
 2. Coi max_iterations là stop condition
-   → chỉ là phanh tay, không phải đích đến (§46.3)
+   → chỉ là phanh tay, không phải đích đến (§45.3)
 
 3. Để model tự tuyên bố "đã xong"
-   → model chấm bài mình luôn rộng tay (§47.1)
+   → model chấm bài mình luôn rộng tay (§46.1)
 
 4. Chỉ có DONE và NOT_DONE, không có STUCK
-   → loop kẹt vẫn chạy tới hết budget (§46.4)
+   → loop kẹt vẫn chạy tới hết budget (§45.4)
 
 5. State chỉ nằm trong context
-   → mỗi run bắt đầu lại từ đầu, lặp việc đã làm (§48.1)
+   → mỗi run bắt đầu lại từ đầu, lặp việc đã làm (§47.1)
 
 6. Không ghi lại các hướng ĐÃ THẤT BẠI
-   → agent thử lại đúng hướng đó ở run sau (§48.5)
+   → agent thử lại đúng hướng đó ở run sau (§47.5)
 
 7. Loop chạy không giám sát ở mức quyền WRITE PRODUCTION
-   → rủi ro cộng dồn, không ai ngồi xem (§49.4)
+   → rủi ro cộng dồn, không ai ngồi xem (§48.4)
 
 8. Side effect không idempotent
-   → chạy lại = đặt hàng hai lần (§49.5)
+   → chạy lại = đặt hàng hai lần (§48.5)
 
 9. Không có kill-switch, phải deploy mới tắt được loop
-   → sự cố kéo dài không cần thiết (§49.3)
+   → sự cố kéo dài không cần thiết (§48.3)
 
 10. Checker dùng cùng model, cùng context với maker
-    → checker chỉ xác nhận lại thiên kiến của maker (§47.2)
+    → checker chỉ xác nhận lại thiên kiến của maker (§46.2)
 
 11. Dùng LLM checker cho thứ test được bằng máy
-    → đắt hơn, kém tin cậy hơn, không cần thiết (§47.5)
+    → đắt hơn, kém tin cậy hơn, không cần thiết (§46.5)
 
 12. Làm inner loop rất kỹ, outer loop vẫn để người bấm nút
-    → chưa phải loop engineering (§44.2)
+    → chưa phải loop engineering (§43.2)
 ```
 
-## 51.2. Checklist loop
+## 50.2. Checklist loop
 
 ```text
 Điều kiện cần
-[ ] Có trigger tự động không (§45.1)?
-[ ] "Xong" có kiểm chứng được bằng MÁY không (§46.2)?
-[ ] State có bền qua các run không (§48.1)?
+[ ] Có trigger tự động không (§44.1)?
+[ ] "Xong" có kiểm chứng được bằng MÁY không (§45.2)?
+[ ] State có bền qua các run không (§47.1)?
 
 Stop condition
 [ ] Có phân biệt DONE / STUCK / IN_PROGRESS không?
@@ -3510,7 +3497,7 @@ State
 An toàn
 [ ] Có trần tiền, thời gian, vòng, và tác động không?
 [ ] Có kill-switch không cần deploy không?
-[ ] Loop đang chạy ở mức quyền nào (§49.4)?
+[ ] Loop đang chạy ở mức quyền nào (§48.4)?
 [ ] Mọi side effect có idempotent không?
 
 Quan sát
@@ -3530,9 +3517,9 @@ Quan sát
 
 ---
 
-# 52. Graph engineering là gì?
+# 51. Graph engineering là gì?
 
-## 52.1. Định nghĩa
+## 51.1. Định nghĩa
 
 Khoảng sáu tuần sau khi "loop engineering" ổn định thành thuật ngữ, thảo luận chuyển
 sang graph (mốc thường được dẫn: bài của Peter Steinberger, 18/7/2026).
@@ -3550,7 +3537,7 @@ Một loop  điều khiển một chu kỳ hành vi của một agent.
 Một graph điều khiển tổ chức của nhiều agent.
 ```
 
-## 52.2. Vì sao graph khó hơn loop
+## 51.2. Vì sao graph khó hơn loop
 
 Câu của Luis Catacora:
 
@@ -3575,7 +3562,7 @@ GRAPH bắt khai báo TƯỜNG MINH:
 
 Mọi thứ bạn từng để model tự lo, giờ phải viết ra. Đó là toàn bộ độ khó.
 
-## 52.3. Graph ≠ multi-agent
+## 51.3. Graph ≠ multi-agent
 
 Một nhầm lẫn phổ biến cần dẹp sớm:
 
@@ -3595,11 +3582,11 @@ hơn, dễ debug hơn.
 
 ---
 
-# 53. Org graph và work graph
+# 52. Org graph và work graph
 
 Phân biệt do Shubham Saboo đưa ra, và là phần hữu ích nhất của cả trào lưu.
 
-## 53.1. Bảng so sánh
+## 52.1. Bảng so sánh
 
 | | **Org graph** | **Work graph** |
 |---|---|---|
@@ -3611,7 +3598,7 @@ Phân biệt do Shubham Saboo đưa ra, và là phần hữu ích nhất của c
 | Trả lời câu hỏi | **Ai sở hữu cái gì?** | **Bây giờ cần làm gì?** |
 | Quyền hạn | Gắn với vai trò, ổn định | Kế thừa từ vai trò thực thi |
 
-## 53.2. Hệ production chạy cả hai cùng lúc
+## 52.2. Hệ production chạy cả hai cùng lúc
 
 ```text
 ORG GRAPH  (ổn định, khai báo lúc build)
@@ -3628,7 +3615,7 @@ WORK GRAPH (sinh ra lúc chạy, cho MỘT sự cố cụ thể)
                    → viết báo cáo                → Reporter
 ```
 
-## 53.3. Nhầm lẫn hai cái này gây ra gì
+## 52.3. Nhầm lẫn hai cái này gây ra gì
 
 ```text
 Phình ORG GRAPH:
@@ -3642,7 +3629,7 @@ Bóp chết WORK GRAPH:
     phức tạp hơn
 ```
 
-## 53.4. Quy tắc thực dụng
+## 52.4. Quy tắc thực dụng
 
 ```text
 ORG GRAPH  : ít node, thay đổi chậm, mỗi node một MIỀN + một TOOL SET rõ ràng.
@@ -3655,11 +3642,11 @@ WORK GRAPH : sinh ra từ dữ liệu, không hardcode.
 
 ---
 
-# 54. Ba quyết định thiết kế: node, edge, state
+# 53. Ba quyết định thiết kế: node, edge, state
 
 Thiết kế một graph rút lại thành ba câu hỏi. Trả lời sai câu nào cũng đau.
 
-## 54.1. Node: cắt ở đâu?
+## 53.1. Node: cắt ở đâu?
 
 ```text
 Cắt node theo RANH GIỚI TỰ NHIÊN, không theo "cho gọn":
@@ -3680,9 +3667,9 @@ Ranh giới xấu:
 Kích thước node: đủ nhỏ để retry được rẻ, đủ lớn để không tạo ra một cạnh cho mỗi
 dòng code.
 
-## 54.2. Edge: cái gì đi qua?
+## 53.2. Edge: cái gì đi qua?
 
-Đây là quyết định bị coi nhẹ nhất và gây bug nhiều nhất (§56):
+Đây là quyết định bị coi nhẹ nhất và gây bug nhiều nhất (§55):
 
 ```text
 Với MỖI cạnh, phải trả lời:
@@ -3692,7 +3679,7 @@ Với MỖI cạnh, phải trả lời:
 - nếu node nguồn lỗi, cạnh này đi đâu?
 ```
 
-## 54.3. State: schema và reducer
+## 53.3. State: schema và reducer
 
 ```text
 State schema = HỢP ĐỒNG giữa tất cả các node.
@@ -3718,7 +3705,7 @@ class ControlTowerState(TypedDict):
     errors: Annotated[list[dict], operator.add]
 ```
 
-## 54.4. Ba câu hỏi kiểm tra thiết kế
+## 53.4. Ba câu hỏi kiểm tra thiết kế
 
 ```text
 1. Xoá một node đi, có node nào khác vẫn chạy được như cũ không?
@@ -3733,9 +3720,9 @@ class ControlTowerState(TypedDict):
 
 ---
 
-# 55. Các topology phổ biến
+# 54. Các topology phổ biến
 
-## 55.1. Pipeline (tuần tự)
+## 54.1. Pipeline (tuần tự)
 
 ```text
 A → B → C → D
@@ -3749,7 +3736,7 @@ Nhược    : không tận dụng song song; một bước chậm là cả chu�
 
 Đây nên là **mặc định**. Chỉ rời khỏi pipeline khi có lý do đo được.
 
-## 55.2. Fan-out / scatter-gather
+## 54.2. Fan-out / scatter-gather
 
 ```text
       ┌→ B ┐
@@ -3761,10 +3748,10 @@ A ────┼→ C ─┼→ E
 Dùng khi : nhiều nhánh ĐỘC LẬP THẬT SỰ
 Ưu       : giảm wall-clock đáng kể; mỗi nhánh context sạch
 Nhược    : chi phí nhân lên theo số nhánh; cần reducer để hợp nhất
-Cần      : reducer rõ ràng, và chiến lược khi một nhánh lỗi (§57)
+Cần      : reducer rõ ràng, và chiến lược khi một nhánh lỗi (§56)
 ```
 
-## 55.3. Supervisor (phân cấp)
+## 54.3. Supervisor (phân cấp)
 
 ```text
         Supervisor
@@ -3779,7 +3766,7 @@ Nhược    : supervisor là nút thắt và là nơi context phình
 Cần      : prompt supervisor chống cả delegate quá nhiều lẫn quá ít (§10.3)
 ```
 
-## 55.4. Swarm (peer handoff)
+## 54.4. Swarm (peer handoff)
 
 ```text
 A ⇄ B ⇄ C   — agent tự chuyển quyền cho nhau theo chuyên môn
@@ -3795,7 +3782,7 @@ Cần      : trần số lần handoff, log mọi handoff kèm lý do
 Cẩn trọng: swarm hấp dẫn trên slide và khó vận hành trong thực tế. Chỉ dùng khi đã
 thử supervisor và thấy nút thắt thật.
 
-## 55.5. Debate / ensemble
+## 54.5. Debate / ensemble
 
 ```text
 A ─┬→ giải pháp 1 ─┐
@@ -3809,7 +3796,7 @@ Dùng khi : bài toán có nhiều góc nhìn hợp lệ, sai số đắt
 Nhược    : ĐẮT NHẤT — nhân chi phí theo số nhánh; judge có thể sai
 ```
 
-## 55.6. Chọn topology
+## 54.6. Chọn topology
 
 ```text
 Mặc định                              → Pipeline
@@ -3826,9 +3813,9 @@ tổ chức**, chứ không phát minh ra topology mới.
 
 ---
 
-# 56. Context không đi qua biên node
+# 55. Context không đi qua biên node
 
-## 56.1. Phát biểu
+## 55.1. Phát biểu
 
 Đây là câu gói gọn toàn bộ cái khó của graph:
 
@@ -3840,7 +3827,7 @@ Nó chỉ đi được nếu có một CẠNH mang nó theo.
 Agent B không "biết" agent A vừa phát hiện gì, trừ khi bạn khai báo state đó chảy qua
 cạnh A→B.
 
-## 56.2. Vì sao đây là nguồn bug lớn nhất
+## 55.2. Vì sao đây là nguồn bug lớn nhất
 
 ```text
 Phần lớn bug multi-agent là bug QUÊN KHAI BÁO CẠNH, không phải bug model.
@@ -3855,7 +3842,7 @@ Triệu chứng:
 Rất dễ chẩn đoán nhầm thành "model chưa đủ thông minh" và đi đổi model — trong khi
 lỗi nằm ở một cạnh không tồn tại.
 
-## 56.3. Đây là mặt trái của cách ly context
+## 55.3. Đây là mặt trái của cách ly context
 
 ```text
 Cách ly context (§19) là TÍNH NĂNG: giữ context mỗi node sạch.
@@ -3865,7 +3852,7 @@ Mất thông tin qua biên là CÁI GIÁ của tính năng đó.
   Phải chọn CÓ CHỦ Ý cái gì đi qua.
 ```
 
-## 56.4. Kỹ thuật thiết kế
+## 55.4. Kỹ thuật thiết kế
 
 ```text
 1. Với mỗi cạnh, viết ra HỢP ĐỒNG: node nhận cần đúng những trường nào
@@ -3887,9 +3874,9 @@ def simulator_node(state: ControlTowerState) -> dict:
 
 ---
 
-# 57. Failure isolation và routing lỗi
+# 56. Failure isolation và routing lỗi
 
-## 57.1. Vì sao lỗi ở graph khác lỗi ở loop
+## 56.1. Vì sao lỗi ở graph khác lỗi ở loop
 
 ```text
 LOOP  : lỗi ở một bước → retry bước đó, hoặc cả run hỏng. Phạm vi rõ.
@@ -3897,7 +3884,7 @@ GRAPH : lỗi ở một node → có thể LAN sang node khác qua cạnh,
         hoặc treo cả nhánh đang chờ hợp nhất.
 ```
 
-## 57.2. Bốn chiến lược khi một node lỗi
+## 56.2. Bốn chiến lược khi một node lỗi
 
 ```text
 1. RETRY tại chỗ        — lỗi tạm thời (timeout, rate limit)
@@ -3910,7 +3897,7 @@ GRAPH : lỗi ở một node → có thể LAN sang node khác qua cạnh,
 Quyết định dùng cái nào phụ thuộc một câu hỏi: **kết quả một phần có dùng được
 không?** Nếu có → degrade. Nếu không → escalate.
 
-## 57.3. Cô lập lỗi
+## 56.3. Cô lập lỗi
 
 ```text
 - Mỗi node có retry policy và timeout RIÊNG, không dùng chung một giá trị
@@ -3934,7 +3921,7 @@ def merge_node(state: ControlTowerState) -> dict:
 Điểm mấu chốt: kết quả một phần phải **tự khai báo là một phần**. Kết quả một phần
 giả vờ đầy đủ là dạng lỗi nguy hiểm nhất của graph.
 
-## 57.4. Deadlock và nhánh treo
+## 56.4. Deadlock và nhánh treo
 
 ```text
 Rủi ro: node hợp nhất chờ 3 nhánh, một nhánh không bao giờ trả về.
@@ -3947,9 +3934,9 @@ Chống bằng:
 
 ---
 
-# 58. Ngân sách và observability ở mức graph
+# 57. Ngân sách và observability ở mức graph
 
-## 58.1. Loop harness vs graph harness
+## 57.1. Loop harness vs graph harness
 
 Đây là chỗ khái niệm harness (Phần 3) được mở rộng:
 
@@ -3962,7 +3949,7 @@ Chống bằng:
 | Stopping condition | Spawn node động, huỷ nhánh |
 | Trace một run | Observability mức graph: node nào chậm, cạnh nào tắc |
 
-## 58.2. Ngân sách xuyên node
+## 57.2. Ngân sách xuyên node
 
 Đây là thứ **không framework nào cho sẵn**, phải tự viết:
 
@@ -3978,7 +3965,7 @@ def budget_guard(state) -> str:
 Nguyên tắc: ngân sách phải cắt được **giữa chừng**, không phải chỉ báo lỗi lúc cuối.
 Fan-out 5 nhánh mà không có trần chi phí là cách nhanh nhất để đốt tiền.
 
-## 58.3. Chỉ số cần đo ở mức graph
+## 57.3. Chỉ số cần đo ở mức graph
 
 ```text
 Theo NODE:
@@ -3998,7 +3985,7 @@ Theo RUN:
 - độ sâu và độ rộng thực tế của work graph
 ```
 
-## 58.4. Câu hỏi observability phải trả lời được
+## 57.4. Câu hỏi observability phải trả lời được
 
 ```text
 - Run này đi qua những node nào, theo thứ tự nào?
@@ -4013,7 +4000,7 @@ Nếu chưa trả lời được năm câu này thì graph của bạn chưa v�
 
 ---
 
-# 59. Góc nhìn hình thức: loop và graph khác nhau ở một tham số
+# 58. Góc nhìn hình thức: loop và graph khác nhau ở một tham số
 
 Bài *From Agent Loops to Structured Graphs: A Scheduler-Theoretic Framework for LLM
 Agent Execution* (arXiv 2604.11378, 4/2026) mô hình hoá cả hai như **scheduler**, mô
@@ -4024,7 +4011,7 @@ tả bằng bộ `(S, U, P, O, Δ)` với `U` là *ready set* — tập đơn v�
 |U| > 1  → Graph Harness   : NHIỀU đơn vị chạy song song
 ```
 
-## 59.1. Ý nghĩa
+## 58.1. Ý nghĩa
 
 Loop và graph nằm trên **cùng một phổ**, khác nhau ở:
 
@@ -4036,7 +4023,7 @@ Loop và graph nằm trên **cùng một phổ**, khác nhau ở:
 Đây là cách nhìn hữu ích vì nó dẹp được câu hỏi sai "nên dùng loop hay graph?" và
 thay bằng câu đúng: **"ở bước này, có bao nhiêu việc thật sự sẵn sàng chạy?"**
 
-## 59.2. Ba nguyên tắc bài này đề xuất
+## 58.2. Ba nguyên tắc bài này đề xuất
 
 ```text
 1. Kế hoạch thực thi BẤT BIẾN theo version
@@ -4049,9 +4036,9 @@ thay bằng câu đúng: **"ở bước này, có bao nhiêu việc thật sự 
    → không replan vô hạn; hết ngưỡng thì đẩy lên người
 ```
 
-Ba nguyên tắc này đối chiếu rất sát với §57 (routing lỗi) và §49.2 (ngân sách).
+Ba nguyên tắc này đối chiếu rất sát với §56 (routing lỗi) và §48.2 (ngân sách).
 
-## 59.3. Lưu ý khi trích dẫn
+## 58.3. Lưu ý khi trích dẫn
 
 ```text
 Đây là POSITION PAPER, CHƯA CÓ THỰC NGHIỆM.
@@ -4065,12 +4052,12 @@ như bằng chứng graph nhanh hơn loop.
 
 ---
 
-# 60. LangGraph có phải "graph engineering" từ trước khi có tên gọi?
+# 59. LangGraph có phải "graph engineering" từ trước khi có tên gọi?
 
 Gần như đúng — và đây là điểm đáng chú ý nhất khi đọc trào lưu 2026 từ vị trí người
 đã dùng LangGraph.
 
-## 60.1. Ánh xạ gần một-một
+## 59.1. Ánh xạ gần một-một
 
 Tư duy nguyên bản của LangGraph (StateGraph, node, edge, conditional edge, reducer,
 checkpoint) đã là mô hình graph tường minh từ đầu, trong khi phần lớn framework khác
@@ -4080,7 +4067,7 @@ lúc đó vẫn mô tả agent như một vòng lặp có scratchpad.
 |---|---|
 | Node = đơn vị công việc | `add_node()` — hàm nhận state, trả partial update |
 | Edge mang dữ liệu qua biên node | `add_edge()` / `add_conditional_edges()` |
-| Nhất quán state toàn graph | State schema + reducer (§54.3) |
+| Nhất quán state toàn graph | State schema + reducer (§53.3) |
 | Spawn node động, fan-out | `Send` API, `Command(goto=...)` |
 | Cô lập lỗi theo node | Retry policy, timeout & error handler theo node |
 | Khôi phục sau khi node chết | Checkpointer + durability + replay/fork |
@@ -4088,7 +4075,7 @@ lúc đó vẫn mô tả agent như một vòng lặp có scratchpad.
 | Zone sở hữu của một vai trò | Subgraph (state riêng, biên rõ ràng) |
 | Graph observability | Stream modes (`updates`, `tasks`, `checkpoints`) + LangSmith |
 
-## 60.2. Cấu trúc "graph chứa loop" cũng đã có sẵn
+## 59.2. Cấu trúc "graph chứa loop" cũng đã có sẵn
 
 ```text
 Từ LangChain 1.x, create_agent là một LOOP HARNESS DỰNG SẴN
@@ -4101,7 +4088,7 @@ chạy trên RUNTIME LANGGRAPH.
 Nói cách khác, cái mà trào lưu 2026 mô tả như một kiến trúc mới thì stack này đã
 triển khai từ trước.
 
-## 60.3. Ba khoảng cách thật sự
+## 59.3. Ba khoảng cách thật sự
 
 **1. LangGraph chủ yếu là work graph, không phải org graph.**
 
@@ -4120,7 +4107,7 @@ chứ không phải primitive của framework.
 ```text
 Có: recursion_limit cho cả graph, retry/timeout theo node
 Không có: "tổng chi phí và latency cộng dồn qua các node,
-           cắt nhánh khi vượt budget"  → tự viết (§58.2)
+           cắt nhánh khi vượt budget"  → tự viết (§57.2)
 ```
 
 **3. Vòng đời agent-as-a-unit không phải mối bận tâm của LangGraph.**
@@ -4131,7 +4118,7 @@ không sập cả graph — đó là mối bận tâm của tầng ORG, và là 
 protocol như A2A đang chen vào (khảo sát arXiv 2601.13671).
 ```
 
-## 60.4. Kết luận
+## 59.4. Kết luận
 
 ```text
 LangGraph là GRAPH HARNESS.
@@ -4141,18 +4128,18 @@ Graph engineering là BỘ TƯ DUY để dùng nó cho một tổ chức agent.
 Người đã quen LangGraph không phải học lại từ đầu. Ba thứ cần học thêm:
 
 ```text
-1. Phân biệt org graph / work graph (§53)
-2. Đặt ngân sách và quan sát ở MỨC GRAPH (§58)
-3. Thiết kế cạnh như một hợp đồng, không phải như một mũi tên (§56)
+1. Phân biệt org graph / work graph (§52)
+2. Đặt ngân sách và quan sát ở MỨC GRAPH (§57)
+3. Thiết kế cạnh như một hợp đồng, không phải như một mũi tên (§55)
 ```
 
 ---
 
-# 61. Khi nào graph là sai lầm
+# 60. Khi nào graph là sai lầm
 
 Đừng leo lên graph theo mốt. Bằng chứng có cả hai chiều và nên đọc cùng nhau.
 
-## 61.1. Bằng chứng ủng hộ
+## 60.1. Bằng chứng ủng hộ
 
 ```text
 Anthropic: hệ multi-agent (Opus 4 lead + Sonnet 4 subagent) vượt
@@ -4160,7 +4147,7 @@ single-agent Opus 4 90.2% trên eval research nội bộ,
 nhờ tách được các nhánh tìm kiếm song song.
 ```
 
-## 61.2. Bằng chứng phản đối — từ chính báo cáo đó
+## 60.2. Bằng chứng phản đối — từ chính báo cáo đó
 
 ```text
 - Multi-agent tiêu tốn khoảng 15× token so với chat
@@ -4171,7 +4158,7 @@ nhờ tách được các nhánh tìm kiếm song song.
 token hơn"**. Đã có nghiên cứu chỉ ra single-agent thắng multi-agent trên multi-hop
 reasoning **khi cân bằng ngân sách token** (arXiv 2604.02460).
 
-## 61.3. Phép thử trước khi chọn graph
+## 60.3. Phép thử trước khi chọn graph
 
 ```text
 1. Các nhánh có ĐỘC LẬP THẬT SỰ không?
@@ -4187,7 +4174,7 @@ reasoning **khi cân bằng ngân sách token** (arXiv 2604.02460).
    → nếu không, org graph của bạn chưa chín
 ```
 
-## 61.4. Quy tắc thực dụng
+## 60.4. Quy tắc thực dụng
 
 ```text
 DÙNG graph khi:
@@ -4201,7 +4188,7 @@ Chia nhỏ mà các nhánh vẫn phụ thuộc nhau thì bạn chỉ đổi
 BUG CONTEXT thành BUG ĐIỀU PHỐI — và bug điều phối khó tìm hơn nhiều.
 ```
 
-## 61.5. Đường đi an toàn
+## 60.5. Đường đi an toàn
 
 ```text
 Bắt đầu : một agent, một loop, tool đầy đủ
@@ -4214,64 +4201,64 @@ Mỗi bước chỉ đi khi bước trước đã ĐO ĐƯỢC là không đủ.
 
 ---
 
-# 62. Anti-pattern và checklist graph
+# 61. Anti-pattern và checklist graph
 
-## 62.1. Anti-pattern
+## 61.1. Anti-pattern
 
 ```text
 1. Quên khai báo cạnh mang state
-   → node sau không biết node trước đã tìm ra gì (§56.2)
+   → node sau không biết node trước đã tìm ra gì (§55.2)
    → đây là bug multi-agent phổ biến nhất
 
 2. Truyền "toàn bộ state" cho tiện
-   → quay lại context phình, mất lợi ích cách ly (§56.4)
+   → quay lại context phình, mất lợi ích cách ly (§55.4)
 
 3. Tạo agent mới cho mỗi task
-   → phình org graph, không ai sở hữu gì rõ ràng (§53.3)
+   → phình org graph, không ai sở hữu gì rõ ràng (§52.3)
 
 4. Nhét mọi task vào một agent cố định
-   → bóp chết work graph, mất song song (§53.3)
+   → bóp chết work graph, mất song song (§52.3)
 
 5. Fan-out mà không có reducer
-   → hai nhánh cùng ghi một trường, kết quả không xác định (§54.3)
+   → hai nhánh cùng ghi một trường, kết quả không xác định (§53.3)
 
 6. Fan-out mà không có trần chi phí
-   → cách nhanh nhất để đốt tiền (§58.2)
+   → cách nhanh nhất để đốt tiền (§57.2)
 
 7. Kết quả một phần giả vờ đầy đủ
-   → dạng lỗi nguy hiểm nhất của graph (§57.3)
+   → dạng lỗi nguy hiểm nhất của graph (§56.3)
 
 8. Node hợp nhất chờ ĐỦ NHÁNH thay vì ĐỦ ĐIỀU KIỆN
-   → treo vĩnh viễn khi một nhánh chết (§57.4)
+   → treo vĩnh viễn khi một nhánh chết (§56.4)
 
 9. Dùng chung một retry policy / timeout cho mọi node
    → node nhanh phải chịu timeout của node chậm
 
 10. Chọn swarm khi chưa thử supervisor
-    → khó quan sát nhất, dễ ping-pong vô hạn (§55.4)
+    → khó quan sát nhất, dễ ping-pong vô hạn (§54.4)
 
 11. Node biết TÊN của node khác
-    → coupling; nên đi qua state (§54.4)
+    → coupling; nên đi qua state (§53.4)
 
 12. So sánh graph với single-agent mà không cân bằng token
-    → kết luận sai về việc graph có thắng thật không (§61.2)
+    → kết luận sai về việc graph có thắng thật không (§60.2)
 
 13. Không đo đường đi thực tế của run
-    → không biết cạnh nào không bao giờ dùng, node nào là nút thắt (§58.3)
+    → không biết cạnh nào không bao giờ dùng, node nào là nút thắt (§57.3)
 ```
 
-## 62.2. Checklist graph
+## 61.2. Checklist graph
 
 ```text
 Trước khi xây
-[ ] Các nhánh có độc lập thật sự không (§61.3)?
+[ ] Các nhánh có độc lập thật sự không (§60.3)?
 [ ] Đã thử single-agent với cùng ngân sách token chưa?
 [ ] Mô tả được miền của từng agent trong một câu chưa?
 
 Node
-[ ] Cắt node theo ranh giới tự nhiên hay theo "cho gọn" (§54.1)?
+[ ] Cắt node theo ranh giới tự nhiên hay theo "cho gọn" (§53.1)?
 [ ] Node đủ nhỏ để retry rẻ, đủ lớn để không tạo cạnh vô nghĩa?
-[ ] Có node nào chỉ là hàm thuần mà đang bị làm thành agent không (§52.3)?
+[ ] Có node nào chỉ là hàm thuần mà đang bị làm thành agent không (§51.3)?
 
 Edge
 [ ] Mỗi cạnh có hợp đồng rõ: node nhận cần đúng trường nào?
@@ -4293,12 +4280,212 @@ Ngân sách & quan sát
 [ ] Có trần chi phí và thời gian cắt được GIỮA CHỪNG chưa?
 [ ] Có đo latency/chi phí/tỉ lệ lỗi theo từng node chưa?
 [ ] Có log đường đi thực tế của mỗi run chưa?
-[ ] Trả lời được 5 câu hỏi ở §58.4 chưa?
+[ ] Trả lời được 5 câu hỏi ở §57.4 chưa?
 
 Tổ chức
-[ ] Đã phân biệt rõ org graph và work graph chưa (§53)?
+[ ] Đã phân biệt rõ org graph và work graph chưa (§52)?
 [ ] Work graph có sinh ra từ dữ liệu, không hardcode không?
 [ ] Org graph có ít node và thay đổi chậm không?
+```
+
+---
+
+---
+
+# TỔNG KẾT
+
+---
+
+# 62. Checklist thiết kế toàn chuỗi
+
+> Đây là checklist **roll-up** dùng khi review cả hệ thống. Mỗi nấc đã có checklist
+> chi tiết riêng ở cuối phần của nó (§12.4 · §23.2 · §61.2 …); phần này gom lại những
+> mục **không được thiếu**, theo đúng thứ tự nên kiểm.
+
+## 62.0. Cách dùng
+
+```text
+1. Chạy từ NẤC DƯỚI LÊN. Lỗi ở nấc dưới được nhân lên ở nấc trên (§2.4),
+   nên đừng review graph khi prompt còn hỏng.
+2. Mỗi mục trả lời được CÓ / KHÔNG, không có "gần như".
+3. Gặp KHÔNG ở nấc nào → dừng, sửa nấc đó trước.
+4. Bỏ qua cả một nấc là hợp lệ nếu hệ của bạn chưa leo tới đó (§2.5).
+```
+
+## 62.1. Nấc 1 — Prompt
+
+```text
+Cấu trúc
+[ ] Có đủ 7 khối của §4 chưa (identity · background · instructions ·
+    tool guidance · output contract · stop criteria · escalation)?
+[ ] Instruction có tách khỏi data không?
+[ ] Phần ổn định có nằm trước phần động không (prompt cache)?
+
+Cao độ
+[ ] Có đang liệt kê if/else thay vì nêu nguyên tắc không (§5)?
+[ ] Luật AN TOÀN có viết tuyệt đối VÀ ép thêm ở harness không?
+
+Tool & Output
+[ ] Đã nói KHI NÀO KHÔNG gọi tool chưa?
+[ ] Có chính sách xử lý lỗi tool chưa?
+[ ] Có hợp đồng output rõ, có trường evidence / issues chưa?
+[ ] Đã dùng schema enforcement thay vì chỉ dựa vào prompt chưa?
+
+An toàn & Vận hành
+[ ] Dữ liệu không tin cậy có được gắn nhãn nguồn không (§11)?
+[ ] Prompt có version và có bộ eval chạy lại được không (§12)?
+```
+
+Chi tiết: [§12.4](#124-checklist-prompt)
+
+## 62.2. Nấc 2 — Context
+
+```text
+Đo lường
+[ ] Có log token theo từng vòng, tách tĩnh/động chưa (§15.1)?
+[ ] Có biết phần TĨNH tốn bao nhiêu × số vòng không?
+[ ] Có theo dõi cache hit rate không?
+
+Ngân sách
+[ ] Có ngưỡng trim / compaction / chặn tool chưa (§15.3)?
+[ ] Có chừa ≥15% context cho output chưa?
+
+Chiến lược nạp
+[ ] Connector có trả định danh + tóm tắt thay vì dữ liệu thô không (§16.4)?
+[ ] Tool result đã được shape chưa, và có id để làm evidence chưa (§20.4)?
+[ ] Bộ tool có qua được phép thử ở §20.3 không?
+
+Task dài
+[ ] Có compaction chưa, và có TEST compaction chưa (§17.3)?
+[ ] Có state ngoài model, có cấu trúc chưa (§18)?
+[ ] Note có ghi lại cả những hướng ĐÃ THẤT BẠI không?
+[ ] Subagent có hợp đồng vào/ra và TRẦN ĐỘ DÀI không (§19.3)?
+```
+
+Chi tiết: [§23.2](#232-checklist-context)
+
+## 62.3. Nấc 3 — Harness
+
+```text
+Input
+[ ] Input có được validate và giới hạn kích thước không?
+[ ] Có phân loại task không?
+
+Tools
+[ ] Tool có schema rõ không?
+[ ] Tool có permission, timeout và error handling không?
+[ ] Tool nguy hiểm có approval không?
+
+State / Memory
+[ ] State lưu đủ intermediate results không?
+[ ] Memory có phân biệt short-term / long-term không?
+[ ] Có tránh lưu memory rác không?
+
+Execution
+[ ] Có max iterations không?
+[ ] Có retry, fallback không?
+[ ] Có checkpoint/resume không?
+
+Verification
+[ ] Output có validate schema không?
+[ ] Có kiểm tra grounding/citation nếu cần không?
+[ ] Có human review cho bước rủi ro không?
+
+Observability
+[ ] Có trace model calls và tool calls không?
+[ ] Có metrics latency / token / error không?
+[ ] Có debug được state không?
+
+Side effect
+[ ] Hành động ghi có idempotent (request_id) không?
+[ ] Có audit log không?
+```
+
+Lỗi thường gặp tương ứng: [§40](#40-những-lỗi-thường-gặp-khi-thiết-kế-harness)
+
+## 62.4. Nấc 4 — Loop
+
+```text
+Điều kiện cần
+[ ] Có trigger tự động không (§44.1)?
+[ ] "Xong" có kiểm chứng được bằng MÁY không (§45.2)?
+[ ] State có bền qua các run không (§47.1)?
+
+Stop condition
+[ ] Có phân biệt DONE / STUCK / IN_PROGRESS không (§45.4)?
+[ ] Có đo "tiến triển" bằng chỉ số cụ thể không?
+[ ] Có CẢ max_iterations LẪN verifiable goal không (§45.3)?
+
+Verification
+[ ] Checker có context KHÁC maker không (§46.2)?
+[ ] Có ưu tiên test/schema/reconcile trước LLM checker không (§46.5)?
+[ ] Có chống vòng lặp maker/checker tranh cãi không?
+
+State & An toàn
+[ ] Có nghi thức đầu run và cuối run không (§47.3)?
+[ ] Có trần tiền, thời gian, vòng, và TÁC ĐỘNG không (§48.2)?
+[ ] Có kill-switch không cần deploy không (§48.3)?
+[ ] Loop đang chạy ở mức quyền nào (§48.4)?
+```
+
+Chi tiết: [§50.2](#502-checklist-loop)
+
+## 62.5. Nấc 5 — Graph
+
+```text
+Trước khi xây
+[ ] Các nhánh có ĐỘC LẬP THẬT SỰ không (§60.3)?
+[ ] Đã thử single-agent với CÙNG ngân sách token chưa?
+[ ] Mô tả được miền của từng agent trong MỘT CÂU chưa?
+
+Node · Edge · State
+[ ] Cắt node theo ranh giới tự nhiên hay theo "cho gọn" (§53.1)?
+[ ] Mỗi cạnh có hợp đồng rõ: node nhận cần đúng trường nào (§55)?
+[ ] Node nhận có fail rõ ràng khi thiếu trường bắt buộc không?
+[ ] Trường bị nhiều nhánh ghi đã có reducer chưa (§53.3)?
+[ ] Có runtime context (api key, db handle) lọt vào state không?
+
+Lỗi
+[ ] Mỗi node có retry/timeout RIÊNG chưa (§56.3)?
+[ ] Có chiến lược retry / fallback / degrade / escalate chưa (§56.2)?
+[ ] Kết quả một phần có TỰ KHAI BÁO là một phần không?
+[ ] Node hợp nhất chạy theo ĐỦ ĐIỀU KIỆN hay ĐỦ NHÁNH (§56.4)?
+
+Ngân sách & Quan sát
+[ ] Có trần chi phí/thời gian cắt được GIỮA CHỪNG chưa (§57.2)?
+[ ] Có đo latency/chi phí/tỉ lệ lỗi theo từng node chưa?
+[ ] Trả lời được 5 câu hỏi observability ở §57.4 chưa?
+
+Tổ chức
+[ ] Đã phân biệt rõ org graph và work graph chưa (§52)?
+[ ] Work graph có sinh ra từ dữ liệu, không hardcode không?
+```
+
+Chi tiết: [§61.2](#612-checklist-graph)
+
+## 62.6. Mười câu hỏi nếu chỉ có 5 phút
+
+Khi không kịp chạy hết checklist, đây là những câu phân biệt hệ chạy được với hệ
+trông có vẻ chạy được:
+
+```text
+ 1. Prompt có nói KHI NÀO KHÔNG gọi tool không?
+ 2. Có đo token theo từng vòng, tách tĩnh/động không?
+ 3. Tool result có được shape, hay đang trả nguyên bảng?
+ 4. Có max_iterations không?
+ 5. Output có validate schema không?
+ 6. Hành động ghi có idempotent không?
+ 7. Có trace đủ để trả lời "vì sao agent trả lời sai" không?
+ 8. "Xong" có kiểm chứng được bằng MÁY không?
+ 9. Người kiểm có context KHÁC người làm không?
+10. Với mỗi cạnh trong graph, node nhận có ĐỦ để làm việc không?
+```
+
+```text
+Câu 1–3 hỏng → sửa prompt/context trước, đừng đụng vào phần khác.
+Câu 4–7 hỏng → harness chưa production được.
+Câu 8–9 hỏng → bạn chưa có loop, bạn có một script chạy lặp.
+Câu 10 hỏng  → bug multi-agent phổ biến nhất đang chờ xảy ra.
 ```
 
 ---
@@ -4323,56 +4510,81 @@ Leo nấc để né việc sửa nấc dưới là cách chắc chắn nhất đ
 một hệ thống đắt tiền và không đáng tin.
 ```
 
-## 63.1. Công thức
+## 63.1. Công thức, mở rộng theo chuỗi
+
+Công thức gốc chỉ mô tả nấc 3:
 
 ```text
 Agent = Model + Harness
 ```
 
-## 63.2. Harness gồm gì?
+Mở rộng cho cả chuỗi:
 
 ```text
-Prompt
-Messages
-Context
-Tools
-Tool execution
-State
-Memory
-Planning
-Routing
-Verification
-Retry
-Fallback
-Permissions
-Sandbox
-Streaming
-Observability
+Agent      = Model + Harness
+Harness    = Context + Tools + State + Verify + Recovery + Observability
+Agent tự trị = Agent + Loop      (trigger + verifiable goal + state bền)
+Hệ agent   = nhiều Agent + Graph (node + edge + state schema + routing)
 ```
 
-## 63.3. Chọn gì để xây Harness?
+Đọc ngược lại: **graph không cứu được loop hỏng, loop không cứu được harness hỏng,
+harness không cứu được context hỏng, context không cứu được prompt hỏng.**
+
+## 63.2. Mỗi nấc sở hữu cái gì?
+
+| Nấc | Sở hữu | Không phải việc của nó |
+|---|---|---|
+| **Prompt** | Chỉ dẫn, policy, hợp đồng output, ranh giới an toàn | Quyết định token nào vào context |
+| **Context** | Chọn lọc token, ngân sách, compaction, memory, shape tool result | Thực thi tool, giữ state qua run |
+| **Harness** | Tool execution, state, retry, permission, sandbox, trace | Quyết định khi nào chạy lại cả run |
+| **Loop** | Trigger, verifiable goal, maker/checker, budget, kill-switch | Điều phối nhiều agent |
+| **Graph** | Node, edge, state schema, routing, failure isolation | Mọi thứ ở trên — nó **giả định** chúng đã đúng |
+
+Dòng cuối là điểm hay bị bỏ qua nhất: graph **không sửa** được vấn đề của các nấc
+dưới, nó chỉ nhân chúng lên theo số node.
+
+## 63.3. Chọn công cụ cho từng nấc
 
 ```text
-LangChain:
-- harness dựng sẵn nhanh
-- create_agent
-- tools
-- middleware
-- structured output
+PROMPT
+- file prompt riêng + version + eval  (§12)
+- structured output của framework thay vì tự parse
 
-LangGraph:
-- custom harness
-- stateful workflow
-- checkpoint
-- interrupt
-- time travel
-- subgraph
+CONTEXT
+- LangChain middleware: before_model (trim/summarize),
+  wrap_model_call (lọc tool động)                       (§22)
+- prompt caching của provider
+- store/namespace cho long-term memory
 
-vLLM:
-- model serving local
+HARNESS
+- LangChain create_agent : harness dựng sẵn, nhanh
+- LangGraph              : custom harness — state, checkpoint,
+                           interrupt, time travel, subgraph
+- vLLM                   : model serving local
+- MCP                    : chuẩn hoá tool protocol
 
-MCP:
-- chuẩn hóa tool protocol
+LOOP
+- scheduler/automation cho trigger
+- file trạng thái + git cho state bền qua run           (§47)
+- LangGraph checkpointer + durability để resume
+
+GRAPH
+- LangGraph StateGraph, Send, subgraph, reducer         (§59)
+- ngân sách xuyên node: TỰ VIẾT, không framework nào cho sẵn
+- LangSmith / OpenTelemetry cho observability mức graph
+```
+
+## 63.3.1. Sai lầm chọn công cụ phổ biến nhất
+
+```text
+Dùng LangGraph khi chỉ cần create_agent
+  → phức tạp hoá một bài toán một-agent
+
+Dùng create_agent khi cần branch/checkpoint/human-in-the-loop rõ ràng
+  → nhét workflow vào prompt, không debug nổi
+
+Dùng multi-agent khi chưa đo single-agent cùng ngân sách token
+  → xem §60.2
 ```
 
 ## 63.4. Chuỗi phát triển, đọc ngược từ nấc trên xuống
@@ -4394,11 +4606,29 @@ và không đáng tin.
 
 ## 63.5. Câu chốt
 
+Năm nấc trả lời năm câu hỏi khác nhau, và không nấc nào thay thế được nấc nào:
+
 ```text
-Agent Harness là phần quyết định model được sử dụng như thế nào trong thực tế.
-Model mạnh chưa đủ; harness tốt mới biến model thành agent đáng tin cậy, có thể dùng tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả và vận hành được trong hệ thống thật.
-Loop quyết định agent tự chạy được bao xa; graph quyết định nhiều agent làm việc cùng nhau được hay không.
+PROMPT  quyết định model HIỂU ĐÚNG việc phải làm hay không.
+CONTEXT quyết định model có ĐỦ VÀ ĐÚNG thông tin để làm việc đó hay không.
+HARNESS quyết định model được DÙNG NHƯ THẾ NÀO trong thực tế —
+        có tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả,
+        và vận hành được trong hệ thống thật.
+LOOP    quyết định agent TỰ CHẠY ĐƯỢC BAO XA mà không cần người bấm nút.
+GRAPH   quyết định NHIỀU AGENT làm việc cùng nhau được hay không.
 ```
+
+Và câu duy nhất đáng nhớ nếu chỉ nhớ được một câu:
+
+```text
+Model mạnh chưa đủ.
+Năng lực của một hệ agent bị chặn bởi NẤC YẾU NHẤT của nó,
+không phải bởi nấc cao nhất bạn đã xây.
+```
+
+Vì vậy khi hệ chạy sai, câu hỏi đầu tiên không phải "đổi model nào?" mà là
+**"hỏng ở nấc nào?"** — dùng bảng chẩn đoán [§2.4](#24-chẩn-đoán-hỏng-ở-nấc-nào) và
+checklist [§62](#62-checklist-thiết-kế-toàn-chuỗi).
 
 ---
 
@@ -4431,12 +4661,12 @@ Loop quyết định agent tự chạy được bao xa; graph quyết định nh
 - Anthropic Engineering - Building effective agents (12/2024, 5 workflow pattern): https://www.anthropic.com/engineering/building-effective-agents
 - LangChain Docs - Context engineering: https://docs.langchain.com/oss/python/langchain/context-engineering
 
-## 64.3. Nguồn bổ sung cho nấc 3 — harness (§24–§42)
+## 64.3. Nguồn bổ sung cho nấc 3 — harness (§24–§41)
 
 - Anthropic Engineering - Effective harnesses for long-running agents (26/11/2025): https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
 - Anthropic Engineering - Harness design for long-running application development: https://www.anthropic.com/engineering/harness-design-long-running-apps
 
-## 64.4. Nguồn cho nấc 4 — loop (§43–§51)
+## 64.4. Nguồn cho nấc 4 — loop (§42–§50)
 
 - Addy Osmani - Loop Engineering (7/6/2026): https://addyosmani.com/blog/loop-engineering/
 - O'Reilly Radar - Loop Engineering (đăng lại, 22/6/2026): https://www.oreilly.com/radar/loop-engineering/
@@ -4444,7 +4674,7 @@ Loop quyết định agent tự chạy được bao xa; graph quyết định nh
 - codecentric - Loop, Harness, Context Engineering: The Terms Explained: https://www.codecentric.de/en/knowledge-hub/blog/loop-harness-context-engineering-explained
 - explainX - Context vs prompt vs loop vs harness engineering stack 2026: https://www.explainx.ai/blog/context-prompt-loop-harness-engineering-stack-2026
 
-## 64.5. Nguồn cho nấc 5 — graph (§52–§62)
+## 64.5. Nguồn cho nấc 5 — graph (§51–§61)
 
 - MarkTechPost - Prompt Engineering vs Loop Engineering vs Graph Engineering (29/7/2026): https://www.marktechpost.com/2026/07/29/prompt-engineering-vs-loop-engineering-vs-graph-engineering/
 - explainX - Graph Engineering: Wire Multi-Agent Orgs After Loops (7/2026): https://www.explainx.ai/blog/graph-engineering-ai-agents-multi-agent-organizations-2026
@@ -4481,13 +4711,13 @@ Loop quyết định agent tự chạy được bao xa; graph quyết định nh
   state · sub-agent như cách ly context · tool cũng là context + shape tool result ·
   retrieval cho agent khác RAG cổ điển · ánh xạ LangChain/LangGraph kèm code
   middleware · anti-pattern, checklist.*
-- ***PHẦN 4 — §43–§51 Loop engineering** (9 section): Boris Cherny 6/2026, Addy Osmani
+- ***PHẦN 4 — §42–§50 Loop engineering** (9 section): Boris Cherny 6/2026, Addy Osmani
   7/6/2026 · inner vs outer loop và bảng phân vai · 5 khối xây dựng · verifiable goal
   với 3 trạng thái DONE/STUCK/IN_PROGRESS kèm code · maker/checker và thứ tự ưu tiên
   các loại verify · state bền qua nhiều run, nghi thức đầu/cuối run · budget,
   kill-switch, 3 mức quyền, idempotency · khung outer loop bằng code · anti-pattern,
   checklist.*
-- ***PHẦN 5 — §52–§62 Graph engineering** (11 section): định nghĩa và "graph ≠
+- ***PHẦN 5 — §51–§61 Graph engineering** (11 section): định nghĩa và "graph ≠
   multi-agent" · org graph vs work graph · ba quyết định node/edge/state kèm reducer ·
   5 topology (pipeline, fan-out, supervisor, swarm, debate) và cách chọn · "context
   không đi qua biên node" · failure isolation, 4 chiến lược lỗi, chống deadlock ·
@@ -4495,11 +4725,30 @@ Loop quyết định agent tự chạy được bao xa; graph quyết định nh
   2604.11378, có ghi rõ là position paper chưa thực nghiệm) · đối chiếu chi tiết với
   LangGraph và 3 khoảng cách thật · khi nào graph là sai lầm (bằng chứng hai chiều) ·
   anti-pattern, checklist.*
-- *Toàn bộ phần thân harness cũ giữ nguyên nội dung, dời thành §24–§42 và được gắn
+- *Toàn bộ phần thân harness cũ giữ nguyên nội dung, dời thành §24–§41 và được gắn
   nhãn PHẦN 3. §63 thêm mục "mỗi nấc một câu" và mục đọc ngược nấc thang; §64 thêm 5
   nhóm nguồn theo nấc.*
 - *Mỗi phần đều kết thúc bằng một section **anti-pattern + checklist** riêng, để dùng
   được như tài liệu tra cứu khi review thiết kế.*
+
+*Chỉnh sửa trong cùng ngày — cấu trúc phần tổng kết: checklist harness cũ (§41) được
+**chuyển xuống cuối và mở rộng thành §62 "Checklist thiết kế toàn chuỗi"**, gom đủ 5
+nấc theo thứ tự nên kiểm (dưới lên), kèm mục "10 câu hỏi nếu chỉ có 5 phút". Phần
+harness giờ kết ở §40 (lỗi thường gặp) + §41 (code mẫu); các section sau dời số
+tương ứng (cũ §42–§62 → §41–§61). §63 Tóm tắt được viết lại cho bao quát cả chuỗi:
+§63.1 mở rộng công thức `Agent = Model + Harness` lên tới `Hệ agent = nhiều Agent +
+Graph`, §63.2 bảng "mỗi nấc sở hữu cái gì / không phải việc của nó", §63.3 chọn công
+cụ theo từng nấc, §63.5 câu chốt đổi từ góc nhìn harness sang góc nhìn 5 nấc với
+nguyên tắc "năng lực bị chặn bởi nấc yếu nhất".*
+
+*Sửa lỗi trong cùng ngày — §2.2 sơ đồ lồng nhau: bản đầu xếp `GRAPH > LOOP > HARNESS`,
+sai vì đã gộp hai thứ khác nhau trùng tên "loop". Thứ tự runtime đúng là
+`GRAPH > AGENT HARNESS > CONTROL LOOP > CONTEXT > MESSAGES` — harness là runtime, nó
+**chứa** control loop. Thêm §2.2.1 phân biệt control loop (inner, trong harness) với
+outer loop của loop engineering (nấc 4, bọc ngoài harness), §2.2.2 lưu ý loop cũng có
+thể biểu diễn bằng cạnh quay lại ở tầng graph nên đây là mô hình khái niệm chứ không
+phải quan hệ bao bọc bắt buộc, và §2.2.3 giải thích vì sao thứ tự trong tên chuỗi
+khác thứ tự lồng nhau.*
 
 *Thay đổi so với bản 2026-06-08: thêm §35.1 ánh xạ các layer của harness sang 6 hook
 middleware của LangChain; §37.2 bổ sung hệ quả của việc MCP chuyển sang stateless và

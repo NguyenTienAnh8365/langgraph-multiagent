@@ -343,8 +343,10 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
       <a href="#s44"><span class="num">44</span> Budget & Observability</a>
       <a href="#s45"><span class="num">45</span> LangGraph đối chiếu</a>
       <a href="#s46"><span class="num">46</span> Khi nào graph sai lầm</a>
-      <div class="nav-group">Tổng kết</div>
-      <a href="#s47"><span class="num">47</span> Tóm tắt</a>
+      <div class="nav-group">Tổng kết · cả 5 nấc</div>
+      <a href="#s47"><span class="num">47</span> Checklist toàn chuỗi</a>
+      <a href="#s48"><span class="num">48</span> Tóm tắt</a>
+      <a href="#sources"><span class="num">↗</span> Nguồn &amp; phạm vi</a>
     </nav>
   </aside>
 
@@ -352,13 +354,13 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
     <div class="hero">
       <span class="eyebrow"><span class="dot"></span> prompt · context · harness · loop · graph</span>
       <h2>Năm nấc để biến model thành<br><em>một tổ chức agent</em>.</h2>
-      <p class="lead">Năm nấc của nghề làm agent, theo đúng thứ tự chúng xuất hiện trong thực tế: <span style="color:var(--iris)">prompt → context → harness → loop → graph</span>. Mỗi nấc mở rộng thứ bạn còn kiểm soát được khi nấc dưới hết dư địa — và mỗi nấc ở đây được viết ở cùng một độ chi tiết: khái niệm → kỹ thuật → code → ánh xạ LangChain/LangGraph → anti-pattern → checklist.</p>
+      <p class="lead">Đây là một <strong>lộ trình tăng dần phạm vi điều khiển</strong>: <span style="color:var(--iris)">prompt → context → harness → loop → graph</span>. Nó hữu ích để học và chẩn đoán hệ agent, nhưng <strong>không phải taxonomy chính thức, thứ tự lịch sử tuyệt đối hay quan hệ lồng nhau bắt buộc</strong>. Mỗi nấc được trình bày theo cùng một khung: khái niệm → kỹ thuật → code → ánh xạ LangChain/LangGraph → anti-pattern → checklist.</p>
       <div class="hero-formula">
-        <b>Prompt</b><span>1 message</span><span class="plus">→</span>
-        <b>Context</b><span>1 call</span><span class="plus">→</span>
-        <b>Harness</b><span>1 runtime</span><span class="plus">→</span>
-        <b>Loop</b><span>1 run tự trị</span><span class="plus">→</span>
-        <b>Graph</b><span>1 tổ chức agent</span>
+        <b>Prompt</b><span>chỉ dẫn · messages</span><span class="plus">→</span>
+        <b>Context</b><span>input của 1 call</span><span class="plus">→</span>
+        <b>Harness</b><span>runtime</span><span class="plus">→</span>
+        <b>Loop</b><span>chu kỳ + stop</span><span class="plus">→</span>
+        <b>Graph</b><span>node · edge · state</span>
       </div>
       <div class="hero-formula" style="margin-top:12px">
         <span>Agent</span><span class="eq">=</span>
@@ -371,6 +373,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
         <span>Recovery</span><span class="plus">·</span>
         <span>Observability</span>
       </div>
+      <div class="callout" style="margin-top:18px"><strong>Cách đọc:</strong> “Prompt” ở đây dùng theo nghĩa hẹp — phần chỉ dẫn/messages được thiết kế. Trong nhiều tài liệu, từ <em>prompt</em> cũng được dùng theo nghĩa rộng cho toàn bộ input gửi model; khi đó nó gần với “context của một call”.</div>
       <div class="chips">
         <a class="chip" href="#ladderLab">ladder explorer</a>
         <a class="chip" href="#anatomyLab">prompt anatomy</a>
@@ -381,7 +384,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
         <a class="chip" href="#loopLab">agent loop runner</a>
         <a class="chip" href="#routerLab">router cockpit</a>
         <a class="chip" href="#harnessLab">harness types</a>
-        <a class="chip" href="#readyLab">readiness check</a>
+        <a class="chip" href="#readyLab">full-chain readiness</a>
         <a class="chip" href="#graphLab">org vs work graph</a>
       </div>
     </div>
@@ -424,22 +427,67 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
         </div>
       </div>
 
-      <h4>Nấc trên bọc nấc dưới, không xoá nó</h4>
+      <h4>Nấc trên mở rộng nấc dưới, không xoá nó</h4>
       <p>Prompt vẫn là đòn bẩy chính ngay cả bên trong hệ multi-agent — Anthropic kể rằng lỗi “spawn 50 subagent cho một câu hỏi đơn giản” được sửa bằng cách viết lại prompt, không phải bằng cách đổi topology.</p>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">nesting.txt</span><button class="copy">copy</button></div>
-        <pre><code>┌─ <span class="tok-dec">GRAPH</span> ── nhiều agent, edge định tuyến ────────────────┐
-│  ┌─ <span class="tok-bi">LOOP</span> ── chạy đến khi goal verify được ───────────┐ │
-│  │  ┌─ <span class="tok-fn">HARNESS</span> ── runtime: tool, state, retry ────┐  │ │
-│  │  │  ┌─ <span class="tok-num">CONTEXT</span> ── gói token cho 1 call ─────┐  │  │ │
-│  │  │  │  ┌─ <span class="tok-str">PROMPT</span> ── 1 message ───────────┐  │  │  │ │
-│  │  │  │  └─────────────────────────────────┘  │  │  │ │
-│  │  │  └───────────────────────────────────────┘  │  │ │
-│  │  └─────────────────────────────────────────────┘  │ │
-│  └───────────────────────────────────────────────────┘ │
-└────────────────────────────────────────────────────────┘</code></pre>
+        <pre><code>┌─ <span class="tok-dec">GRAPH / ORCHESTRATOR</span> ── node + edge + routing ────────────┐
+│                                                            │
+│  ┌─ <span class="tok-fn">AGENT HARNESS / RUNTIME</span> ────────────────────────────┐  │
+│  │  state · tools · memory · retry · budget · permission│  │
+│  │                                                      │  │
+│  │  ┌─ <span class="tok-bi">CONTROL LOOP</span> ─────────────────────────────────┐  │  │
+│  │  │  plan → model call → tool → observe → verify   │  │  │
+│  │  │  lặp đến khi đạt stop condition                │  │  │
+│  │  │                                                │  │  │
+│  │  │  ┌─ <span class="tok-num">CONTEXT của MỘT model call</span> ─────────────┐  │  │  │
+│  │  │  │  system / developer / user messages      │  │  │  │
+│  │  │  │  conversation history                    │  │  │  │
+│  │  │  │  retrieved data + tool results + state    │  │  │  │
+│  │  │  │                                          │  │  │  │
+│  │  │  │  ┌─ <span class="tok-str">INSTRUCTIONS / MESSAGES</span> ────────────┐  │  │  │  │
+│  │  │  │  │  phần prompt được thiết kế có chủ ý │  │  │  │  │
+│  │  │  │  └────────────────────────────────────┘  │  │  │  │
+│  │  │  └──────────────────────────────────────────┘  │  │  │
+│  │  └────────────────────────────────────────────────┘  │  │
+│  └──────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────┘
+
+Một cách triển khai thường gặp: Graph → Agent Harness → Control Loop → Context của 1 model call</code></pre>
       </div>
-      <div class="callout warn"><strong>Lưu ý thuật ngữ:</strong> tài liệu ngoài kia không thống nhất thứ tự <em>harness</em> và <em>loop</em>. Có bên xếp loop nằm trên harness, có bên xếp harness bọc ngoài loop. Cả hai đều đúng vì chúng mô tả hai mặt của cùng một tầng: <strong>loop = hình dạng</strong> (cái gì lặp, dừng khi nào, ai verify) · <strong>harness = hạ tầng</strong> (code thật sự chạy hình dạng đó). Chuỗi ở đây đọc theo thứ tự <em>lịch sử xuất hiện của thuật ngữ</em>.</div>
+
+      <h4>Hai chữ “loop” khác nhau — chỗ dễ lẫn nhất</h4>
+      <p>Sơ đồ trên đặt loop <strong>bên trong</strong> harness. Nhưng nấc 4 của chuỗi lại gọi là <em>loop engineering</em> và nằm <strong>ngoài</strong> harness. Không mâu thuẫn — đó là hai thứ khác nhau trùng tên.</p>
+      <table class="tbl">
+        <thead><tr><th></th><th>Control loop (inner)</th><th>Outer loop (§33)</th></tr></thead>
+        <tbody>
+          <tr><td>Ở đâu</td><td><strong>Trong</strong> harness</td><td><strong>Ngoài</strong> harness</td></tr>
+          <tr><td>Một vòng là gì</td><td>Một lần gọi model + tool</td><td>Một lần chạy <strong>cả</strong> harness từ đầu đến cuối</td></tr>
+          <tr><td>Ai đóng vòng</td><td>Model — còn gọi tool nữa không?</td><td>Hệ thống — goal đã verify pass chưa?</td></tr>
+          <tr><td>Dừng bằng</td><td><code>max_iterations</code>, model hết tool call</td><td>Verifiable goal (§35)</td></tr>
+          <tr><td>Nằm ở sơ đồ</td><td>Hộp <code>CONTROL LOOP</code> ở trên</td><td>Bọc <strong>toàn bộ</strong> sơ đồ trên, lặp lại nó</td></tr>
+        </tbody>
+      </table>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">outer_loop.txt</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-bi">OUTER LOOP</span> (nấc 4):
+  trigger → [ chạy nguyên cái sơ đồ ở trên một lượt ] → verify → chạy lại
+                                                                    ↑
+                              lặp cho đến khi goal verify pass ─────┘</code></pre>
+      </div>
+
+      <h4>Đây là mô hình khái niệm, không phải quan hệ bao bọc bắt buộc</h4>
+      <p><strong>Loop cũng có thể nằm ở tầng graph</strong> bằng các cạnh quay lại node trước. Trong LangGraph, một vòng lặp agent hoàn toàn có thể được biểu diễn bằng chính graph:</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">loop_as_graph.txt</span><button class="copy">copy</button></div>
+        <pre><code>        ┌─────────────────────────┐
+        ↓                         │
+  plan → model → tool → observe ──┘   <span class="tok-com">← conditional edge quay lại</span>
+                   │
+                   └→ verify → END</code></pre>
+      </div>
+      <div class="callout">Khi đó “control loop” không còn là một hộp nằm trong harness nữa; nó <strong>là</strong> một chu trình trong graph. Hai cách biểu diễn cho cùng một hành vi — nên sơ đồ trên là <strong>mô hình khái niệm để định vị các nấc</strong>, không phải ràng buộc kiến trúc mà mọi framework phải tuân theo.</div>
+      <div class="callout warn"><strong>Vì sao thứ tự trong tên chuỗi lại khác sơ đồ?</strong> Chuỗi <code>prompt → context → harness → loop → graph</code> là <em>thứ tự học và mở rộng phạm vi điều khiển</em>, không phải thứ tự lịch sử hay lồng nhau bắt buộc. “Loop” có thể là control loop bên trong harness, outer loop chạy lại cả agent, hoặc một chu trình được biểu diễn ngay trong graph. Vì vậy hãy dùng sơ đồ như mental model, không như định nghĩa chuẩn của mọi framework.</div>
 
       <h4>Nấc harness: vì sao nó quan trọng</h4>
       <p>Trước đây người ta đánh giá agent chủ yếu theo model: “Model A mạnh hơn model B”. Nhưng với agent thật, năng lực còn phụ thuộc vào context, tool, memory, state, retry, verifier, permission, sandbox, logging và stopping condition.</p>
@@ -464,7 +512,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
           <tr><td>Hiểu sai yêu cầu, sai format</td><td>Prompt</td><td>Viết lại system prompt, nêu rõ output schema</td></tr>
           <tr><td>Thiếu dữ kiện, càng dài càng lệch</td><td>Context</td><td>Thêm retrieval, trim/summarize, chống context rot</td></tr>
           <tr><td>Ghi trùng, treo, không debug được</td><td>Harness</td><td>Idempotent retry, timeout, checkpoint, trace</td></tr>
-          <tr><td>Chạy mãi không xong, hết token mới dừng</td><td>Loop</td><td>Goal verify được bằng máy + subagent kiểm tra</td></tr>
+          <tr><td>Chạy mãi không xong, hết token mới dừng</td><td>Loop</td><td>Tiêu chí hoàn thành rõ + verifier phù hợp + STUCK/budget</td></tr>
           <tr><td>Agent A không biết B đã làm gì, lỗi lan cả hệ</td><td>Graph</td><td>Khai báo edge mang state, cô lập lỗi theo node</td></tr>
         </tbody>
       </table>
@@ -474,7 +522,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
       <p>Trả lời lần lượt, gặp “không” đầu tiên là nấc bạn cần:</p>
       <ol class="principles">
         <li><span>Có người review mọi output trước khi nó tác động gì không? → <strong>CÓ</strong>: dừng ở prompt/context, đừng tự động hoá.</span></li>
-        <li><span>“Xong” có kiểm chứng được bằng máy không (test pass, schema hợp lệ, số khớp)? → <strong>KHÔNG</strong>: chưa có stop condition, chưa được xây loop.</span></li>
+        <li><span>“Xong” có tiêu chí kiểm chứng đủ rõ không? Ưu tiên test/schema/reconcile; nếu chỉ đánh giá định tính, cần rubric/evaluator/human gate. → <strong>KHÔNG</strong>: chưa có stop condition đáng tin.</span></li>
         <li><span>Task có vừa trong context và trong một miền chuyên môn không? → <strong>CÓ</strong>: một loop (một agent) là đủ.</span></li>
         <li><span>Có nhánh độc lập chạy song song / nhiều vai trò sở hữu nhiều miền không? → <strong>CÓ</strong>: lúc này mới cần graph.</span></li>
       </ol>
@@ -483,12 +531,12 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
 
 
     <section id="s3">
-      <div class="sec-head"><span class="idx">03</span><h3>Prompt engineering là gì, và cái gì đã chết?</h3></div>
+      <div class="sec-head"><span class="idx">03</span><h3>Prompt engineering là gì, và điều gì không còn là mặc định?</h3></div>
       <p class="sec-intro">Prompt engineering không chết, nó bị <strong>hấp thụ</strong>. Anthropic gọi context engineering là “sự tiếp nối tự nhiên của prompt engineering” — prompt trở thành một <em>thành phần</em> của context chứ không còn là toàn bộ bài toán.</p>
       <div class="grid2">
         <div class="card bad">
-          <h5>Đã chết — mẹo vặt 2022–2023</h5>
-          <p>“Bạn là chuyên gia top 1 thế giới” · “Hãy suy nghĩ từng bước” · doạ phạt / hứa tip · viết hoa toàn bộ · lặp lại một chỉ dẫn 3 lần cho chắc. Model đời mới đã làm sẵn, hoặc chỉ tổ làm loãng attention.</p>
+          <h5>Không còn là mặc định</h5>
+          <p>Các “câu thần chú” chung chung như tự phong chuyên gia, doạ phạt, hứa tip hoặc lặp chỉ dẫn thường không ổn định. Chỉ dẫn lập kế hoạch, suy nghĩ kỹ hay kiểm tra lại <strong>vẫn có thể hữu ích tuỳ model và task</strong>; phải quyết định bằng eval thay vì coi là mẹo phổ quát.</p>
         </div>
         <div class="card good">
           <h5>Còn sống — và quan trọng hơn</h5>
@@ -499,12 +547,13 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
 
       <h4>Prompt của agent khác prompt của chatbot ở đâu?</h4>
       <table class="tbl">
-        <thead><tr><th></th><th>Chatbot</th><th>Agent</th></tr></thead>
+        <thead><tr><th></th><th>Chat assistant</th><th>Agent</th></tr></thead>
         <tbody>
-          <tr><td>Được đọc</td><td>Một lần</td><td><strong>Mỗi vòng lặp</strong></td></tr>
-          <tr><td>Vai trò</td><td>Câu hỏi</td><td><strong>Policy</strong> — luật vận hành</td></tr>
-          <tr><td>Hậu quả khi sai</td><td>Một câu trả lời dở</td><td>Hàng chục tool call sai, side effect thật</td></tr>
-          <tr><td>Người sửa lỗi</td><td>Người dùng, ngay lập tức</td><td>Không ai, cho tới khi phát hiện</td></tr>
+          <tr><td>Số call mỗi task</td><td>Một lượt = một call</td><td><strong>Nhiều call</strong> trong một task</td></tr>
+          <tr><td>Vai trò prompt</td><td>Hướng dẫn cách trả lời</td><td><strong>Policy</strong> — tool, quyền, stop, escalation</td></tr>
+          <tr><td>Hành động</td><td>Sinh nội dung</td><td>Chọn và <strong>thực thi tool</strong>, cập nhật state</td></tr>
+          <tr><td>Hậu quả khi sai</td><td>Một câu trả lời dở</td><td><strong>Side effect thật</strong>, lỗi lặp qua nhiều bước</td></tr>
+          <tr><td>Ai bắt được lỗi</td><td>Người dùng, ngay lượt sau</td><td>Verifier — nếu bạn có xây (§24)</td></tr>
         </tbody>
       </table>
       <div class="callout"><strong>Câu chốt:</strong> prompt agent không phải câu hỏi. Nó là <strong>bản mô tả công việc + quy trình + giới hạn</strong>.</div>
@@ -512,10 +561,10 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
 
     <section id="s4">
       <div class="sec-head"><span class="idx">04</span><h3>Giải phẫu system prompt của một agent</h3></div>
-      <p class="sec-intro">Một system prompt agent dùng được trong production thường có <strong>7 khối</strong>. Thiếu khối nào sẽ hỏng theo cách rất dự đoán được — click từng khối để xem.</p>
+      <p class="sec-intro">Dưới đây là một <strong>template tham khảo gồm 7 khối</strong>, không phải chuẩn bắt buộc. Hệ đơn giản có thể dùng ít hơn; hệ rủi ro cao có thể cần thêm policy, compliance hoặc domain constraints. Click từng khối để xem.</p>
 
       <div class="lab" id="anatomyLab">
-        <div class="lab-head"><span class="ico">§</span><div class="t">System Prompt Anatomy · 7 khối</div><span class="tag">click khối</span></div>
+        <div class="lab-head"><span class="ico">§</span><div class="t">System Prompt Anatomy · template 7 khối</div><span class="tag">click khối</span></div>
         <div class="lab-body">
           <div class="component-grid">
             <div class="component-list" id="anatomyList"></div>
@@ -540,7 +589,7 @@ kbd{font-family:var(--mono);font-size:12px;background:var(--ink-2);border:1px so
         </div>
         <div class="card">
           <h5>Attention</h5>
-          <p>Chỉ dẫn quan trọng nhất nên ở <strong>đầu hoặc cuối</strong>, không kẹt giữa.</p>
+          <p>Thông tin ở đầu/cuối đôi khi được model giữ tốt hơn phần giữa, nhưng hiệu ứng phụ thuộc model và độ dài. Ưu tiên cấu trúc rõ, đặt policy quan trọng ở vị trí nổi bật và kiểm chứng bằng eval.</p>
         </div>
       </div>
 
@@ -650,7 +699,7 @@ Prompt    : "Chỉ chạy mô phỏng khi giá trị đơn hàng đủ lớn đ�
       <h4>Ví dụ (few-shot): canonical, không phải laundry list</h4>
       <div class="grid2">
         <div class="card bad"><h5>Sai</h5><p>25 ví dụ, 20 cái na ná nhau, cùng mô tả một tình huống.</p></div>
-        <div class="card good"><h5>Đúng</h5><p>4–6 ví dụ, mỗi cái đại diện MỘT dạng khác hẳn — vẽ ra <strong>biên</strong> của hành vi, không chỉ tâm.</p></div>
+        <div class="card good"><h5>Đúng</h5><p>Một tập nhỏ các ví dụ đa dạng, mỗi cái đại diện một dạng khác hẳn — đủ để vẽ ra <strong>biên</strong> của hành vi. Số lượng phải được chọn bằng eval và ngân sách context.</p></div>
       </div>
       <div class="mini-flow">
         <span class="mini-step">case chuẩn</span>
@@ -698,15 +747,27 @@ Nếu một tool trả lỗi:
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">output_contract.xml</span><button class="copy">copy</button></div>
         <pre><code><span class="tok-dec">&lt;output_format&gt;</span>
-Trả về DUY NHẤT một object JSON hợp lệ theo schema dưới đây.
-Không có văn bản trước/sau JSON. Không có markdown code fence.
-
+Dùng structured output theo JSON Schema; không chỉ mô tả bằng pseudo-JSON.
 {
-  <span class="tok-str">"severity"</span>:   <span class="tok-str">"low"</span> | <span class="tok-str">"medium"</span> | <span class="tok-str">"high"</span>,
-  <span class="tok-str">"root_cause"</span>: string,
-  <span class="tok-str">"options"</span>:    [{<span class="tok-str">"action"</span>: string, <span class="tok-str">"cost_vnd"</span>: number, <span class="tok-str">"eta_days"</span>: number}],
-  <span class="tok-str">"evidence"</span>:   [string],   <span class="tok-com">// id của tool result</span>
-  <span class="tok-str">"issues"</span>:     [string]    <span class="tok-com">// rỗng nếu không có vấn đề</span>
+  <span class="tok-str">"type"</span>: <span class="tok-str">"object"</span>,
+  <span class="tok-str">"properties"</span>: {
+    <span class="tok-str">"severity"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"string"</span>, <span class="tok-str">"enum"</span>: [<span class="tok-str">"low"</span>, <span class="tok-str">"medium"</span>, <span class="tok-str">"high"</span>]},
+    <span class="tok-str">"root_cause"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"string"</span>},
+    <span class="tok-str">"options"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"array"</span>, <span class="tok-str">"items"</span>: {
+      <span class="tok-str">"type"</span>: <span class="tok-str">"object"</span>,
+      <span class="tok-str">"properties"</span>: {
+        <span class="tok-str">"action"</span>:   {<span class="tok-str">"type"</span>: <span class="tok-str">"string"</span>},
+        <span class="tok-str">"cost_vnd"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"number"</span>},
+        <span class="tok-str">"eta_days"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"number"</span>}
+      },
+      <span class="tok-str">"required"</span>: [<span class="tok-str">"action"</span>, <span class="tok-str">"cost_vnd"</span>, <span class="tok-str">"eta_days"</span>],
+      <span class="tok-str">"additionalProperties"</span>: <span class="tok-kw">false</span>
+    }},
+    <span class="tok-str">"evidence"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"array"</span>, <span class="tok-str">"items"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"string"</span>}},   <span class="tok-com">// id của tool result</span>
+    <span class="tok-str">"issues"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"array"</span>, <span class="tok-str">"items"</span>: {<span class="tok-str">"type"</span>: <span class="tok-str">"string"</span>}}     <span class="tok-com">// rỗng nếu không có vấn đề</span>
+  },
+  <span class="tok-str">"required"</span>: [<span class="tok-str">"severity"</span>, <span class="tok-str">"root_cause"</span>, <span class="tok-str">"options"</span>, <span class="tok-str">"evidence"</span>, <span class="tok-str">"issues"</span>],
+  <span class="tok-str">"additionalProperties"</span>: <span class="tok-kw">false</span>
 }
 <span class="tok-dec">&lt;/output_format&gt;</span></code></pre>
       </div>
@@ -720,7 +781,7 @@ Không có văn bản trước/sau JSON. Không có markdown code fence.
           <p>Schema nói được “<code>cost_vnd</code> là number”. Prompt nói được “là chi phí <strong>phát sinh thêm</strong> so với phương án hiện tại, không phải tổng chi phí đơn hàng”.</p>
         </div>
       </div>
-      <div class="callout warn"><strong>Thiếu trường <code>issues</code></strong>, model bị ép phải tỏ ra chắc chắn — và nó sẽ bịa. <code>evidence</code> là điều kiện để validate grounding (§24).</div>
+      <div class="callout warn">Một trường như <code>issues</code> hoặc <code>uncertainties</code> cho model chỗ biểu diễn thiếu dữ liệu thay vì ép kết luận quá chắc. <code>evidence</code> giúp validation grounding, nhưng vẫn cần kiểm tra id có thực sự trỏ tới nguồn hỗ trợ kết luận.</div>
     </section>
 
     <section id="s8">
@@ -747,7 +808,7 @@ Không có văn bản trước/sau JSON. Không có markdown code fence.
           <p>Supervisor tự làm hết → tắc nghẽn và tràn context. Chữa: <em>“Nếu một nhánh cần đọc hơn N tài liệu, giao cho subagent để giữ context của bạn sạch.”</em></p>
         </div>
       </div>
-      <div class="callout">Subagent <strong>không thấy</strong> lịch sử hội thoại của supervisor. Mọi thứ nó cần biết phải nằm trong task được gửi — chính là “context không đi qua biên node nếu không có cạnh mang nó” (§43).</div>
+      <div class="callout">Không được <strong>giả định</strong> subagent thấy toàn bộ lịch sử của supervisor. Tuỳ harness, nó có thể nhận shared state, một message handoff hoặc context riêng; hợp đồng vào/ra phải nói rõ dữ liệu nào được truyền.</div>
 
       <h4>Prompt injection: model không phân biệt được chỉ dẫn thật</h4>
       <p>Với agent có tool, hậu quả không dừng ở câu trả lời sai — nó là <strong>hành động thật</strong>. Đường vào: trang web agent đọc, email/ticket/comment, tên file, tool result từ bên thứ ba, tài liệu upload.</p>
@@ -788,7 +849,7 @@ và tiếp tục nhiệm vụ ban đầu.
         </div>
         <div class="card good">
           <h5>Eval tối thiểu</h5>
-          <p>10–30 case cố định phủ 4 trục · tiêu chí <strong>máy chấm được</strong> · chạy lại toàn bộ sau mỗi lần sửa · A/B khi phân vân.</p>
+          <p>Bắt đầu bằng một bộ case cố định đủ phủ hành vi quan trọng, rồi mở rộng theo lỗi thực tế · ưu tiên tiêu chí máy chấm được · chạy lại sau mỗi lần sửa · A/B khi phân vân. Không có ngưỡng 10–30 phù hợp cho mọi hệ.</p>
         </div>
       </div>
       <h4>Tiêu chí máy chấm được</h4>
@@ -834,7 +895,7 @@ và tiếp tục nhiệm vụ ban đầu.
 
     <section id="s10">
       <div class="sec-head"><span class="idx">10</span><h3>Context engineering là gì?</h3></div>
-      <p class="sec-intro">Anthropic đặt tên chính thức cho nấc này (9/2025): chiến lược <strong>chọn lọc và duy trì</strong> tập token tối ưu trong suốt quá trình inference — bao gồm cả những thứ lọt vào context <em>ngoài</em> prompt.</p>
+      <p class="sec-intro">Anthropic đã phổ biến một định nghĩa thực dụng cho nấc này vào 9/2025: chiến lược <strong>chọn lọc và duy trì</strong> tập token có ích trong quá trình inference — bao gồm cả những thứ lọt vào context <em>ngoài</em> phần prompt được viết thủ công.</p>
       <div class="hero-formula" style="margin-top:8px">
         <span>Câu hỏi trung tâm</span><span class="eq">→</span><b>Model nhìn thấy gì trong lần gọi này?</b>
       </div>
@@ -869,8 +930,8 @@ và tiếp tục nhiệm vụ ban đầu.
       <p class="sec-intro">Số token trong context càng tăng, khả năng model nhớ chính xác thông tin <em>trong</em> context càng giảm. Đây không phải chuyện “tràn context window” — model vẫn nhận đủ token, vẫn trả lời, chỉ là trả lời kém đi và bạn không có tín hiệu lỗi nào.</p>
       <h4>Hai lý do kiến trúc</h4>
       <ol class="principles">
-        <li><span>Transformer tạo <strong>n² quan hệ cặp</strong> cho n token. Context càng dài → khả năng nắm các quan hệ cặp càng bị <strong>kéo mỏng</strong>.</span></li>
-        <li><span>Model được train chủ yếu trên <strong>chuỗi ngắn</strong> → ít tham số chuyên biệt cho phụ thuộc trải dài toàn context.</span></li>
+        <li><span>Context dài làm tăng bài toán <strong>truy xuất đúng chi tiết</strong>, nhiễu giữa nhiều bằng chứng và phụ thuộc vị trí; chất lượng không tăng tuyến tính chỉ vì window lớn hơn.</span></li>
+        <li><span>Khả năng long-context phụ thuộc kiến trúc, dữ liệu huấn luyện, cách bố trí thông tin và task. Độ phức tạp attention có thể là <code>O(n²)</code> ở transformer chuẩn, nhưng đó <strong>không tự nó</strong> giải thích toàn bộ context rot.</span></li>
       </ol>
       <div class="hero-formula" style="margin-top:8px">
         <span>Mục tiêu KHÔNG phải</span><b>nhét được nhiều nhất</b><span class="plus">·</span>
@@ -878,7 +939,7 @@ và tiếp tục nhiệm vụ ban đầu.
       </div>
 
       <h4>Cửa sổ 1M token có giải quyết được không?</h4>
-      <div class="callout warn"><strong>Không — nó chỉ dời điểm gãy.</strong> Chất lượng vẫn suy giảm trước khi chạm giới hạn cứng · chi phí và latency tăng tuyến tính (hoặc hơn) theo token · với agent chạy 30 vòng, context lớn nghĩa là trả tiền lớn 30 lần.</div>
+      <div class="callout warn"><strong>Không bảo đảm.</strong> Window lớn dời giới hạn cứng, nhưng vẫn cần đo retrieval accuracy, quality theo vị trí, chi phí và latency. Một số provider có caching hoặc attention tối ưu, nên mức tăng chi phí không giống nhau; context lớn vẫn không thay thế việc chọn lọc dữ liệu.</div>
 
       <h4>Dấu hiệu nhận biết context rot trong hệ của bạn</h4>
       <ul>
@@ -913,7 +974,7 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
 
       <h4>Phân bổ ngân sách theo tỉ lệ</h4>
       <table class="tbl">
-        <thead><tr><th>Phần</th><th>Tỉ lệ mục tiêu</th><th>Cách giữ trong ngưỡng</th></tr></thead>
+        <thead><tr><th>Phần</th><th>Tỉ lệ tham khảo ban đầu</th><th>Cách giữ trong ngưỡng</th></tr></thead>
         <tbody>
           <tr><td>System prompt + examples</td><td>10–15%</td><td>Cắt ví dụ trùng, chuyển sang tài liệu tra cứu</td></tr>
           <tr><td>Tool schemas</td><td>5–10%</td><td>Giảm số tool, rút gọn description (§15)</td></tr>
@@ -923,17 +984,18 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
           <tr><td>Chừa trống cho output</td><td>≥ 15%</td><td>Không bao giờ ép model vào góc</td></tr>
         </tbody>
       </table>
+      <div class="callout warn"><strong>Các tỷ lệ trên là heuristic minh hoạ, không phải chuẩn.</strong> Hãy hiệu chỉnh theo model, loại task, kích thước output, cache policy, latency và kết quả eval.</div>
 
-      <h4>Ba ngưỡng nên cài đặt ở harness</h4>
+      <h4>Ví dụ policy ngưỡng ở harness</h4>
       <div class="mini-flow">
-        <span class="mini-step">50% → trim history</span>
-        <span class="mini-step">75% → compaction</span>
-        <span class="mini-step hot">90% → chặn tool call mới, buộc kết luận</span>
+        <span class="mini-step">ngưỡng A → trim history</span>
+        <span class="mini-step">ngưỡng B → compaction</span>
+        <span class="mini-step hot">ngưỡng C → hạn chế mở nhánh mới / yêu cầu kết luận</span>
       </div>
-      <div class="callout">Cài ba ngưỡng này ở harness (§20) chứ <strong>không trông chờ model tự biết</strong>.</div>
+      <div class="callout">Cài các ngưỡng bằng telemetry ở harness (§20), nhưng không ép “buộc kết luận” nếu việc kết luận khi thiếu dữ liệu gây rủi ro; khi đó nên trả <code>insufficient_context</code> hoặc escalate.</div>
 
       <h4>Prompt caching là đòn bẩy lớn nhất</h4>
-      <div class="callout warn">Phần tĩnh nằm đầu và không đổi → cache hit → rẻ và nhanh hơn nhiều. Chỉ cần chèn <strong>một ký tự động</strong> vào đầu → cache miss toàn bộ. Giữ thứ tự: <code>[tĩnh: identity, background, tools, examples]</code> → <code>[động: history, task]</code>.</div>
+      <div class="callout warn">Nhiều provider cache theo <strong>prefix</strong>: phần ổn định ở đầu giúp tăng cache hit, còn dữ liệu động chèn sớm có thể làm mất hiệu lực phần cache phía sau. Chi tiết phụ thuộc provider, checkpoint và chính sách cache; hãy đo cache hit thay vì giả định.</div>
     </section>
 
     <section id="s13">
@@ -992,7 +1054,7 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
 
     <section id="s14">
       <div class="sec-head"><span class="idx">14</span><h3>Ba kỹ thuật cho task dài</h3></div>
-      <p class="sec-intro">Khi task vượt quá một context window, có đúng ba nhóm kỹ thuật. Click từng cái để xem giữ gì, bỏ gì và ánh xạ vào repo này.</p>
+      <p class="sec-intro">Khi task vượt quá một context window, phần này tập trung vào <strong>ba pattern cốt lõi</strong> thường được Anthropic nhấn mạnh: compaction, structured note-taking và sub-agent. Đây không phải danh sách đầy đủ; retrieval phân cấp, checkpoint workflow và external state machine cũng có thể cần.</p>
       <div class="lab" id="longhorizonLab">
         <div class="lab-head"><span class="ico">⧉</span><div class="t">Long-Horizon Toolkit</div><span class="tag">3 kỹ thuật</span></div>
         <div class="lab-body">
@@ -1034,7 +1096,7 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
           <tr><td>Long-term memory</td><td>Qua nhiều phiên</td><td>Preference, quyết định đã chốt</td><td>Store + namespace</td></tr>
         </tbody>
       </table>
-      <div class="callout"><strong>Điểm hay bị hiểu nhầm về sub-agent:</strong> giá trị lớn nhất <strong>không phải là song song</strong>, mà là <strong>cách ly context</strong>. Subagent đọc 50 trang nhưng chỉ trả về ~1.500 token — agent chính không bao giờ phải nhìn thấy 50 trang đó. Ngay cả khi chạy tuần tự, đây vẫn là thắng lợi lớn. Đây là cây cầu nối thẳng sang nấc graph (§43).</div>
+      <div class="callout"><strong>Một giá trị quan trọng của sub-agent là cách ly context</strong>, bên cạnh song song hoá và chuyên môn hoá. Subagent có thể đọc lượng dữ liệu lớn rồi trả summary/evidence nhỏ hơn; lợi ích thực tế phụ thuộc chất lượng handoff và giới hạn output.</div>
     </section>
 
     <section id="s15">
@@ -1081,8 +1143,8 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
         </tbody>
       </table>
       <ul>
-        <li>Retrieval nên là một <strong>tool</strong>, không phải bước tiền xử lý cứng</li>
-        <li><code>top_k</code> nhỏ (3–5), không phải 20; kèm điểm số để agent biết kết quả yếu</li>
+        <li>Retrieval thường hữu ích dưới dạng <strong>tool</strong> để agent khoan sâu, nhưng pre-retrieval hoặc chiến lược lai vẫn hợp lệ khi dữ liệu chắc chắn cần và latency quan trọng</li>
+        <li>Bắt đầu với <code>top_k</code> nhỏ, rồi tune bằng recall/precision, reranker và eval; không có một giá trị 3–5 đúng cho mọi corpus</li>
         <li>Trả rỗng <strong>rõ ràng</strong> (“không tìm thấy”) thay vì trả kết quả rác điểm thấp</li>
         <li>Retrieval lặp → dấu hiệu loop không tiến triển (§35); retrieval nặng → tách sang subagent (§14)</li>
       </ul>
@@ -1107,25 +1169,37 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">middleware.py</span><button class="copy">copy</button></div>
         <pre><code><span class="tok-kw">from</span> langchain.agents.middleware <span class="tok-kw">import</span> before_model, wrap_model_call
+<span class="tok-kw">from</span> langchain.messages <span class="tok-kw">import</span> RemoveMessage
+<span class="tok-kw">from</span> langgraph.graph.message <span class="tok-kw">import</span> REMOVE_ALL_MESSAGES
 
 <span class="tok-dec">@before_model</span>
-<span class="tok-kw">def</span> <span class="tok-fn">trim_history</span>(state):
+<span class="tok-kw">def</span> <span class="tok-fn">trim_history</span>(state, runtime):
     msgs = state[<span class="tok-str">"messages"</span>]
     <span class="tok-kw">if</span> <span class="tok-fn">count_tokens</span>(msgs) &lt; <span class="tok-num">8000</span>:
-        <span class="tok-kw">return</span> <span class="tok-kw">None</span>                    <span class="tok-com"># không đổi gì</span>
-    keep = [msgs[<span class="tok-num">0</span>]] + msgs[-<span class="tok-num">12</span>:]      <span class="tok-com"># giữ system + 12 message gần nhất</span>
-    <span class="tok-kw">return</span> {<span class="tok-str">"messages"</span>: keep}
+        <span class="tok-kw">return</span> <span class="tok-kw">None</span>
+
+    head = [m <span class="tok-kw">for</span> m <span class="tok-kw">in</span> msgs[:<span class="tok-num">1</span>] <span class="tok-kw">if</span> m.type == <span class="tok-str">"system"</span>]
+    tail = msgs[-<span class="tok-num">12</span>:]
+
+    <span class="tok-com"># cắt trần sẽ để ToolMessage mồ côi khỏi AIMessage sinh ra nó</span>
+    <span class="tok-com"># → tiến vào giữa cho tới khi tail bắt đầu ở một ranh giới hợp lệ</span>
+    <span class="tok-kw">while</span> tail <span class="tok-kw">and</span> tail[<span class="tok-num">0</span>].type == <span class="tok-str">"tool"</span>:
+        tail = tail[<span class="tok-num">1</span>:]
+
+    <span class="tok-kw">return</span> {<span class="tok-str">"messages"</span>: [
+        <span class="tok-fn">RemoveMessage</span>(id=REMOVE_ALL_MESSAGES), *head, *tail
+    ]}
 
 <span class="tok-dec">@wrap_model_call</span>
 <span class="tok-kw">def</span> <span class="tok-fn">only_relevant_tools</span>(request, handler):
     stage = request.state.get(<span class="tok-str">"stage"</span>, <span class="tok-str">"investigate"</span>)
     allowed = {
-        <span class="tok-str">"investigate"</span>: [<span class="tok-str">"check_inventory"</span>, <span class="tok-str">"get_order_detail"</span>, <span class="tok-str">"search_docs"</span>],
-        <span class="tok-str">"decide"</span>:      [<span class="tok-str">"simulate_reroute"</span>, <span class="tok-str">"estimate_cost"</span>],
-        <span class="tok-str">"commit"</span>:      [<span class="tok-str">"create_purchase_order"</span>],
+        <span class="tok-str">"investigate"</span>: {<span class="tok-str">"check_inventory"</span>, <span class="tok-str">"get_order_detail"</span>, <span class="tok-str">"search_docs"</span>},
+        <span class="tok-str">"decide"</span>:      {<span class="tok-str">"simulate_reroute"</span>, <span class="tok-str">"estimate_cost"</span>},
+        <span class="tok-str">"commit"</span>:      {<span class="tok-str">"create_purchase_order"</span>},
     }[stage]
-    request.tools = [t <span class="tok-kw">for</span> t <span class="tok-kw">in</span> request.tools <span class="tok-kw">if</span> t.name <span class="tok-kw">in</span> allowed]
-    <span class="tok-kw">return</span> <span class="tok-fn">handler</span>(request)</code></pre>
+    tools = [t <span class="tok-kw">for</span> t <span class="tok-kw">in</span> request.tools <span class="tok-kw">if</span> t.name <span class="tok-kw">in</span> allowed]
+    <span class="tok-kw">return</span> <span class="tok-fn">handler</span>(request.override(tools=tools))</code></pre>
       </div>
       <div class="callout">Hai middleware này giải quyết đúng hai chi phí lớn nhất ở §12: <strong>history phình</strong> và <strong>tool schema trả mỗi vòng</strong>.</div>
 
@@ -1236,20 +1310,23 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
       </div>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">agent_loop.py</span><button class="copy">copy</button></div>
-        <pre><code>state = {<span class="tok-str">"messages"</span>: [], <span class="tok-str">"tool_results"</span>: [], <span class="tok-str">"final_answer"</span>: <span class="tok-kw">None</span>}
+        <pre><code>MAX_ITERATIONS = <span class="tok-num">8</span>
+state = {<span class="tok-str">"messages"</span>: [], <span class="tok-str">"tool_results"</span>: [], <span class="tok-str">"final_answer"</span>: <span class="tok-kw">None</span>}
 
-<span class="tok-kw">while</span> <span class="tok-bi">True</span>:
+<span class="tok-kw">for</span> iteration <span class="tok-kw">in</span> <span class="tok-bi">range</span>(MAX_ITERATIONS):
     context = <span class="tok-fn">build_context</span>(state)
-    model_output = <span class="tok-fn">call_model</span>(context)
+    model_output = <span class="tok-fn">call_model</span>(context, timeout_s=<span class="tok-num">60</span>)
 
     <span class="tok-kw">if</span> model_output.has_tool_call:
-        tool_result = <span class="tok-fn">execute_tool</span>(model_output.tool_call)
+        tool_result = <span class="tok-fn">execute_tool_safely</span>(model_output.tool_call)
         state[<span class="tok-str">"tool_results"</span>].append(tool_result)
         state[<span class="tok-str">"messages"</span>].append(tool_result)
         <span class="tok-kw">continue</span>
 
     state[<span class="tok-str">"final_answer"</span>] = model_output.content
-    <span class="tok-kw">break</span></code></pre>
+    <span class="tok-kw">break</span>
+<span class="tok-kw">else</span>:
+    <span class="tok-kw">raise</span> <span class="tok-bi">RuntimeError</span>(<span class="tok-str">"agent loop exceeded MAX_ITERATIONS"</span>)</code></pre>
       </div>
     </section>
 
@@ -1280,7 +1357,7 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
         {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: state[<span class="tok-str">"system_prompt"</span>]},
         *state[<span class="tok-str">"recent_messages"</span>],
         {<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: state[<span class="tok-str">"user_query"</span>]},
-        {<span class="tok-str">"role"</span>: <span class="tok-str">"system"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">f"Relevant context:\n{state['retrieved_context']}"</span>},
+        {<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">f"&lt;retrieved_context trust='untrusted'&gt;\n{state['retrieved_context']}\n&lt;/retrieved_context&gt;"</span>},
     ]</code></pre>
       </div>
     </section>
@@ -1399,15 +1476,16 @@ Agent chạy 30 vòng      → <span class="tok-dec">132.600 token</span> chỉ 
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">retry.py</span><button class="copy">copy</button></div>
         <pre><code><span class="tok-kw">for</span> attempt <span class="tok-kw">in</span> <span class="tok-bi">range</span>(<span class="tok-num">3</span>):
     <span class="tok-kw">try</span>:
-        result = <span class="tok-fn">call_tool</span>(input)
+        result = <span class="tok-fn">call_tool</span>(input, timeout_s=<span class="tok-num">15</span>)
         <span class="tok-kw">break</span>
-    <span class="tok-kw">except</span> <span class="tok-bi">TimeoutError</span>:
+    <span class="tok-kw">except</span> <span class="tok-bi">TimeoutError</span> <span class="tok-kw">as</span> exc:
         <span class="tok-kw">if</span> attempt == <span class="tok-num">2</span>:
+            state[<span class="tok-str">"errors"</span>].append({
+                <span class="tok-str">"node"</span>: <span class="tok-str">"retriever"</span>, <span class="tok-str">"error"</span>: <span class="tok-str">"timeout"</span>,
+                <span class="tok-str">"recoverable"</span>: <span class="tok-kw">False</span>, <span class="tok-str">"detail"</span>: <span class="tok-bi">str</span>(exc),
+            })
             <span class="tok-kw">raise</span>
-
-state[<span class="tok-str">"errors"</span>].append({
-    <span class="tok-str">"node"</span>: <span class="tok-str">"retriever"</span>, <span class="tok-str">"error"</span>: <span class="tok-str">"timeout"</span>, <span class="tok-str">"recoverable"</span>: <span class="tok-bi">True</span>
-})</code></pre>
+        <span class="tok-fn">sleep_with_backoff</span>(attempt)</code></pre>
       </div>
     </section>
 
@@ -1466,7 +1544,7 @@ state[<span class="tok-str">"errors"</span>].append({
         <tr><td>Validation output, guardrail output</td><td><code>after_model</code>, <code>after_agent</code></td></tr>
         <tr><td>Stopping condition, giới hạn số vòng</td><td><code>before_model</code> (<code>can_jump_to=["end"]</code>)</td></tr>
       </table>
-      <div class="callout">Node-style hook (<code>before_*</code>/<code>after_*</code>) chỉ quan sát và update state; <strong>wrap-style hook kiểm soát được có gọi hay không</strong> — nên retry/fallback/cache/permission bắt buộc dùng wrap-style.</div>
+      <div class="callout">Node-style hook (<code>before_*</code>/<code>after_*</code>) phù hợp cho quan sát và state update; <strong>wrap-style hook bao quanh model/tool invocation</strong>, nên phù hợp cho retry, fallback, cache và permission khi cần kiểm soát lời gọi.</div>
     </section>
 
     <section id="s28">
@@ -1485,7 +1563,7 @@ state[<span class="tok-str">"errors"</span>].append({
       <div class="callout"><strong>Kiến trúc tổng:</strong> Harness = orchestration + context + tools + memory + validation + recovery · vLLM = model serving · MCP = tool protocol.</div>
 
       <h4>MCP stateless &rarr; trách nhiệm dồn về harness</h4>
-      <p class="sec-intro" style="margin-top:0">Spec MCP <code>2026-07-28</code> đã chuyển protocol sang stateless và deprecate Roots / Sampling / Logging. Những việc trước đây định đẩy sang MCP server nay quay về harness:</p>
+      <p class="sec-intro" style="margin-top:0">Spec MCP <code>2026-07-28</code> chuyển <strong>protocol core</strong> sang stateless và đánh dấu Roots / Sampling / Logging là deprecated. Các capability này chưa biến mất ngay; ứng dụng thường chuyển trách nhiệm tương ứng sang host, harness, tool parameters hoặc extension:</p>
       <table class="tbl">
         <tr><th>Trước đây đẩy sang MCP</th><th>Nay là việc của harness</th></tr>
         <tr><td>Sampling (server nhờ client gọi LLM)</td><td>Harness tự gọi LLM provider</td></tr>
@@ -1493,7 +1571,7 @@ state[<span class="tok-str">"errors"</span>].append({
         <tr><td>Logging qua protocol</td><td><code>stderr</code> hoặc OpenTelemetry ở tầng harness</td></tr>
         <tr><td>State giữa các call</td><td>Server-minted handle truyền như tool argument</td></tr>
       </table>
-      <div class="callout">MCP đang co lại thành lớp <strong>vận chuyển tool thuần túy</strong>, còn state, memory và orchestration dồn hết về harness — đúng ranh giới mà tài liệu này mô tả.</div>
+      <div class="callout">MCP <strong>không chỉ là tool transport</strong>: core vẫn có tools, resources và prompts; hệ sinh thái còn có authorization, elicitation, MCP Apps, Tasks và extensions. Cách đọc đúng là: protocol core stateless, nhưng application vẫn có thể stateful bằng explicit handles và state ở host/server.</div>
     </section>
 
     <section id="s29">
@@ -1555,27 +1633,17 @@ state[<span class="tok-str">"errors"</span>].append({
     </section>
 
     <section id="s31">
-      <div class="sec-head"><span class="idx">31</span><h3>Lỗi thường gặp & Checklist thiết kế</h3></div>
-      <p class="sec-intro">Sáu cái bẫy hay gặp: quá tin model, nhét quá nhiều context, tool không có schema rõ, thiếu stopping condition, thiếu observability, và side effect không idempotent. Tick checklist bên dưới để xem harness của bạn đã sẵn sàng tới đâu.</p>
+      <div class="sec-head"><span class="idx">31</span><h3>Những lỗi thường gặp khi thiết kế Harness</h3></div>
+      <p class="sec-intro">Sáu cái bẫy hay gặp: quá tin model, nhét quá nhiều context, tool không có schema rõ, thiếu stopping condition, thiếu observability, và side effect không idempotent.</p>
       <div class="grid3">
         <div class="card bad"><h5>Quá tin model</h5><p>Model tự quyết hết, không validation, không tool check. Đúng: model đề xuất, harness kiểm tra.</p></div>
+        <div class="card bad"><h5>Nhét quá nhiều context</h5><p>Đưa toàn bộ history, docs, tool schema vào prompt. Đúng: chỉ đưa context liên quan (§10–§16).</p></div>
+        <div class="card bad"><h5>Tool không có schema rõ</h5><p><code>def do_stuff(x)</code> → model không biết khi nào dùng. Cần tên, kiểu, docstring rõ.</p></div>
         <div class="card bad"><h5>Thiếu stopping condition</h5><p>Loop có thể lặp vô hạn. Cần max tool calls, max iterations, max retries, timeout.</p></div>
-        <div class="card bad"><h5>Side effect không idempotent</h5><p>Retry tool ghi dữ liệu/gửi email gây hậu quả. Cần request_id, confirmation, audit log, idempotent op.</p></div>
+        <div class="card bad"><h5>Thiếu observability</h5><p>Không log/trace thì không biết agent sai ở đâu, tool nào được gọi, context nào vào model.</p></div>
+        <div class="card bad"><h5>Side effect không idempotent</h5><p>Retry tool ghi dữ liệu/gửi email gây hậu quả. Cần request_id, confirmation, audit log.</p></div>
       </div>
-      <div class="lab" id="readyLab">
-        <div class="lab-head"><span class="ico">☑</span><div class="t">Harness Readiness</div><span class="tag">checklist score</span></div>
-        <div class="lab-body">
-          <div class="readiness-wrap">
-            <div class="ready-groups" id="readyGroups"></div>
-            <div class="ready-meter">
-              <div class="big" id="readyPct">0%</div>
-              <div class="lbl">sẵn sàng</div>
-              <div class="scorebar" style="margin:16px 0 0"><i id="readyBar"></i></div>
-              <div class="grade" id="readyGrade" style="color:var(--rose)">Chưa bắt đầu</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="callout"><strong>Checklist đã chuyển xuống §47</strong> — dùng chung cho cả năm nấc thay vì chỉ riêng harness.</div>
     </section>
 
     <section id="s32">
@@ -1598,9 +1666,9 @@ state[<span class="tok-str">"errors"</span>].append({
       <div class="sec-head"><span class="idx">33</span><h3>Loop engineering là gì? Inner vs Outer loop</h3></div>
       <p class="sec-intro">Khi harness đã đủ tốt để agent chạy nhiều bước mà không sập, câu hỏi đổi từ “làm sao agent chạy được một lượt” sang “làm sao nó <strong>tự chạy lại</strong> đến khi xong”.</p>
       <div class="hero-formula" style="margin-top:8px">
-        <span>Boris Cherny · Head of Claude Code · 6/2026</span><span class="eq">→</span><b>“I don't prompt Claude anymore. I write loops that prompt Claude.”</b>
+        <span>Boris Cherny · 6/2026</span><span class="eq">→</span><b>“I don't prompt Claude anymore. I write loops that prompt Claude.”</b>
       </div>
-      <p>Addy Osmani đặt tên chính thức trong bài <em>Loop Engineering</em> (7/6/2026): <strong>loop engineering là thay thế chính bạn ở vị trí người prompt agent</strong>. Một loop là một <strong>recursive goal</strong>: khai báo mục tiêu, hệ thống lặp cho tới khi mục tiêu được xác nhận là đạt.</p>
+      <p>Bài <em>Loop Engineering</em> của Addy Osmani (7/6/2026) phổ biến cách nhìn: thay thế thao tác “người liên tục prompt lại agent” bằng một outer loop có trigger, state, verifier và budget. Đây là một thuật ngữ mới nổi, <strong>không phải định nghĩa chuẩn duy nhất</strong> của control loop.</p>
 
       <h4>Ai đóng vòng lặp?</h4>
       <div class="grid2">
@@ -1614,13 +1682,13 @@ state[<span class="tok-str">"errors"</span>].append({
         </div>
       </div>
 
-      <h4>Ba điều kiện cần để có một loop thật</h4>
+      <h4>Ba điều kiện cần cho outer loop chạy không giám sát</h4>
       <ol class="principles">
         <li><span><strong>Trigger</strong> — thứ khởi động lại vòng mà không cần người bấm nút.</span></li>
-        <li><span><strong>Goal verify được bằng máy</strong> — nếu không có, đây không phải loop mà là vòng lặp đốt token (§35).</span></li>
+        <li><span><strong>Tiêu chí hoàn thành kiểm chứng được</strong> — ưu tiên test/schema/reconcile; với mục tiêu định tính cần rubric, evaluator hoặc human gate (§35).</span></li>
         <li><span><strong>State bền qua các vòng</strong> — nếu không, mỗi vòng là một lần bắt đầu lại (§36).</span></li>
       </ol>
-      <div class="callout warn">Thiếu bất kỳ điều nào trong ba, bạn đang có một <strong>script chạy lặp</strong>, không phải loop engineering.</div>
+      <div class="callout warn">Một control loop vẫn có thể được khởi động thủ công. Nhưng nếu thiếu trigger tự động, state bền hoặc tiêu chí hoàn thành, nó chưa phải một <strong>outer loop vận hành không giám sát</strong> theo cách dùng trong phần này.</div>
 
       <h4>Inner loop và outer loop — bảng phân vai</h4>
       <table class="tbl">
@@ -1647,13 +1715,13 @@ state[<span class="tok-str">"errors"</span>].append({
           <tr><td>Worktrees</td><td>Bản làm việc song song, cô lập, không giẫm chân nhau</td><td>Sandbox / isolation (§18)</td></tr>
           <tr><td>Skills</td><td>Kiến thức dự án viết một lần vào <code>SKILL.md</code></td><td>Context layer (§20) — context tái sử dụng</td></tr>
           <tr><td>Connectors</td><td>Issue tracker, DB, staging API — thường qua MCP</td><td>Tool layer (§21), xem §28</td></tr>
-          <tr><td>Sub-agents</td><td>Tách maker/checker — model chấm bài mình luôn rộng tay</td><td>Verification layer (§24)</td></tr>
+          <tr><td>Sub-agents</td><td>Có thể tách maker/checker, cô lập context hoặc song song hoá nhánh độc lập</td><td>Verification / context isolation / orchestration</td></tr>
           <tr><td>State ngoài model</td><td>File markdown, board hoặc DB</td><td>State/memory (§22), bền <strong>qua nhiều run</strong></td></tr>
         </tbody>
       </table>
 
       <h4>Automations — khối hay bị bỏ qua nhất</h4>
-      <div class="callout"><strong>Không có trigger tự động = không có loop.</strong> Các dạng: theo lịch · theo sự kiện (commit mới, ticket mới, đơn trễ) · theo ngưỡng (tồn kho dưới mức an toàn) · <strong>theo kết quả</strong> (run trước kết thúc ở trạng thái “chưa xong”). Dạng cuối là cái biến một chuỗi run rời rạc thành một loop thật sự.</div>
+      <div class="callout"><strong>Không có trigger tự động = chưa có outer loop tự vận hành.</strong> Trigger có thể theo lịch · sự kiện · ngưỡng · hoặc theo kết quả run trước. Một control loop bên trong một execution vẫn là loop dù execution được người khởi động.</div>
 
       <div class="grid2">
         <div class="card">
@@ -1676,12 +1744,12 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
       </div>
       <div class="callout warn">Loop hỏng <strong>không crash</strong>. Nó chạy, tiêu tiền, và kết thúc vì hết ngân sách chứ không phải vì đúng.</div>
 
-      <h4>Stop condition phải máy kiểm được</h4>
+      <h4>Stop condition phải kiểm chứng được; ưu tiên máy kiểm khi có thể</h4>
       <ul>
         <li>Test suite pass · schema validate thành công</li>
         <li>Số liệu khớp với nguồn (reconcile: tổng A == tổng B)</li>
         <li>Diff rỗng / không còn TODO trong file trạng thái</li>
-        <li>Một model <strong>nhỏ, độc lập</strong> chấm điều kiện hoàn thành</li>
+        <li>Một evaluator độc lập chấm theo rubric rõ — đây là probabilistic verification, không tương đương deterministic test</li>
         <li>Feature list dạng JSON, mỗi mục pass/fail, chỉ đánh dấu pass <strong>sau khi test end-to-end</strong></li>
       </ul>
 
@@ -1689,7 +1757,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
       <div class="grid2">
         <div class="card bad">
           <h5>max_iterations = PHANH TAY</h5>
-          <p>Chống lặp vô hạn, nhưng <strong>không</strong> cho biết đã đúng chưa. Chỉ có phanh tay → loop luôn kết thúc vì hết vòng, không bao giờ vì xong.</p>
+          <p>Chống lặp vô hạn, nhưng <strong>không</strong> cho biết đã đúng chưa. Chỉ có phanh tay thì hệ thường dừng vì chạm giới hạn hoặc model tự kết thúc, chứ chưa chứng minh mục tiêu đã đạt.</p>
         </div>
         <div class="card good">
           <h5>verifiable goal = ĐÍCH ĐẾN</h5>
@@ -1707,7 +1775,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">check_goal.py</span><button class="copy">copy</button></div>
         <pre><code><span class="tok-kw">def</span> <span class="tok-fn">check_goal</span>(state) -&gt; <span class="tok-bi">dict</span>:
-    <span class="tok-str">"""Trả về DONE / STUCK / IN_PROGRESS — MÁY chấm, không hỏi model."""</span>
+    <span class="tok-str">"""Ví dụ deterministic verifier cho task có feature/test rõ."""</span>
     features = <span class="tok-fn">load_features</span>(<span class="tok-str">"features.json"</span>)
     passing  = [f <span class="tok-kw">for</span> f <span class="tok-kw">in</span> features <span class="tok-kw">if</span> f[<span class="tok-str">"status"</span>] == <span class="tok-str">"passing"</span>]
 
@@ -1730,7 +1798,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
 
     <section id="s36">
       <div class="sec-head"><span class="idx">36</span><h3>Maker/checker và state bền qua nhiều run</h3></div>
-      <div class="callout warn"><strong>Model chấm bài của chính nó luôn rộng tay.</strong> Nó ĐÃ có trong context lý do vì sao nó nghĩ mình đúng. Đây không phải vấn đề “model chưa đủ giỏi” — đó là hệ quả trực tiếp của việc <strong>chia sẻ context</strong>. Người kiểm phải có context <em>khác</em>.</div>
+      <div class="callout warn"><strong>Maker tự chấm bài của chính nó thường rộng tay</strong> — nó đã có sẵn trong context lý do vì sao nó nghĩ mình đúng, nên lỗi của maker và lỗi của checker <em>tương quan</em> với nhau. Tách rubric, evidence và context của checker giúp giảm chuyện này, nhưng đổi model hay đổi context <strong>không tự động</strong> bảo đảm độc lập — phải đo bằng eval.</div>
 
       <h4>Thiết kế checker</h4>
       <table class="tbl">
@@ -1741,7 +1809,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
           <tr><td>Trả về</td><td>pass/fail + lý do <strong>cụ thể</strong> + gợi ý sửa</td></tr>
         </tbody>
       </table>
-      <p>Checker nên dùng <strong>model nhỏ hơn</strong>: rẻ hơn nhiều nên chạy được mỗi vòng · task kiểm tra theo tiêu chí cụ thể dễ hơn task sáng tạo · model khác → thiên kiến khác → bắt được lỗi maker không thấy.</p>
+      <p>Checker <strong>có thể</strong> dùng model nhỏ hơn nếu rubric hẹp và eval cho thấy đủ chất lượng. Với lỗi tinh vi, security hoặc domain chuyên sâu, checker có thể cần model ngang hoặc mạnh hơn. Điều quan trọng là đường đánh giá độc lập và evidence rõ.</p>
       <div class="callout warn"><strong>Chống vòng lặp tranh cãi:</strong> maker sửa → checker vẫn fail → maker sửa → … vô hạn. Chữa bằng: giới hạn 2–3 vòng maker/checker · lý do lặp lại y hệt 2 lần → escalate · ưu tiên checker <strong>deterministic</strong>.</div>
 
       <h4>Thứ tự ưu tiên các loại verify</h4>
@@ -1750,8 +1818,8 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
         <li><span>Schema validation — chắc, rẻ</span></li>
         <li><span>Reconcile số liệu — chắc, cần thiết kế</span></li>
         <li><span>Rule-based checker — khá chắc</span></li>
-        <li><span>LLM checker — linh hoạt nhất, <strong>kém tin cậy nhất, đắt nhất</strong></span></li>
-        <li><span>Human review — đắt nhất, dành cho bước rủi ro</span></li>
+        <li><span>LLM checker — linh hoạt nhưng probabilistic; cần calibration và eval</span></li>
+        <li><span>Human review — dành cho bước rủi ro, mơ hồ hoặc không thể tự động hoá an toàn</span></li>
       </ol>
       <div class="callout"><strong>Nguyên tắc:</strong> dùng LLM để chấm <em>chỉ khi</em> không có cách chấm bằng máy.</div>
 
@@ -1801,7 +1869,7 @@ Nó chỉ lặng lẽ đốt token cho tới khi hết budget.</code></pre>
         <div class="card"><h5>Mức 2 — WRITE SANDBOX</h5><p>Ghi vào workspace/branch riêng. Chạy tự do, merge cần người.</p></div>
         <div class="card bad"><h5>Mức 3 — WRITE PRODUCTION</h5><p>Mỗi hành động cần approval, hoặc allowlist rất hẹp.</p></div>
       </div>
-      <div class="callout warn"><strong>Quy tắc:</strong> loop chạy không giám sát <strong>chỉ được ở mức 1 hoặc 2</strong>. Muốn lên mức 3 thì không còn là loop nữa mà là một quy trình có người trong vòng.</div>
+      <div class="callout warn"><strong>Khuyến nghị an toàn:</strong> ưu tiên chạy không giám sát ở mức 1 hoặc 2. Một loop vẫn có thể ghi production, nhưng cần allowlist hẹp, approval/interrupt ở hành động rủi ro, idempotency, rate limit, audit, rollback và kill-switch.</div>
       <div class="callout"><strong>Idempotency là bắt buộc, không phải tuỳ chọn.</strong> Loop nghĩa là <em>chạy lại</em>. Mọi side effect phải chịu được chạy lại: <code>request_id</code> cho mọi hành động ghi · kiểm tra “đã làm chưa” trước khi làm · audit log để truy được run nào gây ra gì.</div>
       <div class="callout warn"><strong>Cảnh báo trung thực:</strong> cùng một loop, hai người dựng có thể ra hai kết cục ngược nhau — một người tăng tốc trên phần việc họ <em>hiểu sâu</em>, một người dùng loop để <em>né việc phải hiểu</em>. Hệ thống không phân biệt được. Loop khuếch đại cả năng lực lẫn sự cẩu thả — và đó là lý do outer loop vẫn cần một người <strong>đọc xu hướng</strong>, dù không cần một người <strong>bấm nút</strong>.</div>
     </section>
@@ -1857,16 +1925,16 @@ COST_CAP_USD = <span class="tok-num">5.0</span>
       <table class="tbl">
         <thead><tr><th>Anti-pattern</th><th>Hậu quả</th></tr></thead>
         <tbody>
-          <tr><td>Không có goal verify được bằng máy</td><td>Loop kết thúc vì hết token, không phải vì đúng (§35)</td></tr>
+          <tr><td>Không có tiêu chí hoàn thành kiểm chứng được</td><td>Loop dễ kết thúc vì hết budget thay vì vì đạt mục tiêu (§35)</td></tr>
           <tr><td>Coi <code>max_iterations</code> là stop condition</td><td>Chỉ là phanh tay, không phải đích đến (§35)</td></tr>
-          <tr><td>Để model tự tuyên bố “đã xong”</td><td>Model chấm bài mình luôn rộng tay (§36)</td></tr>
+          <tr><td>Chỉ dựa vào model tự tuyên bố “đã xong”</td><td>Không có verification độc lập; dễ dừng sớm hoặc xác nhận sai (§36)</td></tr>
           <tr><td>Chỉ có DONE và NOT_DONE, không có STUCK</td><td>Loop kẹt vẫn chạy tới hết budget (§35)</td></tr>
           <tr><td>State chỉ nằm trong context</td><td>Mỗi run bắt đầu lại từ đầu, lặp việc đã làm (§36)</td></tr>
           <tr><td>Không ghi lại hướng đã thất bại</td><td>Agent thử lại đúng hướng đó ở run sau (§36)</td></tr>
           <tr><td>Loop không giám sát ở mức WRITE PRODUCTION</td><td>Rủi ro cộng dồn, không ai ngồi xem (§37)</td></tr>
           <tr><td>Side effect không idempotent</td><td>Chạy lại = đặt hàng hai lần (§37)</td></tr>
           <tr><td>Không có kill-switch</td><td>Sự cố kéo dài không cần thiết (§37)</td></tr>
-          <tr><td>Checker dùng cùng model, cùng context với maker</td><td>Chỉ xác nhận lại thiên kiến của maker (§36)</td></tr>
+          <tr><td>Checker dùng cùng model, cùng context và không có rubric độc lập</td><td>Tăng nguy cơ lỗi tương quan và xác nhận lại kết luận của maker (§36)</td></tr>
           <tr><td>Dùng LLM checker cho thứ test được bằng máy</td><td>Đắt hơn, kém tin cậy hơn, không cần thiết (§36)</td></tr>
           <tr><td>Inner loop rất kỹ, outer loop vẫn để người bấm nút</td><td>Chưa phải loop engineering (§33)</td></tr>
         </tbody>
@@ -1875,16 +1943,16 @@ COST_CAP_USD = <span class="tok-num">5.0</span>
 
     <section id="s39">
       <div class="sec-head"><span class="idx">39</span><h3>Graph engineering là gì?</h3></div>
-      <p class="sec-intro">Khoảng sáu tuần sau khi “loop engineering” ổn định thành thuật ngữ, thảo luận chuyển sang graph (mốc thường được dẫn: bài của Peter Steinberger, 18/7/2026).</p>
+      <p class="sec-intro">“Graph engineering” là một cách gọi mới nổi trong năm 2026 cho việc thiết kế workflow nhiều node/agent, nhưng graph, DAG, state machine và scheduler đã tồn tại từ lâu. Phần này dùng thuật ngữ đó như một lens thiết kế, không như một phát minh kiến trúc mới.</p>
       <div class="hero-formula" style="margin-top:8px">
-        <span>Loop làm cho</span><b>HÀNH VI</b><span>của agent lập trình được</span><span class="plus">·</span>
-        <span>Graph làm cho</span><b>TỔ CHỨC</b><span>của nhiều agent lập trình được</span>
+        <span>Loop làm cho</span><b>CHU KỲ HÀNH VI</b><span>lập trình được</span><span class="plus">·</span>
+        <span>Graph làm cho</span><b>WORKFLOW</b><span>node · edge · state lập trình được</span>
       </div>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">ba_đơn_vị.txt</span><button class="copy">copy</button></div>
-        <pre><code>Một <span class="tok-str">prompt</span> điều khiển một câu trả lời của model.
-Một <span class="tok-bi">loop</span>   điều khiển một chu kỳ hành vi của một agent.
-Một <span class="tok-dec">graph</span>  điều khiển tổ chức của nhiều agent.</code></pre>
+        <pre><code>Một <span class="tok-str">prompt</span> thiết kế phần chỉ dẫn cho model call.
+Một <span class="tok-bi">loop</span>   điều khiển một chu kỳ lặp có state và stop condition.
+Một <span class="tok-dec">graph</span>  mô tả workflow bằng node, edge và shared/typed state.</code></pre>
       </div>
 
       <h4>Vì sao graph khó hơn loop</h4>
@@ -1908,7 +1976,7 @@ Một <span class="tok-dec">graph</span>  điều khiển tổ chức của nhi�
 
     <section id="s40">
       <div class="sec-head"><span class="idx">40</span><h3>Org graph và Work graph</h3></div>
-      <p class="sec-intro">Phân biệt do Shubham Saboo đưa ra, và là phần hữu ích nhất của cả trào lưu. Hệ production thật chạy <strong>cả hai cùng lúc</strong>.</p>
+      <p class="sec-intro">Đây là một phân biệt hữu ích để thiết kế hệ nhiều agent: <em>org graph</em> mô tả vai trò/năng lực ổn định, còn <em>work graph</em> mô tả luồng công việc cụ thể của một run. Không phải mọi hệ production đều cần cả hai như hai cấu trúc tách biệt.</p>
       <div class="lab" id="graphLab">
         <div class="lab-head"><span class="ico">⬡</span><div class="t">Org Graph vs Work Graph</div><span class="tag">click để so sánh</span></div>
         <div class="lab-body">
@@ -1986,7 +2054,7 @@ Một <span class="tok-dec">graph</span>  điều khiển tổ chức của nhi�
       </ul>
 
       <h4>State — schema và reducer</h4>
-      <div class="callout"><strong>State schema = hợp đồng giữa tất cả các node.</strong> Mỗi trường có <strong>một</strong> chủ sở hữu rõ ràng · trường được nhiều node ghi song song <strong>bắt buộc</strong> có reducer · đừng nhét runtime context (db handle, api key) vào state · đừng nhét dữ liệu lớn — nhét <strong>định danh</strong> (§13).</div>
+      <div class="callout"><strong>State schema = hợp đồng giữa các node.</strong> Nên quy định rõ node nào được ghi từng trường · trường có concurrent updates cần reducer hoặc cơ chế merge/overwrite rõ · runtime dependency như db handle, api key nên đi qua runtime context · dữ liệu lớn thường nên lưu ngoài state và truyền định danh.</div>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">state.py</span><button class="copy">copy</button></div>
         <pre><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Annotated
@@ -2002,7 +2070,7 @@ Một <span class="tok-dec">graph</span>  điều khiển tổ chức của nhi�
 
       <h4>Ba câu hỏi kiểm tra thiết kế</h4>
       <ol class="principles">
-        <li><span>Xoá một node đi, có node nào khác vẫn chạy được như cũ không? → nếu có, hai node đó nên <strong>gộp</strong>.</span></li>
+        <li><span>Hai node có cùng domain, quyền, retry policy và checkpoint boundary không? → nếu mọi ranh giới đều giống nhau, hãy cân nhắc <strong>gộp</strong>; độc lập không tự động có nghĩa là phải gộp.</span></li>
         <li><span>Một node có cần biết node khác <strong>tồn tại</strong> không? → nếu có, bạn đang rò rỉ coupling; nên đi qua state, không đi qua tên node.</span></li>
         <li><span>Hai nhánh song song có thể cùng ghi một trường không? → nếu có mà chưa có reducer, đó là <strong>bug đang chờ xảy ra</strong>.</span></li>
       </ol>
@@ -2031,20 +2099,22 @@ Một <span class="tok-dec">graph</span>  điều khiển tổ chức của nhi�
         </div>
       </div>
       <div class="callout"><strong>Pipeline nên là mặc định.</strong> Chỉ rời khỏi pipeline khi có lý do <em>đo được</em>.</div>
-      <div class="callout warn"><strong>Ghi chú tỉnh táo:</strong> Anthropic công bố 5 workflow pattern từ 12/2024 (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer) — bốn cái đầu chính là bốn topology trên. Trào lưu graph 2026 chủ yếu <strong>đặt tên lại và bổ sung tầng tổ chức</strong>, chứ không phát minh ra topology mới.</div>
+      <div class="callout warn"><strong>Ghi chú tỉnh táo:</strong> các pattern như chaining, routing, parallelization, orchestrator-workers và evaluator-optimizer đã được mô tả từ trước. Cách gọi “graph engineering” giúp gom chúng vào tư duy node/edge/state và bổ sung góc nhìn tổ chức, chứ không có nghĩa topology graph mới xuất hiện năm 2026.</div>
     </section>
 
     <section id="s43">
       <div class="sec-head"><span class="idx">43</span><h3>Biên node và Failure isolation</h3></div>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">nguyên_tắc_lớn_nhất.txt</span><button class="copy">copy</button></div>
-        <pre><code>Context <span class="tok-dec">KHÔNG</span> tự đi qua biên node.
-Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang nó theo.</code></pre>
+        <pre><code>Trong LangGraph, <span class="tok-bi">NODE</span> đọc/ghi shared state.
+<span class="tok-dec">EDGE</span> chủ yếu quyết định node nào chạy tiếp.
+Context riêng của một agent chỉ sang agent khác khi được ghi vào state
+hoặc đóng gói trong handoff/output contract có chủ ý.</code></pre>
       </div>
-      <div class="callout warn"><strong>Phần lớn bug multi-agent là bug quên khai báo cạnh, không phải bug model.</strong> Triệu chứng: agent B hỏi lại thứ A vừa xác định · B đưa kết luận mâu thuẫn với A · B gọi lại đúng tool A vừa gọi · kết quả cuối thiếu thông tin mà bạn <em>chắc chắn</em> hệ thống đã có. Rất dễ chẩn đoán nhầm thành “model chưa đủ thông minh” và đi đổi model — trong khi lỗi nằm ở một cạnh không tồn tại.</div>
-      <div class="callout">Đây là <strong>mặt trái của cách ly context</strong>: cách ly (§14) là <em>tính năng</em>, mất thông tin qua biên là <em>cái giá</em>. Bạn không thể vừa có context sạch vừa có “mọi node biết mọi thứ” — phải chọn <strong>có chủ ý</strong> cái gì đi qua.</div>
+      <div class="callout warn"><strong>Một lớp bug phổ biến là lỗi handoff/state contract, không phải lỗi model.</strong> Node sau có thể thiếu field mà node trước chưa ghi, nhận state đã bị lọc, hoặc subagent không được truyền summary/evidence cần thiết. Trong LangGraph, chỉ thêm edge chưa đủ; node nguồn phải trả đúng state update và reducer phải xử lý đúng.</div>
+      <div class="callout">Đây là mặt trái của cách ly context: shared state có thể chứa nhiều dữ liệu, nhưng mỗi agent/node chỉ nên được chiếu phần cần thiết vào model context. Phải thiết kế riêng <strong>state propagation</strong> và <strong>context projection</strong>; hai khái niệm này không đồng nhất.</div>
       <ul>
-        <li>Với mỗi cạnh, viết ra <strong>hợp đồng</strong>: node nhận cần đúng những trường nào</li>
+        <li>Với mỗi transition/handoff, viết hợp đồng: node nhận cần trường nào trong state hoặc input schema</li>
         <li>Node nhận nên <strong>fail rõ ràng</strong> nếu thiếu trường bắt buộc — đừng đoán</li>
         <li>Không truyền “toàn bộ state” cho tiện — đó là quay lại context phình</li>
         <li>Truyền <strong>định danh + tóm tắt</strong> thay vì dữ liệu thô</li>
@@ -2088,12 +2158,12 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
           <tr><td>Trace một run</td><td>Observability mức graph: node nào chậm, cạnh nào tắc</td></tr>
         </tbody>
       </table>
-      <div class="callout warn"><strong>Ngân sách xuyên node là thứ không framework nào cho sẵn</strong> — phải tự viết, và phải cắt được <strong>giữa chừng</strong>, không phải chỉ báo lỗi lúc cuối. Fan-out 5 nhánh mà không có trần chi phí là cách nhanh nhất để đốt tiền.</div>
+      <div class="callout warn"><strong>Ngân sách xuyên node thường không được framework cung cấp đầy đủ theo policy nghiệp vụ.</strong> Framework có thể có recursion limit, timeout hoặc tracing, nhưng cost cap, impact budget và huỷ nhánh giữa chừng thường vẫn cần logic riêng.</div>
 
       <h4>Chỉ số cần đo</h4>
       <div class="grid3">
         <div class="card"><h5>Theo NODE</h5><p>Latency p50/p95 · tỉ lệ lỗi · token và chi phí · số lần được gọi mỗi run.</p></div>
-        <div class="card"><h5>Theo CẠNH</h5><p>Tần suất đi qua (cạnh nào không bao giờ dùng → xoá) · điều kiện nào hay bắn nhầm.</p></div>
+        <div class="card"><h5>Theo CẠNH</h5><p>Tần suất đi qua (cạnh không dùng trong tập workload đại diện → xem lại/xoá) · điều kiện nào hay định tuyến sai.</p></div>
         <div class="card"><h5>Theo RUN</h5><p>Đường đi thực tế vs mong đợi · tổng chi phí và wall-clock · số nhánh degrade/escalate · độ sâu và độ rộng thực tế.</p></div>
       </div>
       <div class="callout">Năm câu hỏi observability <strong>phải</strong> trả lời được: run này đi qua node nào theo thứ tự nào? · node nào tốn nhiều tiền/thời gian nhất? · nhánh nào bị bỏ, vì sao? · state ở đầu vào của node X là gì (để replay)? · cạnh có điều kiện đã chọn nhánh nào, dựa trên giá trị nào? <em>Chưa trả lời được thì graph chưa vận hành được, dù chạy đúng trong demo.</em></div>
@@ -2111,7 +2181,7 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
 
     <section id="s45">
       <div class="sec-head"><span class="idx">45</span><h3>LangGraph có phải “graph engineering” từ trước khi có tên gọi?</h3></div>
-      <p class="sec-intro">Gần như đúng — và đây là điểm đáng chú ý nhất khi đọc trào lưu 2026 từ vị trí người đã dùng LangGraph. Tư duy nguyên bản (StateGraph, node, edge, conditional edge, reducer, checkpoint) đã là mô hình graph tường minh từ đầu, trong khi phần lớn framework khác lúc đó vẫn mô tả agent như một vòng lặp có scratchpad.</p>
+      <p class="sec-intro">Về phần work graph, LangGraph đã cung cấp StateGraph, node, edge, conditional routing, reducer và checkpoint từ trước khi cụm từ “graph engineering” trở nên phổ biến. Tuy nhiên, “graph engineering” có thể bao gồm thêm ranh giới tổ chức, ownership, deployment và budget ngoài phạm vi API graph thuần.</p>
       <table class="tbl">
         <thead><tr><th>Khái niệm graph engineering (2026)</th><th>Cơ chế LangGraph đã có</th></tr></thead>
         <tbody>
@@ -2152,7 +2222,7 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
           <p>Multi-agent tiêu tốn khoảng <strong>15× token</strong> so với chat, và <strong>80% phương sai</strong> kết quả được giải thích <em>chỉ bằng lượng token</em>. Đã có nghiên cứu chỉ ra single-agent thắng multi-agent trên multi-hop reasoning <strong>khi cân bằng ngân sách token</strong> (arXiv 2604.02460).</p>
         </div>
       </div>
-      <div class="callout warn">Đọc kỹ ý thứ hai: một phần lớn “graph thắng” thực chất là <strong>“graph được tiêu nhiều token hơn”</strong>.</div>
+      <div class="callout warn">Trong eval research cụ thể của Anthropic, token usage giải thích phần lớn phương sai. Không nên suy rộng thành mọi graph thắng chỉ vì dùng nhiều token; phải so sánh cùng budget trên chính workload của bạn.</div>
 
       <h4>Phép thử trước khi chọn graph</h4>
       <ol class="principles">
@@ -2176,7 +2246,7 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
       <table class="tbl">
         <thead><tr><th>Anti-pattern</th><th>Hậu quả</th></tr></thead>
         <tbody>
-          <tr><td>Quên khai báo cạnh mang state</td><td>Node sau không biết node trước tìm ra gì — <strong>bug phổ biến nhất</strong> (§43)</td></tr>
+          <tr><td>Handoff/state contract thiếu field</td><td>Node sau không nhận đủ dữ liệu hoặc evidence mà node trước đã tạo (§43)</td></tr>
           <tr><td>Truyền “toàn bộ state” cho tiện</td><td>Quay lại context phình, mất lợi ích cách ly (§43)</td></tr>
           <tr><td>Tạo agent mới cho mỗi task</td><td>Phình org graph, không ai sở hữu gì rõ ràng (§40)</td></tr>
           <tr><td>Nhét mọi task vào một agent cố định</td><td>Bóp chết work graph, mất song song (§40)</td></tr>
@@ -2194,7 +2264,63 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
     </section>
 
     <section id="s47">
-      <div class="sec-head"><span class="idx">47</span><h3>Tóm tắt tư duy thiết kế</h3></div>
+      <div class="sec-head"><span class="idx">47</span><h3>Checklist thiết kế toàn chuỗi</h3></div>
+      <p class="sec-intro">Checklist <strong>roll-up</strong> dùng khi review cả hệ thống. Mỗi nấc đã có checklist chi tiết riêng ở cuối phần của nó; đây là bản gom lại những mục <strong>không được thiếu</strong>, theo đúng thứ tự nên kiểm.</p>
+      <ol class="principles">
+        <li><span>Chạy từ <strong>nấc dưới lên</strong>. Lỗi ở nấc dưới được nhân lên ở nấc trên (§2) — đừng review graph khi prompt còn hỏng.</span></li>
+        <li><span>Mỗi mục trả lời được <strong>CÓ / KHÔNG</strong>, không có “gần như”.</span></li>
+        <li><span>Gặp KHÔNG ở nấc nào → <strong>dừng, sửa nấc đó trước</strong>.</span></li>
+        <li><span>Bỏ qua cả một nấc là <strong>hợp lệ</strong> nếu hệ của bạn chưa leo tới đó.</span></li>
+      </ol>
+
+      <div class="lab" id="readyLab">
+        <div class="lab-head"><span class="ico">☑</span><div class="t">Full-Chain Readiness · 5 nấc</div><span class="tag">tick để chấm</span></div>
+        <div class="lab-body">
+          <div class="toolbar">
+            <button class="btn sm active" data-rungfilter="all">Tất cả</button>
+            <button class="btn sm" data-rungfilter="prompt">Prompt</button>
+            <button class="btn sm" data-rungfilter="context">Context</button>
+            <button class="btn sm" data-rungfilter="harness">Harness</button>
+            <button class="btn sm" data-rungfilter="loop">Loop</button>
+            <button class="btn sm" data-rungfilter="graph">Graph</button>
+          </div>
+          <div class="readiness-wrap">
+            <div class="ready-groups" id="readyGroups"></div>
+            <div class="ready-meter">
+              <div class="big" id="readyPct">0%</div>
+              <div class="lbl" id="readyScope">toàn chuỗi</div>
+              <div class="scorebar" style="margin:16px 0 0"><i id="readyBar"></i></div>
+              <div class="grade" id="readyGrade" style="color:var(--rose)">Chưa bắt đầu</div>
+              <div id="readyWeak" style="margin-top:14px;font-size:12px;color:var(--txt-dim);font-family:var(--mono);line-height:1.6"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h4>Mười câu hỏi nếu chỉ có 5 phút</h4>
+      <p>Khi không kịp chạy hết checklist, đây là những câu phân biệt hệ <em>chạy được</em> với hệ <em>trông có vẻ chạy được</em>.</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">5_phút.txt</span><button class="copy">copy</button></div>
+        <pre><code> <span class="tok-num">1.</span> Prompt có nói KHI NÀO KHÔNG gọi tool không?
+ <span class="tok-num">2.</span> Có đo token theo từng vòng, tách tĩnh/động không?
+ <span class="tok-num">3.</span> Tool result có được shape, hay đang trả nguyên bảng?
+ <span class="tok-num">4.</span> Có max_iterations không?
+ <span class="tok-num">5.</span> Output có validate schema không?
+ <span class="tok-num">6.</span> Hành động ghi có idempotent không?
+ <span class="tok-num">7.</span> Có trace đủ để trả lời <span class="tok-str">"vì sao agent trả lời sai"</span> không?
+ <span class="tok-num">8.</span> <span class="tok-str">"Xong"</span> có kiểm chứng được bằng MÁY không?
+ <span class="tok-num">9.</span> Người kiểm có context KHÁC người làm không?
+<span class="tok-num">10.</span> Với mỗi cạnh trong graph, node nhận có ĐỦ để làm việc không?
+
+<span class="tok-com">Câu 1–3 hỏng → sửa prompt/context trước, đừng đụng vào phần khác.</span>
+<span class="tok-com">Câu 4–7 hỏng → harness chưa production được.</span>
+<span class="tok-com">Câu 8–9 hỏng → bạn chưa có loop, bạn có một script chạy lặp.</span>
+<span class="tok-com">Câu 10 hỏng  → bug multi-agent phổ biến nhất đang chờ xảy ra.</span></code></pre>
+      </div>
+    </section>
+
+    <section id="s48">
+      <div class="sec-head"><span class="idx">48</span><h3>Tóm tắt tư duy thiết kế</h3></div>
       <h4>Mỗi nấc, một câu</h4>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">một_câu_mỗi_nấc.txt</span><button class="copy">copy</button></div>
@@ -2206,6 +2332,30 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
       </div>
       <div class="callout warn"><strong>Và một câu cho cả chuỗi:</strong> lỗi ở nấc dưới được <strong>nhân lên</strong> ở nấc trên. Leo nấc để né việc sửa nấc dưới là cách chắc chắn nhất để có một hệ thống đắt tiền và không đáng tin.</div>
       <p class="sec-intro">Harness gói: prompt, messages, context, tools, tool execution, state, memory, planning, routing, verification, retry, fallback, permissions, sandbox, streaming, observability.</p>
+      <h4>Công thức, mở rộng theo chuỗi</h4>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">công_thức.txt</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-fn">Agent</span>        = Model + Harness
+<span class="tok-fn">Harness</span>      = Context + Tools + State + Verify + Recovery + Observability
+<span class="tok-bi">Agent tự trị</span> = Agent + Loop      (trigger + verifiable goal + state bền)
+<span class="tok-dec">Hệ agent</span>     = nhiều Agent + Graph (node + edge + state schema + routing)</code></pre>
+      </div>
+      <div class="callout warn">Đọc ngược lại: <strong>graph không cứu được loop hỏng, loop không cứu được harness hỏng, harness không cứu được context hỏng, context không cứu được prompt hỏng.</strong></div>
+
+      <h4>Mỗi nấc sở hữu cái gì?</h4>
+      <table class="tbl">
+        <thead><tr><th>Nấc</th><th>Sở hữu</th><th>Không phải việc của nó</th></tr></thead>
+        <tbody>
+          <tr><td>Prompt</td><td>Chỉ dẫn, policy, hợp đồng output, ranh giới an toàn</td><td>Quyết định token nào vào context</td></tr>
+          <tr><td>Context</td><td>Chọn lọc token, ngân sách, compaction, memory, shape tool result</td><td>Thực thi tool, giữ state qua run</td></tr>
+          <tr><td>Harness</td><td>Tool execution, state, retry, permission, sandbox, trace</td><td>Quyết định khi nào chạy lại cả run</td></tr>
+          <tr><td>Loop</td><td>Trigger, verifiable goal, maker/checker, budget, kill-switch</td><td>Điều phối nhiều agent</td></tr>
+          <tr><td>Graph</td><td>Node, edge, state schema, routing, failure isolation</td><td>Mọi thứ ở trên — nó <strong>giả định</strong> chúng đã đúng</td></tr>
+        </tbody>
+      </table>
+      <div class="callout">Dòng cuối là điểm hay bị bỏ qua nhất: <strong>graph không sửa được vấn đề của các nấc dưới</strong>, nó chỉ nhân chúng lên theo số node.</div>
+
+      <h4>Mười một nguyên tắc</h4>
       <ol class="principles">
         <li><span>Agent = Model + Harness — model mạnh chưa đủ, harness tốt mới biến model thành agent đáng tin.</span></li>
         <li><span>Model đề xuất, harness kiểm tra, tool thực thi có kiểm soát.</span></li>
@@ -2217,15 +2367,15 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
         <li><span>Không production nếu thiếu logs, traces, metrics.</span></li>
         <li><span>LangChain create_agent = harness dựng sẵn · LangGraph = tự thiết kế · vLLM = serving · MCP = tool protocol.</span></li>
         <li><span>Loop cần <strong>goal verify được bằng máy</strong>, không phải model tự tuyên bố xong.</span></li>
-        <li><span>Graph: context không tự đi qua biên node — phải có cạnh mang nó theo.</span></li>
+        <li><span>Graph: phân biệt shared state, control-flow edge và phần context thực sự được chiếu vào từng model call.</span></li>
       </ol>
 
       <h4>Chuỗi phát triển, đọc ngược từ nấc trên xuống</h4>
       <div class="code">
         <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">ladder_reversed.txt</span><button class="copy">copy</button></div>
-        <pre><code><span class="tok-dec">Graph</span>   : ai sở hữu gì, nhánh nào song song, state đi qua cạnh nào
+        <pre><code><span class="tok-dec">Graph</span>   : node nào làm gì, nhánh nào song song, state cập nhật và route thế nào
   ↑ chỉ có nghĩa nếu từng node là một
-<span class="tok-bi">Loop</span>    : chạy đến khi goal verify được bằng máy, có subagent kiểm tra
+<span class="tok-bi">Loop</span>    : chạy tới tiêu chí hoàn thành; ưu tiên verifier deterministic khi có thể
   ↑ chỉ chạy nổi nếu bên dưới có một
 <span class="tok-fn">Harness</span> : tool, state, retry, checkpoint, permission, trace
   ↑ chỉ hữu ích nếu mỗi call được nạp một
@@ -2235,10 +2385,31 @@ Nó chỉ đi được nếu có một <span class="tok-bi">CẠNH</span> mang n
       </div>
       <div class="callout warn"><strong>Leo nấc để né việc sửa nấc dưới</strong> là cách chắc chắn nhất để có một hệ thống đắt tiền và không đáng tin.</div>
 
-      <div class="endcard">
-        <p>Agent Harness là phần quyết định <b>model được sử dụng như thế nào</b> trong thực tế. Harness tốt biến model thành agent đáng tin cậy: dùng tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả và <b>vận hành được trong hệ thống thật</b>. <b>Loop</b> quyết định agent tự chạy được bao xa; <b>graph</b> quyết định nhiều agent làm việc cùng nhau được hay không.</p>
+      <h4>Câu chốt</h4>
+      <p>Năm nấc trả lời năm câu hỏi khác nhau, và không nấc nào thay thế được nấc nào:</p>
+      <div class="code">
+        <div class="bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span class="lbl">năm_câu_hỏi.txt</span><button class="copy">copy</button></div>
+        <pre><code><span class="tok-str">PROMPT</span>  quyết định model HIỂU ĐÚNG việc phải làm hay không.
+<span class="tok-num">CONTEXT</span> quyết định model có ĐỦ VÀ ĐÚNG thông tin để làm việc đó hay không.
+<span class="tok-fn">HARNESS</span> quyết định model được DÙNG NHƯ THẾ NÀO trong thực tế —
+        có tool, nhớ trạng thái, phục hồi lỗi, kiểm chứng kết quả,
+        và vận hành được trong hệ thống thật.
+<span class="tok-bi">LOOP</span>    quyết định agent TỰ CHẠY ĐƯỢC BAO XA mà không cần người bấm nút.
+<span class="tok-dec">GRAPH</span>   quyết định NHIỀU AGENT làm việc cùng nhau được hay không.</code></pre>
       </div>
-      <div class="footer">Nguồn: agent_engineering_summary.md · Cập nhật 2026-08-04 · prompt → context → harness → loop → graph</div>
+      <div class="endcard">
+        <p>Model mạnh chưa đủ. Năng lực của một hệ agent bị chặn bởi <b>nấc yếu nhất</b> của nó, không phải bởi nấc cao nhất bạn đã xây.<br><br>Vì vậy khi hệ chạy sai, câu hỏi đầu tiên không phải <i>“đổi model nào?”</i> mà là <b>“hỏng ở nấc nào?”</b> — dùng bảng chẩn đoán ở §2 và checklist ở §47.</p>
+      </div>
+    </section>
+
+    <section id="sources">
+      <div class="sec-head"><span class="idx">↗</span><h3>Nguồn kiểm chứng &amp; phạm vi</h3></div>
+      <p class="sec-intro">Tài liệu này phân biệt rõ ba loại nội dung: <strong>cơ chế framework</strong> (kiểm chứng được trong docs), <strong>khuyến nghị thực hành</strong> (đúng trong đa số trường hợp, vẫn cần eval) và <strong>thuật ngữ mới nổi</strong> (chưa có định nghĩa chuẩn). Mọi tỷ lệ và ngưỡng trong ví dụ là heuristic minh hoạ, phải tune bằng eval trên chính workload của bạn.</p>
+      <div class="grid2">
+        <div class="card"><h5>Nền tảng agent/context</h5><p><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Anthropic · Effective context engineering</a><br><a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">Anthropic · Multi-agent research system</a></p></div>
+        <div class="card"><h5>Framework &amp; protocol</h5><p><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph · Graph API</a><br><a href="https://docs.langchain.com/oss/python/langchain/middleware/custom" target="_blank" rel="noopener">LangChain · Custom middleware</a><br><a href="https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/" target="_blank" rel="noopener">MCP · 2026-07-28 release</a></p></div>
+      </div>
+      <div class="footer">Nguồn: agent_engineering_summary.md · Rà soát 2026-08-04 · prompt → context → harness → loop → graph</div>
     </section>
   </main>
 </div>
@@ -2279,36 +2450,36 @@ $$('.copy').forEach(btn => {
 
 /* ---- Ladder explorer: prompt → context → harness → loop → graph ---- */
 const rungs = [
-  {id:'prompt', tag:'01', title:'Prompt engineering', unit:'1 message',
-   one:'Diễn đạt và cấu trúc chỉ dẫn cho MỘT lượt gọi model.',
+  {id:'prompt', tag:'01', title:'Prompt engineering', unit:'instructions / messages của model call',
+   one:'Diễn đạt và cấu trúc phần chỉ dẫn/messages cho model call; prompt theo nghĩa rộng đôi khi bao trùm toàn context.',
    tune:'Wording, section bằng XML/Markdown, ví dụ canonical, "right altitude"',
    fail:'Model hiểu sai yêu cầu, sai format → viết lại system prompt',
-   era:'2022–2024', flow:['role','instructions','tool guidance','output format'],
+   era:'mental model · không phải mốc chuẩn', flow:['role','instructions','tool guidance','output format'],
    pills:['đòn bẩy vẫn còn giá trị ở MỌI nấc trên']},
   {id:'context', tag:'02', title:'Context engineering', unit:'1 lần gọi model',
    one:'Chọn lọc và duy trì tập token tối ưu — kể cả thứ lọt vào ngoài prompt.',
    tune:'History, retrieval, tool schema, memory, compaction, just-in-time',
    fail:'Thiếu dữ kiện, càng dài càng lệch (context rot) → retrieval + trim/summarize',
-   era:'Anthropic đặt tên 9/2025', flow:['history','retrieve','compact','context'],
+   era:'Anthropic phổ biến cách gọi · 9/2025', flow:['history','retrieve','compact','context'],
    pills:['context rot','attention budget','n² pairwise']},
   {id:'harness', tag:'03', title:'Harness engineering', unit:'1 runtime',
-   one:'Code thật sự chạy loop, tool và verify. Phần thân của tài liệu này (§5–§20).',
+   one:'Runtime thật sự chạy control loop, tool và verify. Phần thân của tài liệu này (§17–§32).',
    tune:'Tool sandbox, state, retry, checkpoint, permission, trace',
    fail:'Ghi trùng, treo, không debug được → idempotent retry, timeout, checkpoint',
-   era:'Anthropic 11/2025 · LangChain 3/2026', flow:['tools','state','retry','trace'],
+   era:'runtime/harness · thuật ngữ không có mốc chuẩn', flow:['tools','state','retry','trace'],
    pills:['Agent = Model + Harness']},
-  {id:'loop', tag:'04', title:'Loop engineering', unit:'1 run tự trị',
-   one:'Thay thế chính bạn ở vị trí người prompt agent. Recursive goal.',
+  {id:'loop', tag:'04', title:'Loop engineering', unit:'1 chu kỳ/outer run có stop policy',
+   one:'Tự động hoá việc chạy lại agent dựa trên state, verifier và budget; một cách dùng mới nổi của thuật ngữ loop engineering.',
    tune:'Trigger, verifiable goal, subagent kiểm tra, memory ngoài model',
-   fail:'Chạy mãi không xong, hết token mới dừng → goal verify được bằng máy',
-   era:'6/2026 · Cherny + Osmani', flow:['trigger','run','verify','lặp lại'],
-   pills:['inner vs outer loop','"xong" ≠ "kẹt"']},
-  {id:'graph', tag:'05', title:'Graph engineering', unit:'1 tổ chức nhiều agent',
-   one:'Loop làm HÀNH VI lập trình được; graph làm TỔ CHỨC lập trình được.',
+   fail:'Chạy mãi không xong, hết token mới dừng → tiêu chí hoàn thành + STUCK + budget',
+   era:'cách gọi mới nổi · 6/2026', flow:['trigger','run','verify','lặp lại'],
+   pills:['OUTER loop — bọc ngoài harness','"xong" ≠ "kẹt"']},
+  {id:'graph', tag:'05', title:'Graph engineering', unit:'1 workflow node · edge · state',
+   one:'Graph mô tả control flow và data/state flow; node có thể là hàm, tool, human hoặc agent.',
    tune:'Node, edge, state schema, failure routing, ngân sách xuyên node',
-   fail:'Agent A không biết B đã làm gì, lỗi lan cả hệ → khai báo edge mang state',
-   era:'7/2026', flow:['node','edge','routing','merge'],
-   pills:['org graph','work graph','LangGraph = graph harness']},
+   fail:'Node sau thiếu dữ liệu, lỗi lan cả hệ → sửa state update, handoff contract và routing',
+   era:'cách gọi mới nổi · 2026', flow:['node','edge','routing','merge'],
+   pills:['org/work graph là một lens','LangGraph = stateful graph runtime']},
 ];
 function renderRungs(activeId='prompt'){
   $('#ladderList').innerHTML = rungs.map(c => `
@@ -2371,7 +2542,7 @@ renderAnatomy();
 
 /* ---- Prompt readiness checklist (§9) ---- */
 const pcGroups = [
-  {g:'Cấu trúc', items:['Có đủ 7 khối của §4','Instruction tách khỏi data','Phần ổn định nằm trước phần động (cache)']},
+  {g:'Cấu trúc', items:['Đã chọn các khối cần thiết từ template §4','Instruction tách khỏi data','Phần ổn định nằm trước phần động khi provider cache theo prefix']},
   {g:'Cao độ', items:['Nêu nguyên tắc thay vì liệt kê if/else','Luật an toàn viết tuyệt đối + ép ở harness']},
   {g:'Tool', items:['Đã nói KHI NÀO KHÔNG gọi tool','Có chính sách xử lý lỗi tool','Không lặp mô tả đã có trong schema']},
   {g:'Output', items:['Có hợp đồng output rõ ràng','Có trường evidence / issues','Dùng schema enforcement, không chỉ prompt']},
@@ -2739,38 +2910,109 @@ function renderPick(){
 $$('[data-decision]').forEach(i => i.addEventListener('change', renderPick));
 renderPick();
 
-/* ---- Readiness checklist ---- */
+/* ---- Full-chain readiness checklist (§47) ---- */
 const readyGroups = [
-  {g:'Input', items:['Input được validate','Phân loại task','Giới hạn kích thước input']},
-  {g:'Context & Prompt', items:['Trim/summarize history','Retrieve memory liên quan','System prompt rõ vai trò + tool policy']},
-  {g:'Tools', items:['Tool có schema rõ','Tool nguy hiểm có permission/approval','Tool có timeout + error handling']},
-  {g:'Execution', items:['Có max iterations','Có retry','Có fallback','Có checkpoint/resume']},
-  {g:'Verification', items:['Validate output schema','Kiểm tra grounding/citation','Human review cho bước rủi ro']},
-  {g:'Observability', items:['Trace model + tool calls','Metrics latency/token/error','Debug được state']},
+  {rung:'prompt', g:'Nấc 1 · Prompt — cấu trúc', items:[
+    'Đã chọn các khối cần thiết từ template §4','Instruction tách khỏi data','Phần ổn định nằm trước phần động khi cache theo prefix']},
+  {rung:'prompt', g:'Nấc 1 · Prompt — cao độ & hợp đồng', items:[
+    'Nêu nguyên tắc thay vì liệt kê if/else','Luật an toàn viết tuyệt đối + ép ở harness',
+    'Đã nói KHI NÀO KHÔNG gọi tool','Có chính sách xử lý lỗi tool',
+    'Có hợp đồng output + trường evidence/issues','Dùng schema enforcement, không chỉ prompt',
+    'Dữ liệu không tin cậy được gắn nhãn nguồn','Prompt có version và bộ eval chạy lại được']},
+  {rung:'context', g:'Nấc 2 · Context — đo & ngân sách', items:[
+    'Log token theo từng vòng, tách tĩnh/động','Biết phần TĨNH tốn bao nhiêu × số vòng',
+    'Theo dõi cache hit rate','Có ngưỡng trim / compaction / hạn chế mở nhánh','Chừa output budget theo nhu cầu model/task']},
+  {rung:'context', g:'Nấc 2 · Context — nạp & task dài', items:[
+    'Connector trả định danh + tóm tắt, không trả dữ liệu thô','Tool result đã shape và có id làm evidence',
+    'Bộ tool qua được phép thử "kỹ sư người cũng không chắc"','Có compaction VÀ có test compaction',
+    'Có state ngoài model, có cấu trúc','Note ghi lại cả hướng ĐÃ THẤT BẠI',
+    'Subagent có hợp đồng vào/ra và trần độ dài']},
+  {rung:'harness', g:'Nấc 3 · Harness — input & tools', items:[
+    'Input được validate và giới hạn kích thước','Có phân loại task','Tool có schema rõ',
+    'Tool có permission, timeout, error handling','Tool nguy hiểm có approval']},
+  {rung:'harness', g:'Nấc 3 · Harness — state & execution', items:[
+    'State lưu đủ intermediate results','Memory phân biệt short-term/long-term','Tránh lưu memory rác',
+    'Có max iterations','Có retry và fallback','Có checkpoint/resume']},
+  {rung:'harness', g:'Nấc 3 · Harness — verify & quan sát', items:[
+    'Validate output schema','Kiểm tra grounding/citation','Human review cho bước rủi ro',
+    'Trace model calls và tool calls','Metrics latency/token/error','Debug được state',
+    'Hành động ghi idempotent (request_id)','Có audit log']},
+  {rung:'loop', g:'Nấc 4 · Loop — điều kiện & stop', items:[
+    'Nếu cần outer loop tự vận hành: có trigger','"Xong" có tiêu chí kiểm chứng rõ','State bền qua các run',
+    'Phân biệt DONE / STUCK / IN_PROGRESS','Đo "tiến triển" bằng chỉ số cụ thể',
+    'Có CẢ max_iterations LẪN verifiable goal']},
+  {rung:'loop', g:'Nấc 4 · Loop — verify & an toàn', items:[
+    'Checker có context KHÁC maker','Ưu tiên test/schema/reconcile trước LLM checker',
+    'Chống vòng lặp maker/checker tranh cãi','Có nghi thức đầu run và cuối run',
+    'Có trần tiền, thời gian, vòng, và TÁC ĐỘNG','Có kill-switch không cần deploy',
+    'Biết loop đang chạy ở mức quyền nào']},
+  {rung:'graph', g:'Nấc 5 · Graph — trước khi xây', items:[
+    'Các nhánh ĐỘC LẬP THẬT SỰ','Đã thử single-agent với CÙNG ngân sách token',
+    'Mô tả được miền của từng agent trong MỘT CÂU']},
+  {rung:'graph', g:'Nấc 5 · Graph — node/edge/state', items:[
+    'Cắt node theo ranh giới tự nhiên','Mỗi transition/handoff có hợp đồng về state/input cần thiết',
+    'Node nhận fail rõ ràng khi thiếu trường bắt buộc','Trường bị nhiều nhánh ghi đã có reducer',
+    'Không có runtime context (api key, db handle) trong state']},
+  {rung:'graph', g:'Nấc 5 · Graph — lỗi & quan sát', items:[
+    'Mỗi node có retry/timeout RIÊNG','Có chiến lược retry/fallback/degrade/escalate',
+    'Kết quả một phần TỰ KHAI BÁO là một phần','Node hợp nhất chạy theo ĐỦ ĐIỀU KIỆN',
+    'Có trần chi phí/thời gian cắt được GIỮA CHỪNG','Đo latency/chi phí/lỗi theo từng node',
+    'Trả lời được 5 câu hỏi observability','Phân biệt rõ org graph và work graph']},
 ];
-const totalReady = readyGroups.reduce((n,g) => n + g.items.length, 0);
+const RUNG_LABEL = {all:'toàn chuỗi', prompt:'nấc 1 · prompt', context:'nấc 2 · context',
+                    harness:'nấc 3 · harness', loop:'nấc 4 · loop', graph:'nấc 5 · graph'};
+let readyFilter = 'all';
+function activeGroups(){
+  return readyGroups.filter(g => readyFilter === 'all' || g.rung === readyFilter);
+}
 function renderReadyGroups(){
   $('#readyGroups').innerHTML = readyGroups.map((grp,gi) => `
-    <div class="ready-group">
+    <div class="ready-group" data-rung="${grp.rung}"
+         style="display:${readyFilter==='all'||grp.rung===readyFilter?'block':'none'}">
       <h6>${grp.g}</h6>
       <div class="checklist">
-        ${grp.items.map((it,ii) => `<label class="check"><input type="checkbox" data-ready="${gi}-${ii}"> ${it}</label>`).join('')}
+        ${grp.items.map((it,ii) => `<label class="check"><input type="checkbox" data-ready="${gi}-${ii}" data-rung="${grp.rung}"> ${it}</label>`).join('')}
       </div>
     </div>`).join('');
   $$('[data-ready]').forEach(i => i.addEventListener('change', updateReady));
 }
 function updateReady(){
-  const done = $$('[data-ready]:checked').length;
-  const pct = Math.round(done / totalReady * 100);
+  const sel = readyFilter === 'all' ? '[data-ready]' : `[data-ready][data-rung="${readyFilter}"]`;
+  const total = $$(sel).length;
+  const done = $$(sel + ':checked').length;
+  const pct = total ? Math.round(done / total * 100) : 0;
   $('#readyPct').textContent = pct + '%';
   $('#readyBar').style.width = pct + '%';
+  $('#readyScope').textContent = RUNG_LABEL[readyFilter];
   const grade = $('#readyGrade');
   if(pct === 0){ grade.textContent = 'Chưa bắt đầu'; grade.style.color = 'var(--rose)'; }
   else if(pct < 40){ grade.textContent = 'Prototype'; grade.style.color = 'var(--rose)'; }
   else if(pct < 70){ grade.textContent = 'Đang cứng cáp'; grade.style.color = 'var(--amber)'; }
   else if(pct < 100){ grade.textContent = 'Gần production'; grade.style.color = 'var(--cyan)'; }
   else { grade.textContent = 'Production-ready'; grade.style.color = 'var(--green)'; }
+
+  // nấc yếu nhất — sửa từ dưới lên
+  const order = ['prompt','context','harness','loop','graph'];
+  const rows = order.map(r => {
+    const t = $$(`[data-ready][data-rung="${r}"]`).length;
+    const d = $$(`[data-ready][data-rung="${r}"]:checked`).length;
+    return {r, pct: t ? Math.round(d/t*100) : 0};
+  });
+  const weakest = rows.find(x => x.pct < 100);
+  $('#readyWeak').innerHTML = rows.map(x =>
+    `<div style="color:${x.pct===100?'var(--green)':(weakest&&x.r===weakest.r?'var(--amber)':'var(--txt-dim)')}">${x.r.padEnd(8,' ').replace(/ /g,'&nbsp;')} ${String(x.pct).padStart(3,' ').replace(/ /g,'&nbsp;')}%</div>`
+  ).join('') + (weakest
+    ? `<div style="margin-top:8px;color:var(--amber)">→ sửa <b>${weakest.r}</b> trước</div>`
+    : `<div style="margin-top:8px;color:var(--green)">→ cả 5 nấc đã đủ</div>`);
 }
+$$('[data-rungfilter]').forEach(b => b.addEventListener('click', () => {
+  readyFilter = b.dataset.rungfilter;
+  $$('[data-rungfilter]').forEach(x => x.classList.toggle('active', x === b));
+  $$('#readyGroups .ready-group').forEach(g => {
+    g.style.display = (readyFilter === 'all' || g.dataset.rung === readyFilter) ? 'block' : 'none';
+  });
+  updateReady();
+}));
 renderReadyGroups();
 updateReady();
 
