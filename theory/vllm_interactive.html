@@ -383,16 +383,19 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border:none;border-ra
     <!-- 4 -->
     <section id="s4">
       <div class="sec-head"><span class="idx">04</span><h3>Cài đặt vLLM</h3></div>
-      <p class="sec-intro">Yêu cầu cơ bản: <strong>Linux</strong> (khuyến nghị cho GPU server), <strong>Python 3.10+</strong>, CUDA/NVIDIA driver phù hợp nếu dùng NVIDIA GPU, và GPU đủ VRAM cho model + KV cache. vLLM hỗ trợ NVIDIA CUDA, AMD ROCm, Intel XPU, CPU và một số backend khác.</p>
+      <p class="sec-intro">Yêu cầu cơ bản: <strong>Linux</strong> (khuyến nghị cho GPU server), <strong>Python 3.11–3.14</strong>, CUDA/NVIDIA driver phù hợp nếu dùng NVIDIA GPU, và GPU đủ VRAM cho model + KV cache. vLLM hỗ trợ NVIDIA CUDA, AMD ROCm, Intel XPU, CPU và một số backend khác.</p>
       <div class="grid2">
         <div><h4 style="margin-top:0">Cài bằng pip</h4>
           <div class="code"><pre class="lang-bash">pip install vllm
-# hoặc dùng uv
-uv pip install vllm</pre></div></div>
+# hoặc dùng uv (docs khuyến nghị)
+uv pip install vllm --torch-backend=auto
+# tải kernel sau mỗi lần cài / nâng cấp
+vllm download-kernels</pre></div></div>
         <div><h4 style="margin-top:0">Kiểm tra version</h4>
           <div class="code"><pre class="lang-bash">vllm --version</pre></div>
           <p style="margin-bottom:0">Nếu command <code>vllm</code> chưa nhận, kiểm tra virtualenv / PATH.</p></div>
       </div>
+      <div class="callout"><strong>CUDA:</strong> theo release notes v0.30/v0.31, wheel PyPI mặc định build với <strong>CUDA 13.0</strong>; có thêm bản <code>cu129</code> (Docker tag <code>-cu129</code> và wheel riêng). Trang docs cài đặt có chỗ vẫn ghi 12.9 — nếu cần chắc chắn, xem release notes của đúng version bạn cài.</div>
     </section>
 
     <!-- 5 -->
@@ -443,6 +446,7 @@ for output in outputs:
           </div>
         </div>
       </div>
+      <div class="callout">Ngoài các route trên, server còn phục vụ <code>/v1/audio/transcriptions</code>, <code>/v1/realtime</code>, <code>/pooling</code>, <code>/classify</code>, <code>/score</code>, <code>/rerank</code>, <code>/tokenizer_info</code>… tùy model đang serve. Các route như <code>/sleep</code>, <code>/reset_prefix_cache</code>, <code>/collective_rpc</code> chỉ xuất hiện khi đặt <code>VLLM_SERVER_DEV_MODE=1</code> — <strong>không dùng ở production</strong>. Danh sách đầy đủ có ở trang Online Serving trong docs.</div>
     </section>
 
     <!-- 8 -->
@@ -502,13 +506,19 @@ async for chunk in llm.astream([{"role": "user", "content": "Viết từng ý v�
           <tr><td>--port</td><td>Port server (mặc định 8000). Đổi port → client phải đổi <code>base_url</code>.</td></tr>
           <tr><td>--served-model-name</td><td>Tên model expose qua API. Không set → lấy model id gốc.</td></tr>
           <tr><td>--dtype</td><td><code>auto</code> / <code>float16</code> / <code>bfloat16</code>. BF16 hợp GPU mới.</td></tr>
-          <tr><td>--kv-cache-dtype</td><td><code>auto</code> thường dùng dtype của model cho KV cache; <code>fp8</code> giảm KV cache nhưng cần GPU/backend hỗ trợ.</td></tr>
+          <tr><td>--kv-cache-dtype</td><td><code>auto</code> thường dùng dtype của model cho KV cache; <code>fp8</code> giảm KV cache nhưng cần GPU/backend hỗ trợ. Docs còn liệt kê <code>fp8_e4m3</code> / <code>fp8_e5m2</code>, <code>bfloat16</code> và <code>nvfp4_4over6</code> (layout NVFP4), tùy phần cứng.</td></tr>
           <tr><td>--max-model-len</td><td>Giới hạn context length. Context dài hơn → tốn KV cache nhiều hơn.</td></tr>
           <tr><td>--gpu-memory-utilization</td><td>Tỷ lệ VRAM vLLM được dùng (vd 0.9). OOM → giảm xuống 0.85.</td></tr>
           <tr><td>--tensor-parallel-size</td><td>Số GPU chia weights. Dùng khi model quá lớn cho 1 GPU.</td></tr>
           <tr><td>--pipeline-parallel-size</td><td>Chia layer theo pipeline. Model rất lớn / phân phối layer.</td></tr>
           <tr><td>--max-num-seqs</td><td>Số sequence đồng thời tối đa. Tăng → throughput cao hơn nhưng tốn KV cache.</td></tr>
-          <tr><td>--max-num-batched-tokens</td><td>Số token tối đa mỗi iteration batch. Ảnh hưởng throughput/latency.</td></tr>
+          <tr><td>--max-num-batched-tokens</td><td>Số token tối đa mỗi iteration batch. Ảnh hưởng throughput/latency: giá trị nhỏ (vd 2048) ưu tiên inter-token latency, giá trị lớn ưu tiên TTFT; docs gợi ý &gt; 8192 nếu cần throughput. Mặc định đã tăng từ 8192 lên <strong>16384</strong> ở v0.28.</td></tr>
+          <tr><td>--max-num-active-seqs</td><td>Giới hạn số sequence ở trạng thái RUNNING, <em>độc lập</em> với <code>--max-num-seqs</code> (v0.31).</td></tr>
+          <tr><td>--max-num-queued-reqs<br>--max-num-queued-tokens</td><td>Admission control: giới hạn hàng đợi request / token đang chờ (v0.29).</td></tr>
+          <tr><td>--long-prefill-token-threshold</td><td>Ngưỡng chunk prefill dài. Từ v0.31 tự thích ứng theo số prefill đang chờ, không chunk khi chỉ có một request.</td></tr>
+          <tr><td>--kv-cache-memory</td><td>Đặt thẳng dung lượng KV cache để bỏ qua bước memory profiling lúc khởi động lại.</td></tr>
+          <tr><td>--enforce-eager</td><td>Tắt CUDA graph (hữu ích khi debug). Từ v0.31 còn tắt cả JIT kernel warmup.</td></tr>
+          <tr><td>--api-key</td><td>Yêu cầu client gửi API key (Bearer) — nên bật nếu server không đứng sau reverse proxy có auth.</td></tr>
         </tbody>
       </table>
     </section>
@@ -548,6 +558,8 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
                   <option value="40">40 GB — A100 40GB</option>
                   <option value="48">48 GB — L40S / A6000</option>
                   <option value="80">80 GB — A100 / H100 80GB</option>
+                  <option value="96">96 GB — RTX PRO 6000 Blackwell</option>
+                  <option value="141">141 GB — H200</option>
                 </select></div>
               <div class="field"><label>tensor-parallel-size (số GPU)</label>
                 <select id="vTp"><option value="1" selected>1 GPU</option><option value="2">2 GPU</option><option value="4">4 GPU</option></select></div>
@@ -628,6 +640,7 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
       <div class="code"><pre class="txt">bộ nhớ ≈ (phần tuyến tính, CHỈ các full attention layer)
        + (phần hằng số, các layer sliding window / mamba)</pre></div>
       <div class="callout">Một model hybrid 10 full + 20 sliding window thì <strong>context dài rẻ hơn nhiều</strong> so với model full attention cùng số layer. Đây chính là lý do các model context dài gần đây đều đi theo hướng hybrid.</div>
+      <div class="callout"><strong>Ngoại lệ mới:</strong> một số model gần đây (DeepSeek-V4.x, GLM-5.3-Flash…) dùng <em>sparse MLA</em> với KV nén riêng. Theo release notes v0.30–v0.31, DeepSeek-V4.1-Flash lưu KV dạng MXFP8 / NVFP4 nén trên SM100, <code>--kv-cache-dtype auto</code> có thể resolve thành <code>fp8_ds_mla</code>, và vLLM có tầng host-memory cho sparse-MLA decode (HiSparse). Với các model này, công thức <code>2 × layers × kv_heads × head_dim</code> ở trên chỉ là xấp xỉ thô — hãy đọc dòng log kích thước KV cache lúc khởi động.</div>
 
       <h4>vLLM xử lý thế nào — Hybrid KV Cache Manager</h4>
       <p class="sec-intro" style="margin-top:0">Vấn đề kỹ thuật: vLLM chỉ có <strong>một memory pool với một page size duy nhất</strong>, trong khi các loại layer cần lượng block khác nhau.</p>
@@ -648,18 +661,21 @@ KV cần ≈ max_num_seqs × ceil(max_model_len / block_size) × block_size × K
       <p>Với model full + sliding window, vLLM lấy <strong>giao</strong> của hai kết quả đó.</p>
 
       <h4>Các flag liên quan</h4>
-      <div class="code"><pre class="lang-bash">--mamba-block-size N        # block size cho mamba cache, phải là bội số của 8
+      <div class="code"><pre class="lang-bash">--mamba-block-size N        # block size cho mamba cache; chỉ đặt được khi bật prefix caching
 --mamba-cache-dtype         # dtype cho cả conv state và ssm state (mặc định auto)
---mamba-ssm-cache-dtype     # dtype riêng cho ssm state
---mamba-cache-mode          # none | all | align
---prefix-match-unit N       # ranh giới token nhỏ nhất mà prefix cache hit có thể rơi vào</pre></div>
+--mamba-ssm-cache-dtype     # dtype riêng cho ssm state (mặc định theo --mamba-cache-dtype)
+--mamba-cache-mode          # none | align (suy ra từ việc prefix caching bật hay tắt)
+--prefix-match-unit N       # ranh giới token nhỏ nhất mà prefix cache hit có thể rơi vào
+--prefix-cache-retention-interval N   # khoảng token giữa các checkpoint sliding-window / mamba được giữ lại (mặc định 0)
+--enable-mamba-shared-prefix-checkpoint   # thêm checkpoint tại điểm shared prefix kết thúc (mặc định tắt)</pre></div>
       <table class="tbl">
         <tr><th>--mamba-cache-mode</th><th>Nghĩa là</th></tr>
         <tr><td><code>none</code></td><td>Khi tắt prefix caching</td></tr>
-        <tr><td><code>all</code></td><td>Cache state mamba ở mọi token vị trí <code>i × block_size</code> — mặc định khi bật prefix caching (với model hỗ trợ)</td></tr>
-        <tr><td><code>align</code></td><td>Chỉ cache state của token cuối mỗi scheduler step, và khi token ở vị trí <code>i × block_size</code></td></tr>
+        <tr><td><code>all</code></td><td><strong>Đã deprecated từ v0.30</strong> và không còn trong tài liệu CacheConfig — script cũ đặt <code>--mamba-cache-mode all</code> cần rà lại</td></tr>
+        <tr><td><code>align</code></td><td>Prefix caching bật. Chỉ cache state của token cuối mỗi scheduler step, và khi token ở vị trí <code>i × block_size</code></td></tr>
       </table>
-      <div class="callout"><code>--prefix-match-unit</code> hữu ích đúng cho tình huống hybrid: block vật lý của model hybrid có thể lên tới cả nghìn token; đặt unit nhỏ hơn (vd 32) cho phép cache hit rơi vào <em>giữa</em> block, miễn <code>block_size</code> của mọi group chia hết cho nó.</div>
+      <div class="callout"><code>--prefix-match-unit</code> nếu không đặt sẽ bằng ước chung lớn nhất của block size các group có prefix cache — với hybrid mamba đó chính là block size, nên mặc định chưa có tác dụng gì. Block vật lý của model hybrid có thể lên tới cả nghìn token; đặt unit nhỏ hơn (docs gợi ý bắt đầu từ 64) cho phép cache hit rơi vào <em>giữa</em> block, miễn <code>block_size</code> của mọi group chia hết cho nó (vLLM kiểm tra điều kiện này lúc khởi động).</div>
+      <div class="callout warn"><code>--enable-mamba-shared-prefix-checkpoint</code> (v0.31 đổi tên từ <code>--enable-mamba-fine-grained-prefix-cache</code>) mặc định tắt và chỉ có hiệu lực khi: prefix caching bật · dùng EAGLE/MTP trên nhóm mamba · <code>--prefix-match-unit</code> nhỏ hơn mamba block size · model không dùng multi-module MTP. Ngoài ra, từ v0.28 prefix caching đã <strong>bật mặc định</strong> cho model mamba/hybrid.</div>
 
       <h4>Điều chỉnh lại tư duy tuning</h4>
       <table class="tbl">
@@ -738,13 +754,14 @@ Qwen2.5-7B, state 128 KiB/layer, KV BF16:
         </div>
       </div>
       <div class="callout"><strong>Tune batching khi:</strong> nhiều user concurrent · nhiều agent cùng gọi · throughput thấp · GPU utilization thấp · request bị queue lâu. Các flag liên quan: <code>--max-num-seqs</code>, <code>--max-num-batched-tokens</code>, <code>--max-model-len</code>, <code>--gpu-memory-utilization</code>.</div>
-      <h4>Engine V1 — những tối ưu nay đã bật sẵn</h4>
+      <h4>Engine V1 — những tối ưu nay đã bật sẵn (trừ ô cuối)</h4>
       <p class="sec-intro" style="margin-top:0">V1 là engine mặc định của vLLM hiện nay (đã thay V0). Nhiều thứ trước phải bật tay nay chạy mặc định:</p>
       <div class="grid3">
         <div class="card"><h5 style="color:var(--green)">Automatic prefix caching</h5><p style="margin:0">Nhiều request dùng chung system prompt / few-shot prefix thì KV cache phần prefix được tái sử dụng → giảm mạnh time-to-first-token.</p></div>
         <div class="card"><h5 style="color:var(--amber)">Chunked prefill</h5><p style="margin:0">Prompt dài bị cắt thành chunk, xen kẽ với decode của request khác → một request context dài không "chiếm" GPU.</p></div>
-        <div class="card"><h5 style="color:var(--sky)">Disaggregated prefill/decode</h5><p style="margin:0">Scheduler xếp lịch prefill và decode độc lập nhau.</p></div>
+        <div class="card"><h5 style="color:var(--sky)">Disaggregated prefill/decode <span style="font-weight:400;color:var(--txt-dim)">· tùy chọn</span></h5><p style="margin:0">Chạy prefill và decode trên <strong>hai instance riêng</strong>, KV cache chuyển qua connector (NIXL, LMCache, Mooncake). Còn experimental. Giúp chỉnh TTFT và tail inter-token latency riêng biệt, nhưng <strong>không tăng throughput</strong>.</p></div>
       </div>
+      <div class="callout"><strong>Model Runner V2 (MRV2)</strong> là mặc định cho mọi model từ v0.29. Model Runner V1 đã bị deprecate và dự kiến gỡ ở <strong>v0.32</strong>; nếu cấu hình dùng tính năng MRV2 chưa hỗ trợ thì vLLM vẫn fallback về MRV1 (theo release notes v0.29).</div>
       <div class="callout"><strong>Hệ quả cho multi-agent:</strong> đặt phần cố định (system prompt, tool schema) lên <em>đầu</em> prompt để prefix cache hit cao; phần thay đổi (state, evidence) đặt xuống cuối.</div>
     </section>
 
@@ -777,6 +794,13 @@ Qwen2.5-7B, state 128 KiB/layer, KV BF16:
         <div class="card"><h5 style="color:var(--amber)">Cần throughput cao</h5><p style="margin:0">→ benchmark thực tế, tùy GPU.</p></div>
       </div>
       <div class="callout warn">Không phải model nào cũng hỗ trợ mọi kiểu quantization · cần đúng format model · quantization có thể ảnh hưởng chất lượng · một số kiểu tối ưu hơn trên GPU nhất định.</div>
+      <div class="callout"><strong>Thay đổi gần đây (v0.28–v0.31):</strong>
+        <ul>
+          <li>AutoAWQ đã <strong>deprecated</strong>; docs khuyên bắt đầu từ <strong>LLM Compressor</strong> (FP8, INT8, INT4). Ví dụ AWQ trong docs hiện dùng <code>--quantization auto_awq</code> — nếu <code>awq</code> báo lỗi hoặc cảnh báo ở version bạn dùng, thử tên này.</li>
+          <li>Online quantization: <code>quantization="fp8"</code> được thay bằng shorthand <code>fp8_per_tensor</code> (v0.31, breaking); Quark silent online quantization bị gỡ.</li>
+          <li>GPTQ activation ordering (<code>g_idx</code>) bị gỡ ở v0.30; backend AllSpark INT8 W8A16 bị gỡ ở v0.31 — rà lại nếu checkpoint của bạn dùng các đường này.</li>
+          <li>bitsandbytes: release notes v0.28 ghi đã chuyển thành plugin ngoài repo, trong khi trang quantization của docs vẫn liệt kê — kiểm tra theo version bạn cài.</li>
+        </ul></div>
     </section>
 
     <!-- 15 -->
@@ -842,6 +866,7 @@ extra_body={"structured_outputs": {"regex": r"\w+@\w+\.com\n"}, "stop": ["\n"]}
 # grammar EBNF — ép cả một "ngôn ngữ", ví dụ SQL rút gọn
 extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}}</pre></div>
       <div class="callout">Cú pháp regex phụ thuộc backend (xgrammar / guidance / outlines dùng Rust-style regex). Vẫn nên <strong>mô tả schema trong prompt</strong>, không chỉ ép bằng backend — kết quả tốt hơn nhiều.</div>
+      <div class="callout">Với một số reasoning model (docs nêu Qwen3 Coder), structured outputs có thể bị tắt cho tới khi phần reasoning được parse riêng. Muốn giữ cả hai, serve thêm <code>--structured-outputs-config.enable_in_reasoning=True</code>.</div>
     </section>
 
     <!-- 15b · tool calling -->
@@ -875,6 +900,10 @@ extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}}</pre></di
         <tr><td>Kimi-K2</td><td>kimi_k2</td></tr>
         <tr><td>OpenAI OSS</td><td>openai</td></tr>
         <tr><td>IBM Granite 4</td><td>granite4</td></tr>
+        <tr><td>Llama 3.2 (pythonic)</td><td>pythonic</td></tr>
+        <tr><td>FunctionGemma</td><td>functiongemma</td></tr>
+        <tr><td>Cohere Command 3 / 4</td><td>cohere_command3 / cohere_command4</td></tr>
+        <tr><td>Template tự khai báo trong checkpoint</td><td>hf (đọc <code>response_template</code> từ <code>tokenizer_config.json</code>)</td></tr>
       </table>
 
       <h4>Mức ràng buộc schema theo <code>tool_choice</code></h4>
@@ -882,11 +911,11 @@ extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}}</pre></di
         <tr><th>tool_choice</th><th>Arguments có bị ép theo schema?</th></tr>
         <tr><td>named function</td><td><strong>Có</strong> — guaranteed valid JSON theo schema</td></tr>
         <tr><td>"required"</td><td><strong>Có</strong> — và bắt buộc sinh ít nhất 1 tool call</td></tr>
-        <tr><td>"auto"</td><td><strong>Chỉ khi</strong> tool khai <code>strict: true</code>; ngược lại tool call được trích từ text tự do</td></tr>
-        <tr><td>"none"</td><td>không sinh tool call</td></tr>
+        <tr><td>"auto"</td><td><strong>Chỉ khi</strong> có ít nhất một tool khai <code>strict: true</code>, hoặc <code>--tool-strict-level</code> là <code>function</code> / <code>parameter</code> (mặc định <code>function</code> cho parser <code>glm47</code>, <code>auto</code> cho các parser khác); ngược lại tool call được trích từ text tự do</td></tr>
+        <tr><td>"none"</td><td>không sinh tool call; tool definitions <strong>vẫn nằm trong prompt</strong> trừ khi serve với <code>--exclude-tools-when-tool-choice-none</code></td></tr>
       </table>
 
-      <div class="callout warn">Với <code>tool_choice="auto"</code>, harness <strong>vẫn phải validate lại arguments</strong> — đúng nguyên tắc "không tin output của model".</div>
+      <div class="callout warn">Với <code>tool_choice="auto"</code>, harness <strong>vẫn phải validate lại arguments</strong> — đúng nguyên tắc "không tin output của model". Biến môi trường <code>VLLM_ENFORCE_STRICT_TOOL_CALLING</code> mặc định <code>true</code>; đặt <code>false</code> sẽ tắt hẳn việc ép structural tag.</div>
     </section>
 
     <!-- 16 -->
@@ -907,6 +936,7 @@ extra_body={"structured_outputs": {"grammar": simplified_sql_grammar}}</pre></di
       <div class="sec-head"><span class="idx">17</span><h3>Multimodal model</h3></div>
       <p class="sec-intro">vLLM hỗ trợ multimodal tùy model/version — VLM có thể nhận text, image, và video/audio tùy model.</p>
       <div class="callout warn"><strong>Khi chạy multimodal:</strong> memory thường cao hơn · preprocessor/chat template quan trọng · cần kiểm soát max context và media tokens · throughput thấp hơn text-only.</div>
+      <div class="callout warn"><strong>Từ v0.31 (breaking, vì bảo mật):</strong> <code>mm_processor_kwargs</code> và <code>media_io_kwargs</code> gửi theo từng request bị từ chối, trừ khi server bật <code>--trust-request-mm-kwargs</code>. Client cũ gửi các tham số này mỗi request sẽ lỗi.</div>
       <p>Server log có thể có: <code>Multi-modal warmup completed</code>, <code>Detected chat template content format</code> — nghĩa là model/server đã chuẩn bị phần multimodal.</p>
     </section>
 
@@ -1065,7 +1095,7 @@ agent = create_agent(model=llm, tools=tools,
         <a href="https://docs.vllm.ai/en/stable/features/structured_outputs/" target="_blank" rel="noopener">Structured Outputs</a>
         <a href="https://github.com/vllm-project/vllm" target="_blank" rel="noopener">vLLM GitHub</a>
       </div>
-      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--amber)">vllm_local_llm_summary.md</span> · serving runtime + OpenAI API + efficient batching + KV cache management · cập nhật 2026-08-03 (đối chiếu docs vLLM v0.26.0)</div>
+      <div class="footer">Tài liệu tương tác sinh từ <span style="color:var(--amber)">vllm_local_llm_summary.md</span> · serving runtime + OpenAI API + efficient batching + KV cache management · cập nhật 2026-10-15 (đối chiếu docs và release notes vLLM tới v0.31.0)</div>
     </section>
   </main>
 </div>
@@ -1167,8 +1197,15 @@ const EPS=[
   {p:'/v1/chat/completions',m:'POST',d:'chat',req:'curl http://localhost:8000/v1/chat/completions \\\n  -H "Content-Type: application/json" \\\n  -d \'{\n    "model": "local-qwen",\n    "messages": [{"role":"user","content":"Xin chào"}],\n    "temperature": 0.1,\n    "max_tokens": 256\n  }\'',
    res:'{\n  "choices": [\n    { "message": { "role": "assistant",\n        "content": "Chào bạn! ..." } }\n  ],\n  "usage": { "total_tokens": 42 }\n}'},
   {p:'/v1/completions',m:'POST',d:'text completion',req:'curl http://localhost:8000/v1/completions \\\n  -d \'{"model":"local-qwen","prompt":"vLLM là"}\'',res:'{ "choices": [ { "text": " một runtime..." } ] }'},
-  {p:'/metrics',m:'GET',d:'Prometheus',req:'curl http://localhost:8000/metrics',res:'# HELP vllm:num_requests_running\nvllm:num_requests_running 3.0\nvllm:gpu_cache_usage_perc 0.42\n...'},
+  {p:'/metrics',m:'GET',d:'Prometheus',req:'curl http://localhost:8000/metrics',res:'# HELP vllm:num_requests_running\nvllm:num_requests_running 3.0\nvllm:kv_cache_usage_perc 0.42\n...'},
   {p:'/tokenize',m:'POST',d:'đếm token',req:'curl http://localhost:8000/tokenize \\\n  -d \'{"model":"local-qwen","prompt":"Xin chào"}\'',res:'{ "tokens": [...], "count": 3 }'},
+  {p:'/v1/responses',m:'POST',d:'Responses API',req:'curl http://localhost:8000/v1/responses \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"local-qwen","input":"Xin chào"}\'',
+   res:'{\n  "object": "response",\n  "output": [\n    { "type": "message", "role": "assistant",\n      "content": [ { "type": "output_text",\n                     "text": "Chào bạn! ..." } ] }\n  ]\n}'},
+  {p:'/v1/messages',m:'POST',d:'Anthropic Messages',req:'curl http://localhost:8000/v1/messages \\\n  -H "Content-Type: application/json" \\\n  -d \'{\n    "model": "local-qwen",\n    "max_tokens": 256,\n    "messages": [{"role":"user","content":"Xin chào"}]\n  }\'',
+   res:'{\n  "type": "message", "role": "assistant",\n  "content": [ { "type": "text", "text": "Chào bạn! ..." } ],\n  "stop_reason": "end_turn"\n}'},
+  {p:'/v1/embeddings',m:'POST',d:'embeddings',req:'# cần serve một embedding model, không phải model chat\ncurl http://localhost:8000/v1/embeddings \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"your-embed-model","input":"Xin chào"}\'',
+   res:'{\n  "data": [ { "index": 0, "embedding": [0.012, -0.034, ...] } ]\n}'},
+  {p:'/version',m:'GET',d:'phiên bản vLLM',req:'curl http://localhost:8000/version',res:'{ "version": "0.31.0" }'},
 ];
 const epList=document.getElementById('epList'),epReq=document.getElementById('epReq'),epRes=document.getElementById('epRes'),epLbl=document.getElementById('epLbl');
 EPS.forEach((e,i)=>{
@@ -1488,12 +1525,12 @@ document.getElementById('strRun').onclick=()=>{
 
 /* ===== 20. production checklist ===== */
 const CK={
-  'Server':['systemd / docker','restart policy','health check /health','metrics /metrics','log rotation','firewall / network security'],
+  'Server':['systemd / docker','restart policy','health check /health','metrics /metrics','log rotation','firewall / network security','(tùy chọn) restart nhanh: weight-cache daemon, vllm preload (v0.31)'],
   'Model':['đúng chat template','đúng model id','đúng dtype','kiểm tra context length','kiểm tra license'],
   'Memory':['gpu_memory_utilization phù hợp','max_model_len phù hợp','max_num_seqs phù hợp','kv_cache_dtype phù hợp','monitor OOM'],
   'Performance':['benchmark throughput','benchmark latency','test concurrent users','tune batching','test streaming'],
   'App integration':['timeout client','retry client','fallback nếu vLLM down','queue khi quá tải','request logging'],
-  'Safety':['không expose public không auth','reverse proxy / auth','giới hạn max_tokens','giới hạn request size','kiểm soát tool side effects'],
+  'Safety':['không expose public không auth','reverse proxy / auth (hoặc --api-key)','giới hạn max_tokens','giới hạn request size','kiểm soát tool side effects','cache_salt khi nhiều tenant dùng chung prefix cache','không bật VLLM_SERVER_DEV_MODE / runtime LoRA updating ở production'],
 };
 const ckGrid=document.getElementById('ckGrid');let ckTotal=0;
 Object.entries(CK).forEach(([g,items])=>{
@@ -1518,7 +1555,7 @@ const TS=[
   {e:'CUDA out of memory (OOM)',causes:['context quá dài','concurrency quá cao','KV cache dtype quá nặng','model quá lớn cho GPU'],
    fix:'Giảm <code>max_model_len</code> → giảm <code>max_num_seqs</code> → giảm <code>max_num_batched_tokens</code> → nếu nghẽn KV thì thử <code>--kv-cache-dtype fp8</code> → nếu nghẽn weights thì dùng quantized / model nhỏ hơn → tăng <code>tensor_parallel_size</code>. Dùng máy tính VRAM ở mục 11 để dò.'},
   {e:'Output có "Thinking Process"',causes:['model reasoning (Qwen3, DeepSeek-R1, GLM-4.5...) trả cả phần phân tích','server chưa bật reasoning parser'],
-   fix:'Bật <code>--reasoning-parser</code> khi serve (vd <code>--reasoning-parser deepseek_r1</code>) → phần suy nghĩ tách sang field <code>message.reasoning</code>, <code>message.content</code> chỉ còn câu trả lời. Bật/tắt thinking qua <code>chat_template_kwargs</code> (<code>enable_thinking</code> cho Qwen3, <code>thinking</code> cho Granite/DeepSeek-V3.1). Chỉ khi KHÔNG phải reasoning model mới xử lý ở prompt.'},
+   fix:'Bật <code>--reasoning-parser</code> khi serve (vd <code>--reasoning-parser deepseek_r1</code>) → phần suy nghĩ tách sang field <code>message.reasoning</code>, <code>message.content</code> chỉ còn câu trả lời. Bật/tắt thinking qua <code>chat_template_kwargs</code>: <code>enable_thinking</code> cho Qwen3 và Granite 4.2 (mặc định bật; đặt <code>false</code> để tắt), <code>thinking: true</code> để bật cho Granite 3.2 / DeepSeek-V3.1, còn Gemma 4 mặc định tắt và bật bằng <code>enable_thinking: true</code>. Đặt mặc định cho cả server bằng <code>--default-chat-template-kwargs</code>. Chỉ khi KHÔNG phải reasoning model mới xử lý ở prompt.'},
   {e:'JSON không đúng schema',causes:['model trả JSON sai/thiếu field'],
    fix:'Dùng <code>structured outputs</code> (mục 15) qua <code>response_format</code> json_schema, prompt strict JSON, parser retry, và Pydantic validation.'},
   {e:'Token stream bị xen kẽ',causes:['nhiều request stream song song trong multi-agent'],
